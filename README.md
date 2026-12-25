@@ -46,6 +46,13 @@ Result: not measured yet.
 Fixed rules, no AI, turn each equation into Hindi. The 50 test equations are written out
 in `results/spoken_hindi.md`. **No person has checked the wording yet.**
 
+## Reader page
+
+`python scripts/make_reader_page.py` makes one page per test page in `output/`. Tab goes
+to an equation. Down goes into a fraction, root or power, up comes back out, right and
+left move between parts, and space repeats. It has not been tried with a screen reader
+or by a blind reader yet.
+
 Built for the Sarvam year-end hackathon.
 
 Built with Claude Code

@@ -24,3 +24,6 @@ testpaths = ["tests"]
 
 [tool.ruff.lint]
 extend-select = ["I", "B", "UP"]
+
+[tool.setuptools.package-data]
+har_kitaab = ["*.html"]
