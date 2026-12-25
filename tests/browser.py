@@ -5,13 +5,14 @@ import shutil
 import subprocess
 import threading
 from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from har_kitaab.pages import find_edge
+from har_kitaab.questions import QuestionDesk, SiteWithQuestions
 
 
-class Server(SimpleHTTPRequestHandler):
+class Server(SiteWithQuestions):
     """Serves the site until the page asks it to act as if the network is gone."""
 
     def do_GET(self):
@@ -30,6 +31,9 @@ class Server(SimpleHTTPRequestHandler):
             super().do_GET()
 
     def do_POST(self):
+        if self.path != "/result":
+            super().do_POST()
+            return
         self.server.result = json.loads(
             self.rfile.read(int(self.headers["Content-Length"]))
         )
@@ -46,9 +50,12 @@ class Server(SimpleHTTPRequestHandler):
         pass
 
 
-def run_in_browser(folder: Path, harness: str, profile: Path) -> dict:
+def run_in_browser(
+    folder: Path, harness: str, profile: Path, desk: QuestionDesk | None = None
+) -> dict:
     """harness is a page that sends its result to /result as JSON."""
-    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Server, directory=folder))
+    handler = partial(Server, directory=folder, desk=desk)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
     server.offline, server.result, server.done = False, None, threading.Event()
     server.harness = harness
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -58,6 +65,9 @@ def run_in_browser(folder: Path, harness: str, profile: Path) -> dict:
             "--headless=new",
             "--disable-gpu",
             "--no-first-run",
+            # A made-up microphone that beeps, allowed without asking.
+            "--use-fake-device-for-media-stream",
+            "--use-fake-ui-for-media-stream",
             f"--user-data-dir={profile}",
             f"http://127.0.0.1:{server.server_port}/harness",
         ],

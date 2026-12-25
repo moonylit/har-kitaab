@@ -36,6 +36,7 @@ from har_kitaab.wording import WORDINGS
 
 TEMPLATE = Path(__file__).with_name("reader_page.html")
 QUESTIONS = Path(__file__).with_name("questions.js")
+MICROPHONE = Path(__file__).with_name("microphone.js")
 DEFAULT_STYLE = next(iter(WORDINGS))
 UNREADABLE = "यह समीकरण पढ़ा नहीं जा सका"
 EMPTY_PAGE = "इस पन्ने पर कुछ पढ़ा नहीं जा सका।"
@@ -60,6 +61,17 @@ ASKING = {
     "found": "{count} हिस्से मिले।",
     "pickOne": "नंबर बताइए।",
     "noSlowVoice": "यहाँ धीमी आवाज़ नहीं है। स्क्रीन रीडर की रफ़्तार कम करके सुनें।",
+    "voiceNote": "माइक सिर्फ़ यह बटन दबाने पर चालू होता है। बीप के बाद बोलें, फिर बटन "
+    "दोबारा दबाएँ। आपकी आवाज़ का यह छोटा टुकड़ा शब्द पहचानने के लिए Sarvam कंपनी को जाता "
+    "है। हम उसे सहेजते नहीं।",
+    "voiceOff": "बोलकर सवाल पूछना यहाँ बंद है। नीचे लिखकर पूछें।",
+    "startTalking": "बोलकर पूछें",
+    "doneTalking": "बोल लिया, भेजें",
+    "wait": "रुकिए, सवाल पहचाना जा रहा है।",
+    "heard": "सुना गया:",
+    "nothingHeard": "कुछ सुनाई नहीं दिया। बीप के बाद बोलें।",
+    "notSent": "सवाल पहचाना नहीं जा सका। फिर कोशिश करें या लिखकर पूछें।",
+    "noMicrophone": "माइक नहीं खुला। ब्राउज़र में इजाज़त दें या लिखकर पूछें।",
     "names": {
         "hinglish": {
             "again": "फिर से",
@@ -220,7 +232,7 @@ def spoken_texts(blocks: list[Block], style: str) -> list[str]:
     return list(dict.fromkeys([*said, *MESSAGES.values()]))
 
 
-def _script_json(value: dict) -> str:
+def _script_json(value: dict | str) -> str:
     return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c")
 
 
@@ -312,10 +324,12 @@ def reader_page(
     head: str = "",
     top: str = "",
     foot: str = "",
+    ask_at: str = "",
 ) -> str:
     """audio maps a spoken line to its sound file; other lines stay with the reader.
 
-    head, top and foot are ready HTML that a website adds around the page.
+    head, top and foot are ready HTML that a website adds around the page. ask_at is the
+    address for spoken questions; without it questions can only be typed.
     """
     template = TEMPLATE.read_text(encoding="utf-8")
     return (
@@ -324,6 +338,8 @@ def reader_page(
         .replace("{{top}}", top)
         .replace("{{foot}}", foot)
         .replace("{{questions}}", QUESTIONS.read_text(encoding="utf-8"))
+        .replace("{{microphone}}", MICROPHONE.read_text(encoding="utf-8"))
+        .replace("{{askAt}}", _script_json(ask_at))
         .replace("{{messages}}", _script_json(MESSAGES))
         .replace("{{asking}}", _script_json(ASKING))
         .replace("{{audio}}", _script_json(audio or {}))

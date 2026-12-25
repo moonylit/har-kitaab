@@ -125,6 +125,7 @@ def build_site(readings: dict[str, list[Block]], audio: Path, folder: Path) -> N
             head=HEAD,
             top=HOME_LINK,
             foot=_credit(page),
+            ask_at="../question",
         )
         (folder / page.name).mkdir(exist_ok=True)
         (folder / page.name / "index.html").write_text(text, encoding="utf-8")
