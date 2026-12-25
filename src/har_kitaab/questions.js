@@ -26,13 +26,23 @@ const ASK_WORDS = {
   change: "क्या बदला, बदला, बदली, बदले, बदल गया, बदलाव, फ़र्क़, अंतर, चेंज, चेंज्ड, badla, badli, badle, badal gaya, badlav, badlaav, fark, farq, antar, changed, change, difference",
   // Only together with "change", because every other question is about this equation.
   before: "पिछली लाइन से, पिछली लाइन में, इस लाइन में, पिछले स्टेप से, पिछले समीकरण से, pichli line se, pichhli line se, pichle step se, pichle equation se, is line me, is line mein, in this line, from the last line, from the previous line",
-  // These change what is asked, or point at something that has no rule yet, such as
-  // "x ki power". Without a rule for x, the power of y could be read out instead.
+  // These change what is asked, or point at something that has no rule yet. "पहले" is
+  // here because it also means "before anything else", not only the first one.
   other: "नहीं, मत, nahi, nahin, mat, not, इंडेक्स, index, कोष्ठक, ब्रैकेट, bracket, आधार, बेस, base, सीमा, लिमिट, limit, पंक्ति, लाइन, row, line, हर बार, हर किताब, हर एक, हर हिस्सा, har baar, har kitaab, har ek, har hissa, मूल का घातांक, रूट का घातांक, mool ka ghatank, root ka ghatank, रूट के नीचे, मूल के नीचे, root ke neeche, root ke niche, mool ke neeche, "
-    + "एक्स, वाई, ज़ेड, एन, एम, ए, बी, सी, डी, पी, क्यू, आर, थीटा, अल्फा, बीटा, theta, alpha, beta, "
-    + "पहला, पहली, पहले, दूसरा, दूसरी, दूसरे, तीसरा, तीसरी, तीसरे, pehla, pehli, pehle, dusra, dusri, dusre, "
-    + "doosra, doosri, doosre, teesra, teesri, tisra, first, second, third",
+    + "पहले, pehle, pahle, a power",
 };
+// The x in "x ki power". Single letters such as x are understood as they are.
+const LETTER_WORDS = {
+  x: "एक्स", y: "वाई", z: "ज़ेड", n: "एन", m: "एम", a: "ए", b: "बी", c: "सी", d: "डी",
+  p: "पी", q: "क्यू", r: "आर", theta: "थीटा, theta, θ", alpha: "अल्फा, alpha, α", beta: "बीटा, beta, β",
+};
+// The "doosra" in "doosra denominator".
+const ORDER_WORDS = [
+  "पहला, पहली, pehla, pehli, pahla, pahli, first",
+  "दूसरा, दूसरी, दूसरे, dusra, dusri, dusre, doosra, doosri, doosre, second",
+  "तीसरा, तीसरी, तीसरे, tisra, tisri, tisre, teesra, teesri, teesre, third",
+  "चौथा, चौथी, चौथे, chautha, chauthi, chauthe, fourth",
+];
 const NUMBER_WORDS = [
   "एक, पहला, पहली, पहले, वन, ek, pehla, pahla, pehli, pahli, one, first",
   "दो, दूसरा, दूसरी, दूसरे, टू, do, dusra, doosra, dusri, doosri, two, second",
@@ -57,6 +67,10 @@ function wordsOf(text) {
 const listOf = (text) => text.split(",").map((phrase) => wordsOf(phrase).join(" "));
 const PHRASES = new Map(Object.entries(ASK_WORDS)
   .flatMap(([asked, text]) => listOf(text).map((phrase) => [phrase, asked])));
+const LETTERS = new Map(Object.entries(LETTER_WORDS)
+  .flatMap(([letter, text]) => listOf(text).map((word) => [word, letter])));
+const ORDERS = new Map(ORDER_WORDS
+  .flatMap((text, index) => listOf(text).map((word) => [word, index + 1])));
 const NUMBERS = new Map(NUMBER_WORDS
   .flatMap((text, index) => listOf(text).map((word) => [word, index + 1])));
 const BESIDE_NUMBER = new Set(listOf(AROUND_A_NUMBER));
@@ -73,16 +87,21 @@ function numberIn(text) {
 function understand(text) {
   const words = wordsOf(text);
   const asked = new Set();
+  const letters = new Set();
+  const orders = new Set();
   for (let start = 0; start < words.length;) {
     let length = Math.min(LONGEST, words.length - start);
     while (length > 1 && !PHRASES.has(words.slice(start, start + length).join(" "))) length--;
     const found = PHRASES.get(words.slice(start, start + length).join(" "));
+    const word = words[start];
     if (found) asked.add(found);
-    else if (/^([a-z]|\d+)$/.test(words[start])) asked.add("other");
+    else if (LETTERS.has(word) || /^[a-z]$/.test(word)) letters.add(LETTERS.get(word) ?? word);
+    else if (ORDERS.has(word)) orders.add(ORDERS.get(word));
+    else if (/\d/.test(word)) asked.add("other");
     start += length;
   }
   if (asked.has("change")) {
-    const isClear = !asked.has("other") && !asked.has("next");
+    const isClear = !asked.has("other") && !asked.has("next") && !letters.size && !orders.size;
     return isClear ? { parts: [], slow: asked.has("slow"), change: true } : null;
   }
   // "ऊपर वाला numerator" names one part twice, not a part inside a part.
@@ -91,13 +110,19 @@ function understand(text) {
   const parts = [...asked].filter((name) => PLACES[name]);
   const moves = [...asked].filter((name) => name === "next" || name === "back");
   const fits = moves.length === 0 || (moves.length === 1 && parts.length === 0);
+  // A letter only says whose power is meant, and "doosra" only counts one kind of part.
+  if (letters.size > (asked.has("power") ? 1 : 0)) return null;
+  if (orders.size > (parts.length === 1 ? 1 : 0)) return null;
   if (!asked.size || asked.has("other") || asked.has("before") || !fits) return null;
-  return { parts, move: moves[0], slow: asked.has("slow") };
+  const [letter] = letters;
+  const [order] = orders;
+  return { parts, move: moves[0], slow: asked.has("slow"), letter, order };
 }
 
 function partsUnder(part, steps = [], places = []) {
   return part.parts.flatMap((inner, index) => {
-    const here = { steps: [...steps, index], places: [...places, inner.place] };
+    const base = inner.place === "power" && part.parts.find(({ place }) => place === "base");
+    const here = { steps: [...steps, index], places: [...places, inner.place], of: base?.letter };
     return [here, ...partsUnder(inner, here.steps, here.places)];
   });
 }
@@ -105,10 +130,10 @@ function partsUnder(part, steps = [], places = []) {
 const isWithin = (steps, outer) => outer.every((step, index) => steps[index] === step);
 
 // Every part that the words fit. For "left side ka denominator" one name is the part
-// and the others are around it, in either order.
-function findParts(tree, path, names) {
+// and the others are around it, in either order. With a letter it is that letter's power.
+function findParts(tree, path, names, letter) {
   const fits = (place, name) => PLACES[name].includes(place);
-  const found = partsUnder(tree).filter(({ places }) => names.some((name) =>
+  const found = partsUnder(tree).filter(({ places, of }) => (!letter || of === letter) && names.some((name) =>
     fits(places.at(-1), name) && names.every((other) =>
       other === name || places.slice(0, -1).some((place) => fits(place, other)))));
   if (names.length > 1) return found.map(({ steps }) => steps);

@@ -14,8 +14,21 @@ from har_kitaab.wording import WORDINGS
 # The line before, the line after, and what is said.
 CHANGES = [
     ("x+5=7", "x=7-5", "left side: plus five हटा। right side: minus five जुड़ा"),
-    ("x-3=0", "x-3+3=0+3", "left side: plus three जुड़ा। right side: plus three जुड़ा"),
-    ("2x=6", "x=3", "पूरी line बदली, अब x बराबर है three"),
+    ("x-3=0", "x-3+3=0+3", "दोनों sides: plus three जुड़ा"),
+    ("2x=6", "x=3", "left side: two से multiply हटा। right side: six की जगह three"),
+    # The same thing done to both sides.
+    ("p(x)=q(x)", "p(x)/c=q(x)/c", "दोनों sides: c से divide हुआ"),
+    ("p(x).c=q(x).c", "p(x)=q(x)", "दोनों sides: c से multiply हटा"),
+    ("x+1=y", r"3\times(x+1)=3y", "दोनों sides: three से multiply हुआ"),
+    ("x+1=y", "[x+1]^2=y^2", "दोनों sides: square हुआ"),
+    ("x=2", "x^3=8", "left side: cube हुआ। right side: two की जगह eight"),
+    # Only a part was multiplied, or nothing was.
+    ("x+1", "2x+1", "x की जगह two x"),
+    ("-x", "2-x", "two जुड़ा"),
+    ("x", r"\sin x", "x की जगह साइन x"),
+    ("x", "p(x)", "x की जगह p of x"),
+    (r"\vec{a}", r"\vec{a}\times\vec{b}", "vector A की जगह vector A cross vector b"),
+    ("A", "A^T", "A की जगह A transpose"),
     (
         "3x+2=8+1",
         "3x+2=9",
@@ -75,6 +88,9 @@ def test_the_change_is_said_in_every_style():
     assert what_changed(before, after, "hindi") == (
         "बायाँ पक्ष: धन 5 हटा। दायाँ पक्ष: ऋण 5 जुड़ा"
     )
+    squared = parse("(x+5)^2=7^2")
+    assert what_changed(before, squared, "hindi") == "दोनों पक्ष: वर्ग हुआ"
+    assert what_changed(before, squared, "english") == "both sides: squared"
     assert what_changed(before, after, "english") == (
         "left side: plus 5 removed. right side: minus 5 added"
     )

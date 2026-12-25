@@ -8,13 +8,16 @@ from dataclasses import dataclass, replace
 from har_kitaab.equation import (
     LEADERS,
     SIGNS_THAT_CAN_LEAD,
+    Above,
     Frac,
     Group,
     Node,
+    Num,
     Op,
     Relation,
     Root,
     Row,
+    Script,
 )
 from har_kitaab.parts import parts, place_name, terms_of
 from har_kitaab.speech import speak
@@ -22,16 +25,22 @@ from har_kitaab.wording import WORDINGS
 
 # A longer part is not repeated, because the student has just heard it.
 MOST_WORDS_REPEATED = 4
+TIMES = {"times", "cdot", "."}
 
 
 @dataclass(frozen=True)
 class Change:
-    """A part was removed if after is None and added if before is None."""
+    """A part was removed if after is None and added if before is None.
+
+    With done, the whole part stayed and was multiplied, divided, squared or cubed, and
+    before or after is the number it was done with.
+    """
 
     places: tuple[str, ...]
     before: Node | None
     after: Node | None
     is_term: bool = False
+    done: str = ""
 
 
 def _without_leader(node: Node) -> Node:
@@ -83,6 +92,41 @@ def _in_sum(before: Node, after: Node, places: tuple[str, ...]) -> list[Change] 
     ]
 
 
+def _bare(node: Node) -> Node:
+    """What the brackets of (x+1)² hold; they are only there to group."""
+    is_plain = isinstance(node, Group) and node.opening in "([" and not node.closing
+    return node.body if is_plain else node
+
+
+def _is_product_of(rest: tuple[Node, ...], node: Node) -> bool:
+    """The 2 in 2x + 1 multiplies only x, so a sum has to stand in brackets."""
+    whole = _as_node(rest)
+    if whole == node:
+        return len(_terms(node)) == 1
+    return _bare(whole) == node
+
+
+def _done_to(node: Node, after: Node) -> tuple[str, Node | None] | None:
+    """What was done to the whole node to get after, such as ("divided", 2)."""
+    match after:
+        case Frac(top, bottom) if _bare(top) == _bare(node):
+            return "divided", bottom
+        case Script(base, None, Num("2" | "3" as power)) if _bare(base) == node:
+            return ("squared" if power == "2" else "cubed"), None
+        case Row((Num() as by, first, *rest)) if not isinstance(first, Op | Num):
+            if _is_product_of((first, *rest), node):
+                return "multiplied", by
+        case Row((by, Op(sign), *rest)) if sign in TIMES and rest:
+            if _is_product_of(tuple(rest), node) and not isinstance(by, Above):
+                return "multiplied", by
+    match after:
+        # The sign between vectors is a cross or a dot, not a plain "times".
+        case Row((*rest, Op(sign), by)) if sign in TIMES and rest:
+            if _is_product_of(tuple(rest), node) and not isinstance(by, Above):
+                return "multiplied", by
+    return None
+
+
 def _same_frame(before: Node, after: Node) -> bool:
     """Both differ only in the parts inside them, not in a sign or bracket."""
     match before, after:
@@ -100,6 +144,10 @@ def _same_frame(before: Node, after: Node) -> bool:
 def _changes(before: Node, after: Node, places: tuple[str, ...] = ()) -> list[Change]:
     if before == after:
         return []
+    if act := _done_to(before, after):
+        return [Change(places, None, act[1], done=act[0])]
+    if act := _done_to(after, before):
+        return [Change(places, act[1], None, done=f"not {act[0]}")]
     if _same_frame(before, after):
         pairs = zip(parts(before), parts(after), strict=True)
         return [
@@ -132,6 +180,25 @@ def _nothing_kept(before: Node, after: Node, changes: list[Change]) -> bool:
     return changes == [Change((place,), old, new) for (place, old), (_, new) in sides]
 
 
+def _by_place(changes: list[Change], whole: Node, style: str) -> dict[tuple, list[str]]:
+    """What is said about each place, without what sounds the same as before."""
+    forms = WORDINGS[style].forms
+    said: dict[tuple, list[str]] = {}
+    for change in changes:
+        old, new = (
+            node and speak(node, style, whole) for node in (change.before, change.after)
+        )
+        if change.done:
+            line = forms[change.done].format(part=old or new)
+        elif old == new:
+            continue
+        else:
+            kind = _kind(old, new, change.is_term)
+            line = forms[kind].format(before=old, after=new)
+        said.setdefault(change.places, []).append(line)
+    return said
+
+
 def _kind(old: str | None, new: str | None, is_term: bool) -> str:
     if new is None:
         return "removed"
@@ -156,15 +223,9 @@ def what_changed(before: Node, after: Node, style: str) -> str:
         has_same_sides = isinstance(before, Relation) and before.sides == after.sides
         kind = "new sign" if has_same_sides else "new line"
         return forms[kind].format(after=speak(after, style, whole))
-    said: dict[tuple[str, ...], list[str]] = {}
-    for change in changes:
-        old, new = (
-            node and speak(node, style, whole) for node in (change.before, change.after)
-        )
-        if old == new:
-            continue
-        line = forms[_kind(old, new, change.is_term)].format(before=old, after=new)
-        said.setdefault(change.places, []).append(line)
+    said = _by_place(changes, whole, style)
+    if said.keys() == {("left",), ("right",)} and said["left",] == said["right",]:
+        return f"{forms['both sides']}: {', '.join(said['left',])}"
     lines = []
     for places, changes in said.items():
         where = ", ".join(place_name(place, style) for place in places)
