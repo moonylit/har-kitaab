@@ -89,7 +89,7 @@ def test_page_keeps_headings_prose_tables_and_equations_in_order():
     order = [
         "<h2>भाग 1</h2>",
         "<p>यदि ",
-        "x square is equal to four",
+        "x square बराबर है four",
         "है &lt;b&gt;</p>",
         "<td>29</td>",
     ]
@@ -115,7 +115,7 @@ def test_unreadable_equation_says_so_and_is_still_shown():
     assert r"<code>\int x &lt; 1</code>" in page
 
 
-WHOLE = "x is equal to one by two"
+WHOLE = "x बराबर है one upon two"
 AUDIO = {
     WHOLE: "audio/whole.mp3",
     "left side: x": "audio/left.mp3",
@@ -123,7 +123,7 @@ AUDIO = {
 }
 KEY_PRESSES = [
     (["ArrowDown", "ArrowRight", "ArrowDown", "ArrowRight"], "नीचे: two"),
-    (["ArrowDown", "ArrowRight", "ArrowDown", "ArrowUp"], "right side: one by two"),
+    (["ArrowDown", "ArrowRight", "ArrowDown", "ArrowUp"], "right side: one upon two"),
     (["ArrowDown", " "], "left side: x"),
     (["ArrowDown", "ArrowLeft"], "यह पहला हिस्सा है"),
     (["ArrowDown", "ArrowDown"], "इसके अंदर और कुछ नहीं है"),

@@ -22,7 +22,7 @@ from har_kitaab.equation import (
     Sym,
     parse,
 )
-from har_kitaab.speech import speak
+from har_kitaab.speech import NoWordError, speak
 from har_kitaab.wording import WORDINGS
 
 TEMPLATE = Path(__file__).with_name("reader_page.html")
@@ -109,9 +109,9 @@ def equation_tree(latex: str, style: str) -> dict:
     """What is said for the equation and for every part inside it."""
     try:
         whole = parse(latex)
-    except ParseError:
+        return _part_tree("", whole, whole, style)
+    except (ParseError, NoWordError):
         return {"text": UNREADABLE, "parts": []}
-    return _part_tree("", whole, whole, style)
 
 
 def _tree_texts(tree: dict) -> list[str]:

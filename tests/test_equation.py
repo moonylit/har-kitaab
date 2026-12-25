@@ -50,3 +50,9 @@ def test_slash_after_plus_minus_is_not_guessed():
         parse(r"-b \pm \sqrt{b^2 - 4ac}/(2a)")
 
     assert parse(r"x = \pm 1/2") == parse(r"x = \pm \frac{1}{2}")
+
+
+@pytest.mark.parametrize("latex", [r"x\therefore y", r"x=2\because y=3", r"\therefore"])
+def test_therefore_and_because_are_only_read_at_the_start(latex):
+    with pytest.raises(ParseError):
+        parse(latex)

@@ -82,6 +82,7 @@ const styles = [...document.querySelectorAll("#styles button")];
 const STYLE_KEY = "har-kitaab-style";
 const trees = new Map(equations.map((element) => [element, JSON.parse(element.dataset.parts)]));
 const moves = new Map();
+const stepsBack = [];
 let style = styles[0].dataset.style;
 let current;
 let timer;
@@ -141,7 +142,9 @@ controls.addEventListener("click", (event) => {
 equations.forEach((element, number) => {
   let path = [];
 
-  const at = (steps) => steps.reduce((part, index) => part.parts[index], treeOf(element));
+  const at = (steps) => steps.reduce((part, index) => part?.parts[index], treeOf(element));
+  // An equation that the new style cannot say has no parts to stay in.
+  stepsBack.push(() => { if (!at(path)) path = []; });
 
   function go(steps) {
     path = steps;
@@ -218,6 +221,7 @@ function useStyle(chosen) {
   player.pause();
   clearTimeout(timer);
   spoken.textContent = "";
+  stepsBack.forEach((stepBack) => stepBack());
   label();
 }
 

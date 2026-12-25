@@ -51,6 +51,8 @@ PART = r"\((?:i{1,3}|iv|vi{0,3}|ix)\)"
 PART_INSIDE = re.compile(rf"(?:(?<=\s)|^)({PART})(?=\s)")
 STARTS_ITEM = rf"(?:{PART}|\([a-h\u0900-\u097f]\)|[1-9]\d?\.)\s"
 NEXT_PART = re.compile(rf"\s+(?={PART}\s+[^\s\u0900-\u097f])")
+# Only Hinglish has words for these. As text, a screen reader reads them in any style.
+ONLY_HINGLISH = re.compile(r"\\(?:therefore|because|parallel|perp|cong)\b")
 REMARK = re.compile(r"\s*\(\s*[\u0900-\u097f][\u0900-\u097f\s?!,]*\)\s*$")
 HINDI = re.compile(r"[\u0900-\u097f]+(?:\s+[\u0900-\u097f]+)*")
 SPLIT_DECIMAL = re.compile(r"([-+=(/×−–]\s*\d+)\.\s+(?=\d)")
@@ -145,7 +147,7 @@ def _bare_piece(run: str) -> list[Part]:
         and not WORD.search(BARE_FUNCTION.sub("", core))
     )
     latex = to_latex(core)
-    if not is_maths or _tree(latex) is None:
+    if not is_maths or ONLY_HINGLISH.search(latex) or _tree(latex) is None:
         return [Prose(run)]
     start = run.index(core)
     return [Prose(run[:start]), Equation(latex), Prose(run[start + len(core) :])]

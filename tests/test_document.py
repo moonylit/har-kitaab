@@ -206,3 +206,13 @@ def test_picture_description_is_kept_apart_from_the_text_of_the_book():
     [block] = read_block("image", "AB = 13 है")
 
     assert block == Block("image", ((Prose("AB = 13 है"),),))
+
+
+def test_symbols_with_words_only_in_hinglish_stay_text_in_a_sentence():
+    line = split_line("यहाँ ∴ x = 2 है")
+
+    assert not any(isinstance(part, Equation) for part in line)
+
+
+def test_marked_maths_may_use_the_geometry_symbols():
+    assert split_line("$AB ∥ CD$") == (Equation(r"AB \parallel  CD"),)

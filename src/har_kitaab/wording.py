@@ -77,11 +77,18 @@ HINGLISH_NAMES = HINDI_NAMES | {
     "cdot": "into",
     "times": "into",
     "div": "divided by",
-    # Not "plus minus", which is also how + followed by - sounds.
-    "pm": "plus or minus",
-    "=": "is equal to",
-    "ne": "is not equal to",
-    "sim": "is similar to",
+    "pm": "plus minus",
+    "=": "बराबर है",
+    "ne": "not equal to",
+    "sim": "similar to",
+}
+# The other two styles have no words for these yet.
+ONLY_HINGLISH_NAMES = {
+    "cong": "congruent to",
+    "parallel": "parallel to",
+    "perp": "perpendicular to",
+    "therefore": "इसलिए",
+    "because": "क्योंकि",
 }
 ENGLISH_NAMES = HINGLISH_NAMES | {
     "alpha": "alpha",
@@ -102,6 +109,10 @@ ENGLISH_NAMES = HINGLISH_NAMES | {
     ".": "times",
     "cdot": "times",
     "times": "times",
+    "pm": "plus or minus",
+    "=": "is equal to",
+    "ne": "is not equal to",
+    "sim": "is similar to",
 }
 ENGLISH_COMPARISONS = {
     "<": "{left} is less than {right}",
@@ -130,9 +141,11 @@ class Wording:
     short_root: str
     root: str
     sub: str
+    bare_sub_numbers: bool
     sub_end: str
     function_square: str
     whole: str
+    whole_square: str
     powers: dict[str, str]
     power: str
     power_end: str
@@ -162,9 +175,11 @@ HINDI = Wording(
     short_root="{name} {body}",
     root="{name} शुरू, {body}, {name} खत्म,",
     sub="पादांक {sub}",
+    bare_sub_numbers=False,
     sub_end=", पादांक खत्म,",
     function_square="वर्ग",
     whole="पूरे",
+    whole_square="पूरे",
     powers={"2": "का वर्ग", "3": "का घन"},
     power="की घात {power}",
     power_end=", घात खत्म,",
@@ -184,29 +199,32 @@ HINDI = Wording(
 )
 HINGLISH = Wording(
     letters=ENGLISH_LETTERS,
-    names=HINGLISH_NAMES,
+    names=HINGLISH_NAMES | ONLY_HINGLISH_NAMES,
     capital="capital",
     point="point",
     # A Hindi voice would read the digit 0 as शून्य, not as zero.
     numbers_in_words=True,
-    comparisons=ENGLISH_COMPARISONS,
+    comparisons={sign: f"{said} है" for sign, said in HINDI.comparisons.items()},
     joined=", और ",
     # Not "square bracket", which sounds like a power after x.
     brackets={"(": "bracket", "[": "big bracket"},
     bracket="{name} शुरू, {body}, {name} खत्म,",
     function_of="of {body},",
-    short_fraction="{top} by {bottom}",
-    fraction="fraction शुरू, ऊपर {top}, नीचे {bottom}, fraction खत्म,",
+    short_fraction="{top} upon {bottom}",
+    fraction="fraction शुरू, {top}, upon, {bottom}, fraction खत्म,",
     roots={"2": "root", "3": "cube root"},
     other_root="index {index} का root",
     short_root="{name} {body}",
     root="{name} शुरू, {body}, {name} खत्म,",
     sub="sub {sub}",
+    # "A one" for a₁, but not "A n" for aₙ, which would also be a times n.
+    bare_sub_numbers=True,
     sub_end=", sub खत्म,",
     function_square="square",
     whole="whole",
+    whole_square="का whole",
     powers={"2": "square", "3": "cube"},
-    power="to the power {power}",
+    power="की power {power}",
     power_end=", power खत्म,",
     places={
         "left": "left side",
@@ -240,9 +258,11 @@ ENGLISH = Wording(
     short_root="{name} of {body}",
     root="start {name}, {body}, end {name},",
     sub="sub {sub}",
+    bare_sub_numbers=False,
     sub_end=", end sub,",
     function_square="squared",
     whole="all",
+    whole_square="all",
     powers={"2": "squared", "3": "cubed"},
     power="to the power {power}",
     power_end=", end power,",

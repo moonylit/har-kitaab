@@ -73,9 +73,11 @@ class Relation:
 
 Node = Num | Sym | Func | Text | Op | Row | Group | Frac | Root | Script | Relation
 
-RELATIONS = {"=", "<", ">", "ne", "le", "ge", "sim"}
+RELATIONS = {"=", "<", ">", "ne", "le", "ge", "sim", "cong", "parallel", "perp"}
+# Only read as the very first thing in an equation.
+CONCLUSIONS = {"therefore", "because"}
 OPERATORS = {"+", "-", ".", "times", "div", "cdot", "pm"}
-SIGNS_THAT_CAN_LEAD = {"+", "-", "pm"}
+SIGNS_THAT_CAN_LEAD = {"+", "-", "pm"} | CONCLUSIONS
 FUNCTIONS = {"sin", "cos", "tan", "cosec", "sec", "cot"}
 GREEK = {"alpha", "beta", "gamma", "delta", "theta", "phi", "lambda", "pi"}
 PREFIX_SYMBOLS = {"triangle", "angle"}
@@ -225,6 +227,8 @@ class _Parser:
                 return self.root()
             if name in SYMBOLS:
                 return Sym(name)
+            if name in CONCLUSIONS and self.position == 1:
+                return Op(name)
         elif len(token) == 1 and token.isascii() and token.isalpha():
             return Sym(token)
         if name in OPERATORS | RELATIONS and (token.startswith("\\") == name.isalpha()):

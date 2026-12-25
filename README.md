@@ -70,12 +70,13 @@ three styles, and the page remembers the choice:
 
 | Style | x² + 5x = 0 |
 |---|---|
-| Hinglish (default) | x square plus five x is equal to zero |
+| Hinglish (default) | x square plus five x बराबर है zero |
 | Pure Hindi | एक्स का वर्ग धन 5 एक्स बराबर 0 |
 | English | x squared plus 5 x is equal to 0 |
 
 Only the equations change. The rest of the page stays in Hindi, and so do Hindi words inside
-an equation, such as लम्ब and कर्ण. The 50 test equations are written out in all three styles
+an equation, such as लम्ब and कर्ण. The signs ∴ ∵ ∥ ⊥ ≅ only have Hinglish words so far; the
+other two styles say that such an equation can't be read. The 50 test equations are written out in all three styles
 in `results/spoken_equations.md`. **No person has checked the wording yet.**
 
 ## From a PDF or a page picture to a reader page
