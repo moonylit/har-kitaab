@@ -1,0 +1,30 @@
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Virtual env
+.venv/
+venv/
+
+# Generated audio and pages
+output/
+pages/
+*.mp3
+*.wav
+*.ogg
+*.opus
+*.m4a
+*.aac
+*.flac
+
+# Python
+__pycache__/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
