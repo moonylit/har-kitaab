@@ -27,7 +27,8 @@ While working, run only the tests related to your change, for example
 `data/key.json` lists the 50 equations on five test pages. **The key is not confirmed
 yet:** each row still has to be checked by eye in `data/check_key.html`.
 
-Pages p4 and p5 are in `data/pages/`. To add p1, p2 and p3, open the two links in
+The pictures are in `data/pages/`, each as a clean page and a scan. p1 to p3 are real book
+pages and p4 and p5 are our own. To make them again, open the two links in
 `data/LICENSES.md` in a browser, save the PDFs as `data/source/SM07.pdf` and
 `data/source/SM01.pdf`, then run `python scripts/make_test_pages.py` (it needs
 Microsoft Edge).
