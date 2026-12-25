@@ -75,9 +75,25 @@ three styles, and the page remembers the choice:
 | English | x squared plus 5 x is equal to 0 |
 
 Only the equations change. The rest of the page stays in Hindi, and so do Hindi words inside
-an equation, such as लम्ब and कर्ण. The signs ∴ ∵ ∥ ⊥ ≅ only have Hinglish words so far; the
-other two styles say that such an equation can't be read. The 50 test equations are written out in all three styles
+an equation, such as लम्ब and कर्ण. The 50 test equations are written out in all three styles
 in `results/spoken_equations.md`. **No person has checked the wording yet.**
+
+## School maths from class 6 to 12
+
+The words cover the usual school signs: sets, logs, limits, derivatives, integrals, sums,
+matrices, vectors, complex numbers and more. `data/school_maths.json` has 373 equations of
+our own for 88 chapters, and all of them are read in all three styles.
+`results/school_maths.md` lists them by class and chapter, with what is not read.
+
+- These are our own examples. No real chapter of class 6 to 9, 11 or 12 has been tried yet.
+- The chapter names follow the NCERT books. For class 9 we only found the first part, and
+  that list is not from NCERT's own site.
+- In a table, each cell is linked to the names of its row and column, so a screen reader can
+  say them. This has not been tried with a screen reader.
+- Diagrams, graphs, number lines, constructions, long division and sums written in columns
+  are not read.
+- A sign we don't know is never guessed. The page says the equation can't be read.
+- Letters are only called capital when the same equation also has the small letter.
 
 ## From a PDF or a page picture to a reader page
 
