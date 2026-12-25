@@ -2,7 +2,13 @@ from pathlib import Path
 
 import pytest
 
-from har_kitaab.equation import FUNCTIONS, OPERATORS, RELATIONS, SYMBOLS, parse
+from har_kitaab.equation import (
+    FUNCTIONS,
+    JOINERS,
+    OPERATORS,
+    SYMBOLS,
+    parse,
+)
 from har_kitaab.pages import load_key
 from har_kitaab.speech import speak
 from har_kitaab.wording import WORDINGS
@@ -43,25 +49,47 @@ def test_equation_is_spoken_in_hindi(latex, hindi):
 @pytest.mark.parametrize(
     ("latex", "hinglish"),
     [
-        ("x^2+5x=0", "x square plus five x is equal to zero"),
-        ("3/5", "three by five"),
+        ("x^2+5x=0", "x square plus five x बराबर है zero"),
+        ("3/5", "three upon five"),
         (
             r"\frac{x+1}{x-1}",
-            "fraction शुरू, ऊपर x plus one, नीचे x minus one, fraction खत्म",
+            "fraction शुरू, x plus one, upon, x minus one, fraction खत्म",
         ),
         (r"\sqrt{2}+\sqrt{3}", "root two plus root three"),
         (r"\sqrt[3]{8}", "cube root eight"),
-        ("(x+1)^2", "bracket शुरू, x plus one, bracket खत्म, whole square"),
+        ("(x+1)^2", "bracket शुरू, x plus one, bracket खत्म, का whole square"),
         (r"2\times 3", "two into three"),
-        ("x^n", "x to the power n"),
+        ("x^n", "x की power n"),
+        ("2^{n+1}", "two की power n plus one, power खत्म"),
+        ("a_1+b_1", "A one plus b one"),
+        ("a_n", "A sub n"),
         ("10.50", "ten point five zero"),
         ("14514", "fourteen thousand five hundred fourteen"),
         ("250000", "two lakh fifty thousand"),
         (r"\sin^2\theta", "साइन square थीटा"),
-        (r"b^2-4ac\ge 0", "b square minus four A c is greater than or equal to zero"),
+        (r"b^2-4ac\ge 0", "b square minus four A c, zero से बड़ा या बराबर है"),
         ("p(x)+c", "p of x, plus c"),
         (r"\triangle ABC", "triangle A B C"),
-        ("A=a", "capital A is equal to A"),
+        ("a<b<c", "A, b से छोटा है, और b, c से छोटा है"),
+        (r"a\ne b", "A not equal to b"),
+        ("(x+1)^3", "bracket शुरू, x plus one, bracket खत्म, का whole cube"),
+        ("(x+1)^n", "bracket शुरू, x plus one, bracket खत्म, whole की power n"),
+        (r"a\pm 3", "A plus minus three"),
+        ("a+-3", "A plus, minus three"),
+        ("a+(-3)", "A plus bracket शुरू, minus three, bracket खत्म"),
+        (
+            r"\triangle ABC\sim\triangle PQR",
+            "triangle A B C similar to triangle P Q R",
+        ),
+        (
+            r"\triangle ABC\cong\triangle PQR",
+            "triangle A B C congruent to triangle P Q R",
+        ),
+        (r"AB\parallel CD", "A B parallel to C D"),
+        (r"AB\perp CD", "A B perpendicular to C D"),
+        (r"\therefore x=2", "इसलिए x बराबर है two"),
+        (r"\because x=2", "क्योंकि x बराबर है two"),
+        ("A=a", "capital A बराबर है A"),
     ],
 )
 def test_equation_is_spoken_in_hinglish(latex, hinglish):
@@ -110,7 +138,14 @@ def test_equation_is_spoken_in_english(latex, english):
         [r"x^3\sqrt{8}", r"x\sqrt[3]{8}"],
         [r"x^2\sqrt{8}", r"x\sqrt{8}"],
         ["a_{20}1", "a_{21}"],
-        [r"a\pm b", "a+-b"],
+        ["a_1", "a1", "a^1"],
+        ["a_n", "an"],
+        ["20_1", "21"],
+        [r"\theta_2", r"\theta 2"],
+        [r"\angle 1", r"\angle_1"],
+        ["x_2^2", "x2^2", "x_{2^2}"],
+        ["20(3^2)", "20 3^2", "23^2"],
+        [r"a\pm b", "a+-b", "a+(-b)"],
         ["p(x)", "px", "p(x+1)"],
         ["A+a", "a+A"],
         ["007", "7"],
@@ -135,7 +170,18 @@ def test_pure_hindi_has_no_english_letters_or_maths_words():
 @pytest.mark.parametrize("style", STYLES)
 def test_every_name_the_parser_accepts_can_be_spoken(style):
     words = WORDINGS[style]
-    assert (
-        FUNCTIONS | OPERATORS | RELATIONS | SYMBOLS
-        == words.names.keys() | words.comparisons.keys()
-    )
+    every = FUNCTIONS | OPERATORS | JOINERS | SYMBOLS
+    # The colon of a function has its own form, not a word.
+    assert every - {"map"} == words.names.keys() | words.comparisons.keys()
+
+
+def test_every_style_has_the_same_words_and_forms():
+    for field in ("forms", "after", "above", "texts", "places", "brackets"):
+        assert len({frozenset(getattr(w, field)) for w in WORDINGS.values()}) == 1
+
+
+def test_the_extra_pauses_are_only_in_hinglish():
+    assert say("a+-3", "hindi") == "ए धन ऋण 3"
+    assert say("a+-3", "english") == "A plus minus 3"
+    assert say("x2^2", "hindi") == "एक्स 2 का वर्ग"
+    assert say("x2^2", "english") == "x 2 squared"

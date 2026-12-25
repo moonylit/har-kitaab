@@ -22,6 +22,7 @@ def readings():
             {"layout_tag": "formula", "text": r"$$x=\frac{1}{2}$$"},
             {"layout_tag": "paragraph", "text": "और $y^2 = 4$ भी"},
             {"layout_tag": "table", "text": WIDE},
+            {"layout_tag": "formula", "text": r"$$AB\parallel CD$$"},
         ]
     )
     return {page.name: blocks for page in SITE_PAGES}
@@ -121,6 +122,18 @@ async function run() {
     result.styles[name] = {label: about(first), said: spoken.textContent,
       saidIn: spoken.lang, voiceHidden: voice.hidden};
   }
+  const last = [...page.querySelectorAll(".equation")].at(-1);
+  choose("hinglish");
+  last.click();
+  controls.querySelector("[data-key=ArrowDown]").click();
+  await wait(100);
+  result.samePart = [spoken.textContent];
+  choose("hindi");
+  controls.querySelector("[data-key=' ']").click();
+  await wait(100);
+  result.samePart.push(spoken.textContent);
+  first.click();
+  await wait(100);
   voice.click();
   result.shortLabel = first.getAttribute("aria-label");
   choose("english");
@@ -252,7 +265,7 @@ def test_tapping_an_equation_says_it_and_puts_the_buttons_next(phone):
 def test_the_page_switches_between_the_three_styles(phone):
     english = "x is equal to 1 over 2"
     hindi = "एक्स बराबर 1 बटा 2"
-    hinglish = "x is equal to one by two"
+    hinglish = "x बराबर है one upon two"
 
     for style, said, language in [
         ("hinglish", hinglish, "hi"),
@@ -268,6 +281,10 @@ def test_the_page_switches_between_the_three_styles(phone):
 def test_the_recorded_voice_stops_in_a_style_without_one(phone):
     assert phone["shortLabel"] == "1"
     assert phone["voiceOff"] == ["false", "x is equal to 1 over 2"]
+
+
+def test_changing_the_style_stays_on_the_same_part(phone):
+    assert phone["samePart"] == ["left side: A B", "बायाँ पक्ष: ए बी"]
 
 
 def test_the_chosen_style_is_remembered(phone):
@@ -308,7 +325,7 @@ def test_spoken_text_does_not_cover_a_phone_with_big_text(phone):
 
 def test_opened_pages_and_their_voice_work_without_a_network(phone):
     assert phone["pageSaved"] and phone["homeSaved"] and phone["soundSaved"]
-    assert phone["offlinePage"] == 2
+    assert phone["offlinePage"] == 3
     assert phone["offlineHome"] == "हर किताब"
     assert phone["offlineSound"] == [206, "234"]
     assert phone["neverOpened"] == 0

@@ -1,11 +1,12 @@
 """Turn the blocks Sarvam reads from a page into prose and equations, in order."""
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from html.parser import HTMLParser
 
-from har_kitaab.equation import FUNCTIONS, Node, Num, ParseError, Sym, parse
+from har_kitaab.equation import Node, Num, ParseError, Sym, parse
 from har_kitaab.notation import plain_form
+from har_kitaab.tokens import BARE_FUNCTIONS
 
 
 @dataclass(frozen=True)
@@ -25,20 +26,35 @@ Line = tuple[Part, ...]
 
 
 @dataclass(frozen=True)
+class Cell:
+    """head is "col" or "row" if the cell names a column or a row."""
+
+    line: Line
+    columns: int = 1
+    rows: int = 1
+    head: str = ""
+
+
+@dataclass(frozen=True)
 class Block:
     """kind is heading, text, list, formula, table or image; a table has rows of cells."""
 
     kind: str
     lines: tuple[Line, ...] = ()
-    rows: tuple[tuple[Line, ...], ...] = ()
+    rows: tuple[tuple[Cell, ...], ...] = ()
 
 
 INLINE = re.compile(
     r"\$\$(.+?)\$\$|\$(.+?)\$|\\\((.+?)\\\)|\\\[(.+?)\\\]"
-    r"|([^\u0900-\u097f,;:?!'\"‘’“”|•$]+)",
+    # A comma, colon or ' inside 45,678 or 2:3 or f'(x) does not end the maths.
+    r"|((?:[^\u0900-\u097f,;:?!'\"‘’“”|•$]|(?<=\d),(?=\d\d)|(?<=[A-Za-z])'(?=\s?[(=])"
+    r"|(?<=\d)::?(?=\d)|(?<=[A-Z]):(?=[A-Z])|(?<=\d\s)::?(?=\s\d+\s*(?:[=:\u0900-\u097f]|$)))+)",
     re.DOTALL,
 )
-MATHS_SIGN = re.compile(r"[=+<>/^√×÷±≠≤≥∠△²³¹⁰⁴-⁹ⁿ₀-₉∼−–-]|<su[pb]>|\\[a-z]")
+MATHS_SIGN = re.compile(
+    r"[=+<>/^√×÷±∓≠≤≥≈≡≅∝∠△∥∦⊥²³¹⁰⁴-⁹ⁿ⁻₀-₉∼−–-]|[∴∵→⇒⇔∈∉⊂⊆⊄⊃⊇∪∩∀∃∘∞∑∏∫½¼¾⅓⅔]"
+    r"|<su[pb]>|\\[a-z]"
+)
 # Units, ranges such as 10-12 and dates such as 25/12/2026 are not equations.
 NOT_MATHS = re.compile(
     r"[\d.]+\s*(km/h|[ckm]?m[²³]?)|\d+\s?[-–]\s?\d+|\d+([-/.]\d+){2,}|.*(www\.|https?:|@).*",
@@ -57,7 +73,8 @@ SPLIT_DECIMAL = re.compile(r"([-+=(/×−–]\s*\d+)\.\s+(?=\d)")
 # b/2a means b over 2a, but 25/4x² means 25/4 times x².
 LETTER_OVER = re.compile(r"(?<=[A-Za-z)²³])\s*/\s*(\d+[a-z][²³]?)(?![A-Za-z(^])")
 BARE_FUNCTION = re.compile(
-    rf"(?<![\\a-z])({'|'.join(sorted(FUNCTIONS, reverse=True))})"
+    # "log" may also start a word, such as logic.
+    rf"(?<![\\a-z])({'|'.join(BARE_FUNCTIONS)}(?![a-z][a-z]))"
 )
 DISPLAY = re.compile(
     r"\$\$(.+?)\$\$|\\\[(.+?)\\\]|(\\begin\{(\w+\*?)\}.+?\\end\{\4\})", re.DOTALL
@@ -67,13 +84,16 @@ STEPS = re.compile(
 )
 NEW_ROW = re.compile(r"\\\\(?:\[[\d.]+\s*[a-z]+\])?")
 STARTS_WITH_RELATION = re.compile(
-    r"[$\s]*(?:[=>≤≥≠]|<(?![a-z/])|\\(?:leq?|geq?|neq?|sim)\b)"
+    r"[$\s]*(?:[=>≤≥≠≈]|<(?![a-z/])|\\(?:leq?|geq?|neq?|sim|approx)\b)"
 )
 JOINING_WORD = re.compile(
     r"\s*(?:\\q?quad)?\s*\\text\{\s*(या|और|अथवा|तथा|एवं)\s*\}\s*(?:\\q?quad)?\s*"
 )
 # √(6)x and √10: what the root covers, with at most one bracket inside another.
 ROOT = re.compile(r"√\s*(?:\(((?:[^()]|\([^()]*\))+)\)|(\d+(?:\.\d+)?))")
+
+# More than any table on a page has, in case a size was read wrongly.
+MOST_CELLS = 50
 
 
 def to_latex(text: str) -> str:
@@ -208,18 +228,61 @@ def _one_line_each(match: re.Match) -> str:
     return "\n".join(f"$${line}$$" for line in _join_steps(lines))
 
 
+def _span(attributes: dict[str, str | None], name: str) -> int:
+    value = attributes.get(name) or ""
+    return min(max(int(value), 1), MOST_CELLS) if value.isdecimal() else 1
+
+
+def _is_name(line: Line) -> bool:
+    """x, θ or a word names something, but 29 or 3/5 is data. Empty is the corner."""
+    text = "".join(p.latex if isinstance(p, Equation) else p.text for p in line)
+    return not text.strip() or bool(re.search(r"[^\W\d_]", text.replace(r"\frac", "")))
+
+
+def _with_heads(rows: list[list[Cell]]) -> tuple[tuple[Cell, ...], ...]:
+    """The first row and column name the others, unless the corner is a number."""
+    corner = rows[0][0]
+    width = sum(cell.columns for cell in rows[0])
+    has_heads = (
+        len(rows) > corner.rows and width > corner.columns and _is_name(corner.line)
+    )
+    if not has_heads:
+        return tuple(map(tuple, rows))
+    named = []
+    # How many more rows each column is still filled by a tall cell from above.
+    filled = [0] * (width + MOST_CELLS)
+    for n, row in enumerate(rows):
+        cells, column = [], 0
+        left = [max(count - 1, 0) for count in filled]
+        for cell in row:
+            while column < len(filled) - 1 and filled[column]:
+                column += 1
+            is_row_name = column < corner.columns
+            head = "col" if n < corner.rows else "row" if is_row_name else ""
+            cells.append(replace(cell, head=head))
+            for taken in range(column, min(column + cell.columns, len(left))):
+                left[taken] = cell.rows - 1
+            column += cell.columns
+        filled = left
+        named.append(tuple(cells))
+    return tuple(named)
+
+
 class _TableReader(HTMLParser):
     def __init__(self):
         super().__init__()
         self.rows: list[list[str]] = []
+        self.spans: list[list[tuple[int, int]]] = []
 
     def handle_starttag(self, tag, attrs):
         if tag == "tr":
-            self.rows.append([])
+            self._add_row()
         elif tag in ("td", "th"):
             if not self.rows:
-                self.rows.append([])
+                self._add_row()
             self.rows[-1].append("")
+            sizes = dict(attrs)
+            self.spans[-1].append((_span(sizes, "colspan"), _span(sizes, "rowspan")))
         elif tag in ("sup", "sub"):
             self._add(f"<{tag}>")
 
@@ -230,6 +293,10 @@ class _TableReader(HTMLParser):
     def handle_data(self, data):
         self._add(data)
 
+    def _add_row(self) -> None:
+        self.rows.append([])
+        self.spans.append([])
+
     def _add(self, text: str) -> None:
         if self.rows and self.rows[-1]:
             self.rows[-1][-1] += text
@@ -238,8 +305,12 @@ class _TableReader(HTMLParser):
 def _table(text: str) -> Block | None:
     reader = _TableReader()
     reader.feed(text)
-    rows = tuple(tuple(split_line(cell) for cell in row) for row in reader.rows if row)
-    return Block("table", rows=rows) if rows else None
+    rows = [
+        [Cell(split_line(text), *span) for text, span in zip(texts, spans, strict=True)]
+        for texts, spans in zip(reader.rows, reader.spans, strict=True)
+        if texts
+    ]
+    return Block("table", rows=_with_heads(rows)) if rows else None
 
 
 def _paragraphs(text: str) -> list[str]:
@@ -294,7 +365,7 @@ def read_document(blocks: list[dict]) -> list[Block]:
 
 
 def _all_lines(blocks: list[Block]) -> list[Line]:
-    cells = [cell for block in blocks for row in block.rows for cell in row]
+    cells = [cell.line for block in blocks for row in block.rows for cell in row]
     return [line for block in blocks for line in block.lines] + cells
 
 

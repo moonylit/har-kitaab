@@ -7,10 +7,16 @@ from pathlib import Path
 
 from latex2mathml.converter import convert
 
-from har_kitaab.document import Block, Equation, Line, equations_in
+from har_kitaab.document import Block, Cell, Equation, Line, equations_in
 from har_kitaab.equation import (
+    Above,
+    Bars,
+    Big,
+    Choose,
     Frac,
     Group,
+    Listing,
+    Matrix,
     Node,
     Num,
     Op,
@@ -19,7 +25,9 @@ from har_kitaab.equation import (
     Root,
     Row,
     Script,
+    Suffix,
     Sym,
+    is_value_and_condition,
     parse,
 )
 from har_kitaab.speech import speak
@@ -63,6 +71,14 @@ def _row_parts(row: Row) -> list[tuple[str, Node]]:
     return parts(things[0]) if len(things) == 1 else [("", item) for item in things]
 
 
+def _cells(row: tuple[Node, ...], kind: str) -> Node:
+    if len(row) == 1:
+        return row[0]
+    if kind == "lines" and is_value_and_condition(row):
+        return Listing(row, ("when",))
+    return Row(row) if kind == "lines" else Listing(row, (",",) * (len(row) - 1))
+
+
 def parts(node: Node) -> list[tuple[str, Node]]:
     """The parts one step inside a node, each with its place, a key of Wording.places."""
     match node:
@@ -80,6 +96,21 @@ def parts(node: Node) -> list[tuple[str, Node]]:
             return [("index", index), ("in root", body)]
         case Group(_, body):
             return [("in bracket", body)]
+        case Bars(body) | Above(_, body) | Suffix(body, _):
+            is_letter = isinstance(body, Num | Sym)
+            return [] if is_letter else [("inside", body)]
+        case Listing(items, _):
+            return [("", item) for item in items]
+        case Choose(_, top, bottom):
+            return [("top", top), ("bottom", bottom)]
+        case Big(_, low, high):
+            named = [("lower", low), ("upper", high)]
+            return [(name, part) for name, part in named if part is not None]
+        case Matrix(kind, rows):
+            place = "line" if kind == "lines" else "row"
+            return [
+                (f"{place} {n}", _cells(row, kind)) for n, row in enumerate(rows, 1)
+            ]
         case Script(sup=Sym("circ"), sub=None):
             return []
         case Script(base, sub, sup):
@@ -162,6 +193,18 @@ def _image_html(block: Block) -> str:
     return f"<p>{MACHINE_DESCRIPTION} <span{language}>{text}</span></p>"
 
 
+def _cell_html(cell: Cell) -> str:
+    """A screen reader says the names of the row and column with each cell."""
+    tag = "th" if cell.head else "td"
+    is_wide = cell.head == "col" and cell.columns > 1
+    is_tall = cell.head == "row" and cell.rows > 1
+    scope = f"{cell.head}group" if is_wide or is_tall else cell.head
+    named = f' scope="{scope}"' if scope else ""
+    columns = f' colspan="{cell.columns}"' if cell.columns > 1 else ""
+    rows = f' rowspan="{cell.rows}"' if cell.rows > 1 else ""
+    return f"<{tag}{named}{columns}{rows}>{_line_html(cell.line)}</{tag}>"
+
+
 def _block_html(block: Block, heading: str) -> str:
     lines = [_line_html(line) for line in block.lines]
     match block.kind:
@@ -171,10 +214,7 @@ def _block_html(block: Block, heading: str) -> str:
             return "<ul>" + "".join(f"<li>{line}</li>" for line in lines) + "</ul>"
         case "table":
             rows = "".join(
-                "<tr>"
-                + "".join(f"<td>{_line_html(cell)}</td>" for cell in row)
-                + "</tr>"
-                for row in block.rows
+                f"<tr>{''.join(map(_cell_html, row))}</tr>" for row in block.rows
             )
             return f'<div class="table"><table>{rows}</table></div>'
         case "image":
