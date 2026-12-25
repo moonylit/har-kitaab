@@ -19,8 +19,12 @@ EQUATIONS = {
     "sum": r"\sum_{i=1}^{n} x_i",
     "choose": "{}^{n}C_{r}",
     "unreadable": r"\iint x",
+    "after unreadable": "x+5=7",
+    "next line": "x=7-5",
+    "steps": r"x=\frac{8}{2}=4",
 }
 NOT_UNDERSTOOD = ASKING["notUnderstood"]
+MOVED = "left side: plus five हटा। right side: minus five जुड़ा"
 # The equation, the questions one after the other, and the last answer.
 ANSWERS = [
     ("half", ["denominator phir se bolo"], "नीचे: two"),
@@ -86,6 +90,17 @@ ANSWERS = [
     ("choose", ["neeche"], "नीचे: r"),
     ("choose", ["denominator"], "इस समीकरण में denominator नहीं है।"),
     ("unreadable", ["denominator"], UNREADABLE),
+    ("next line", ["kya badla"], MOVED),
+    ("next line", ["पिछली लाइन से क्या बदला?"], MOVED),
+    ("next line", ["is line me kya change hua"], MOVED),
+    ("next line", ["what changed"], MOVED),
+    ("next line", ["left", "left side me kya badla"], MOVED),
+    ("next line", ["kya badla", "phir se"], "x बराबर है seven minus five"),
+    ("half", ["kya badla"], "यह पहला समीकरण है"),
+    ("unreadable", ["kya badla"], UNREADABLE),
+    ("after unreadable", ["kya badla"], ASKING["previousUnreadable"]),
+    # In a = b = c the side before is the line before.
+    ("steps", ["left", "3", "kya badla"], "eight upon two की जगह four"),
 ]
 REFUSED = [
     "",
@@ -104,6 +119,10 @@ REFUSED = [
     "हर बार",
     "agla denominator",
     "agla pichla",
+    "pichli line ka denominator",
+    "pichli line se denominator",
+    "agle me kya badla",
+    "kya nahi badla",
 ]
 SCRIPT = """<script>
 window.addEventListener("focus", (event) => {

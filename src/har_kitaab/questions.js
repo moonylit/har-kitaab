@@ -23,6 +23,9 @@ const ASK_WORDS = {
   right: "दायाँ, दाएँ, दाईं, दायीं, राइट, आरएचएस, daya, daaya, dayan, daayan, daye, daaye, dayen, daayen, right, rhs, r h s",
   next: "अगला, अगली, अगले, आगे, नेक्स्ट, agla, agli, agle, aage, next",
   back: "पिछला, पिछली, पिछले, पीछे, बैक, pichla, pichhla, pichli, pichhli, pichle, peeche, piche, back, previous",
+  change: "क्या बदला, बदला, बदली, बदले, बदल गया, बदलाव, फ़र्क़, अंतर, चेंज, चेंज्ड, badla, badli, badle, badal gaya, badlav, badlaav, fark, farq, antar, changed, change, difference",
+  // Only together with "change", because every other question is about this equation.
+  before: "पिछली लाइन से, पिछली लाइन में, इस लाइन में, पिछले स्टेप से, पिछले समीकरण से, pichli line se, pichhli line se, pichle step se, pichle equation se, is line me, is line mein, in this line, from the last line, from the previous line",
   // These change what is asked, or point at something that has no rule yet, such as
   // "x ki power". Without a rule for x, the power of y could be read out instead.
   other: "नहीं, मत, nahi, nahin, mat, not, इंडेक्स, index, कोष्ठक, ब्रैकेट, bracket, आधार, बेस, base, सीमा, लिमिट, limit, पंक्ति, लाइन, row, line, हर बार, हर किताब, हर एक, हर हिस्सा, har baar, har kitaab, har ek, har hissa, मूल का घातांक, रूट का घातांक, mool ka ghatank, root ka ghatank, रूट के नीचे, मूल के नीचे, root ke neeche, root ke niche, mool ke neeche, "
@@ -78,13 +81,17 @@ function understand(text) {
     else if (/^([a-z]|\d+)$/.test(words[start])) asked.add("other");
     start += length;
   }
+  if (asked.has("change")) {
+    const isClear = !asked.has("other") && !asked.has("next");
+    return isClear ? { parts: [], slow: asked.has("slow"), change: true } : null;
+  }
   // "ऊपर वाला numerator" names one part twice, not a part inside a part.
   if (asked.has("numerator")) asked.delete("above");
   if (asked.has("denominator")) asked.delete("below");
   const parts = [...asked].filter((name) => PLACES[name]);
   const moves = [...asked].filter((name) => name === "next" || name === "back");
   const fits = moves.length === 0 || (moves.length === 1 && parts.length === 0);
-  if (!asked.size || asked.has("other") || !fits) return null;
+  if (!asked.size || asked.has("other") || asked.has("before") || !fits) return null;
   return { parts, move: moves[0], slow: asked.has("slow") };
 }
 

@@ -365,8 +365,12 @@ def read_document(blocks: list[dict]) -> list[Block]:
 
 
 def _all_lines(blocks: list[Block]) -> list[Line]:
-    cells = [cell.line for block in blocks for row in block.rows for cell in row]
-    return [line for block in blocks for line in block.lines] + cells
+    """In the order of the page."""
+    return [
+        line
+        for block in blocks
+        for line in (*block.lines, *(cell.line for row in block.rows for cell in row))
+    ]
 
 
 def equations_in(blocks: list[Block]) -> list[str]:

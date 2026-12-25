@@ -3,12 +3,14 @@
 import html
 import json
 import re
+from itertools import pairwise
 from pathlib import Path
 
 from latex2mathml.converter import convert
 
+from har_kitaab.changes import what_changed
 from har_kitaab.document import Block, Cell, Equation, Line, equations_in
-from har_kitaab.equation import Node, ParseError, parse
+from har_kitaab.equation import Node, ParseError, Relation, parse
 from har_kitaab.parts import parts, place_name
 from har_kitaab.speech import speak
 from har_kitaab.wording import WORDINGS
@@ -48,6 +50,7 @@ ASKING = {
     "doneTalking": "बोल लिया, भेजें",
     "wait": "रुकिए, सवाल पहचाना जा रहा है।",
     "heard": "सुना गया:",
+    "previousUnreadable": "पिछला समीकरण पढ़ा नहीं जा सका, इसलिए बदलाव नहीं बता सकते।",
     "nothingHeard": "कुछ सुनाई नहीं दिया। बीप के बाद बोलें।",
     "notSent": "सवाल पहचाना नहीं जा सका। फिर कोशिश करें या लिखकर पूछें।",
     "noMicrophone": "माइक नहीं खुला। ब्राउज़र में इजाज़त दें या लिखकर पूछें।",
@@ -65,6 +68,7 @@ ASKING = {
             "right": "right side",
             "next": "अगला",
             "back": "पिछला",
+            "change": "क्या बदला",
         },
         "hindi": {
             "again": "फिर से",
@@ -79,6 +83,7 @@ ASKING = {
             "right": "दायाँ पक्ष",
             "next": "अगला",
             "back": "पिछला",
+            "change": "क्या बदला",
         },
         "english": {
             "again": "again",
@@ -93,6 +98,7 @@ ASKING = {
             "right": "right side",
             "next": "next",
             "back": "back",
+            "change": "what changed",
         },
     },
 }
@@ -109,11 +115,47 @@ def _part_tree(place: str, node: Node, whole: Node, style: str) -> dict:
 
 def equation_tree(latex: str, style: str) -> dict:
     """What is said for the equation and for every part inside it."""
-    try:
-        whole = parse(latex)
-    except ParseError:
+    whole = _tree_or_none(latex)
+    if whole is None:
         return {"place": "", "text": UNREADABLE, "parts": []}
-    return _part_tree("", whole, whole, style)
+    return _with_changes(_part_tree("", whole, whole, style), whole, style)
+
+
+def _with_changes(tree: dict, whole: Node, style: str) -> dict:
+    """In a = b = c each side after the first one also says what changed in it."""
+    if not isinstance(whole, Relation) or len(whole.sides) < 3:
+        return tree
+    changes = [
+        {"change": what_changed(before, after, style)}
+        for before, after in pairwise(whole.sides)
+    ]
+    first, *rest = tree["parts"]
+    later = [part | change for part, change in zip(rest, changes, strict=True)]
+    return tree | {"parts": [first, *later]}
+
+
+def changes_from_previous(equations: list[str]) -> list[dict[str, str]]:
+    """What changed since the equation before, for each one after the first."""
+    trees = [_tree_or_none(latex) for latex in equations]
+    return [
+        {style: _change(before, after, style) for style in WORDINGS}
+        for before, after in pairwise(trees)
+    ]
+
+
+def _tree_or_none(latex: str) -> Node | None:
+    try:
+        return parse(latex)
+    except ParseError:
+        return None
+
+
+def _change(before: Node | None, after: Node | None, style: str) -> str:
+    if after is None:
+        return UNREADABLE
+    if before is None:
+        return ASKING["previousUnreadable"]
+    return what_changed(before, after, style)
 
 
 def _tree_texts(tree: dict) -> list[str]:
@@ -128,7 +170,7 @@ def spoken_texts(blocks: list[Block], style: str) -> list[str]:
     return list(dict.fromkeys([*said, *MESSAGES.values()]))
 
 
-def _script_json(value: dict | str) -> str:
+def _script_json(value: dict | list | str) -> str:
     return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c")
 
 
@@ -228,6 +270,7 @@ def reader_page(
     address for spoken questions; without it questions can only be typed.
     """
     template = TEMPLATE.read_text(encoding="utf-8")
+    equations = equations_in([block for blocks in pages for block in blocks])
     return (
         template.replace("{{title}}", html.escape(title))
         .replace("{{head}}", head)
@@ -238,6 +281,7 @@ def reader_page(
         .replace("{{askAt}}", _script_json(ask_at))
         .replace("{{messages}}", _script_json(MESSAGES))
         .replace("{{asking}}", _script_json(ASKING))
+        .replace("{{changes}}", _script_json(changes_from_previous(equations)))
         .replace("{{audio}}", _script_json(audio or {}))
         .replace("{{body}}", _book_html(pages))
     )
