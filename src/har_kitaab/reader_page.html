@@ -57,7 +57,7 @@ math { font-size: 1.5rem; }
 <li>बायाँ तीर: पिछला हिस्सा</li>
 <li>स्पेस: फिर से सुनें</li>
 <li>B, या फ़ोन पर “क्या बदला” बटन: पिछले समीकरण से सिर्फ़ फ़र्क़ सुनें</li>
-<li>एंटर, या फ़ोन पर “सवाल पूछें” बटन: किसी हिस्से के बारे में पूछें, जैसे “denominator फिर से बोलो” या “हर धीरे बोलो”</li>
+<li>एंटर, या फ़ोन पर “सवाल पूछें” बटन: किसी हिस्से के बारे में पूछें, जैसे “दूसरा denominator बोलो”, “x की power क्या है” या “हर धीरे बोलो”</li>
 </ul>
 <h2 id="styles-title">समीकरण किस तरह बोलें</h2>
 <div id="styles" role="group" aria-labelledby="styles-title">
@@ -257,20 +257,24 @@ function ask(text) {
     say(`“${text.trim()}” ${ASKING.notUnderstood} ${Object.values(names).join(", ")}।`);
     return false;
   }
-  const { parts, move, slow, change } = asked;
+  const { parts, move, slow, change, letter, order } = asked;
   slowly = slow;
   if (change) moves.get(current).KeyB();
   else if (move) moves.get(current)[move === "next" ? "ArrowRight" : "ArrowLeft"]();
   else if (!parts.length) go(path());
   else if (at([]).text === ASKING.unreadable) go([]);
   else {
-    const found = findParts(at([]), path(), parts);
-    if (found.length === 1) go(found[0]);
+    // "Doosra" counts from the start of the equation, not from where the student is.
+    const found = findParts(at([]), order ? [] : path(), parts, letter);
+    if (order && found[order - 1]) go(found[order - 1]);
+    else if (order && found.length && !letter) {
+      say(ASKING.fewer.replace("{name}", names[parts[0]]).replace("{count}", found.length));
+    } else if (!order && found.length === 1) go(found[0]);
     else {
       slowly = false;
-      choices = found;
-      if (found.length) readChoices();
-      else if (parts.length > 1) say(`“${text.trim()}” ${ASKING.noSuchPlace}`);
+      choices = order ? [] : found;
+      if (choices.length) readChoices();
+      else if (parts.length > 1 || letter) say(`“${text.trim()}” ${ASKING.noSuchPlace}`);
       else say(ASKING.noSuchPart.replace("{name}", names[parts[0]]));
     }
   }

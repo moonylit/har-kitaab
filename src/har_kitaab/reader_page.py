@@ -10,7 +10,7 @@ from latex2mathml.converter import convert
 
 from har_kitaab.changes import what_changed
 from har_kitaab.document import Block, Cell, Equation, Line, equations_in
-from har_kitaab.equation import Node, ParseError, Relation, parse
+from har_kitaab.equation import Node, ParseError, Relation, Sym, parse
 from har_kitaab.parts import parts, place_name
 from har_kitaab.speech import speak
 from har_kitaab.wording import WORDINGS
@@ -39,6 +39,7 @@ ASKING = {
     "notUnderstood": "समझ नहीं आया। आप पूछ सकते हैं:",
     "noSuchPart": "इस समीकरण में {name} नहीं है।",
     "noSuchPlace": "ऐसा हिस्सा इस समीकरण में नहीं है।",
+    "fewer": "इस समीकरण में {name} सिर्फ़ {count} है।",
     "found": "{count} हिस्से मिले।",
     "pickOne": "नंबर बताइए।",
     "noSlowVoice": "यहाँ धीमी आवाज़ नहीं है। स्क्रीन रीडर की रफ़्तार कम करके सुनें।",
@@ -106,7 +107,9 @@ ASKING = {
 
 def _part_tree(place: str, node: Node, whole: Node, style: str) -> dict:
     said = speak(node, style, whole)
-    return {
+    # Lets "x ki power" find the power of x.
+    letter = {"letter": node.name.lower()} if isinstance(node, Sym) else {}
+    return letter | {
         "place": place.partition(" ")[0] if place[-1:].isdecimal() else place,
         "text": f"{place_name(place, style)}: {said}" if place else said,
         "parts": [_part_tree(name, part, whole, style) for name, part in parts(node)],
