@@ -1,0 +1,116 @@
+// Questions such as "denominator phir se bolo". Fixed words find a part of the open
+// equation and its own line is read out. Nothing is guessed and no AI writes answers.
+const PLACES = {
+  numerator: ["top"],
+  denominator: ["bottom"],
+  above: ["top", "upper number", "upper"],
+  below: ["bottom", "lower number", "lower"],
+  root: ["in root"],
+  power: ["power"],
+  left: ["left", "side"],
+  right: ["right", "side"],
+};
+const ASK_WORDS = {
+  again: "फिर से, फिरसे, दोबारा, दुबारा, पुनः, रिपीट, phir se, fir se, phirse, firse, dobara, dubara, repeat, again, once more",
+  slow: "धीरे, धीमे, धीमा, आराम से, स्लो, स्लोली, स्लोअर, dheere, dhire, dheere se, dheeme, dhime, aaram se, aram se, slow, slowly, slower",
+  numerator: "अंश, न्यूमरेटर, न्यूमेरेटर, numerator, ansh",
+  denominator: "हर, डिनॉमिनेटर, डिनोमिनेटर, डीनॉमिनेटर, डेनोमिनेटर, denominator, har",
+  above: "ऊपर, टॉप, upar, uper, oopar, top",
+  below: "नीचे, बॉटम, neeche, niche, neechey, bottom",
+  root: "मूल, वर्गमूल, घनमूल, रूट, अंडर रूट, स्क्वायर रूट, mool, vargmool, ghanmool, root, under root, square root, cube root",
+  power: "घात, घातांक, पावर, पॉवर, ghat, ghaat, ghatank, power, exponent",
+  left: "बायाँ, बाएँ, बाईं, बायीं, लेफ्ट, एलएचएस, baya, baaya, bayan, baayan, baye, baaye, bayen, baayen, left, lhs, l h s",
+  right: "दायाँ, दाएँ, दाईं, दायीं, राइट, आरएचएस, daya, daaya, dayan, daayan, daye, daaye, dayen, daayen, right, rhs, r h s",
+  next: "अगला, अगली, अगले, आगे, नेक्स्ट, agla, agli, agle, aage, next",
+  back: "पिछला, पिछली, पिछले, पीछे, बैक, pichla, pichhla, pichli, pichhli, pichle, peeche, piche, back, previous",
+  // These change what is asked, or point at something that has no rule yet, such as
+  // "x ki power". Without a rule for x, the power of y could be read out instead.
+  other: "नहीं, मत, nahi, nahin, mat, not, इंडेक्स, index, कोष्ठक, ब्रैकेट, bracket, आधार, बेस, base, सीमा, लिमिट, limit, पंक्ति, लाइन, row, line, हर बार, हर किताब, हर एक, हर हिस्सा, har baar, har kitaab, har ek, har hissa, मूल का घातांक, रूट का घातांक, mool ka ghatank, root ka ghatank, रूट के नीचे, मूल के नीचे, root ke neeche, root ke niche, mool ke neeche, "
+    + "एक्स, वाई, ज़ेड, एन, एम, ए, बी, सी, डी, पी, क्यू, आर, थीटा, अल्फा, बीटा, theta, alpha, beta, "
+    + "पहला, पहली, पहले, दूसरा, दूसरी, दूसरे, तीसरा, तीसरी, तीसरे, pehla, pehli, pehle, dusra, dusri, dusre, "
+    + "doosra, doosri, doosre, teesra, teesri, tisra, first, second, third",
+};
+const NUMBER_WORDS = [
+  "एक, पहला, पहली, पहले, वन, ek, pehla, pahla, pehli, pahli, one, first",
+  "दो, दूसरा, दूसरी, दूसरे, टू, do, dusra, doosra, dusri, doosri, two, second",
+  "तीन, तीसरा, तीसरी, थ्री, teen, tisra, teesra, tisri, teesri, three, third",
+  "चार, चौथा, चौथी, फोर, char, chaar, chautha, chauthi, four, fourth",
+  "पाँच, पाँचवाँ, फाइव, panch, paanch, five, fifth",
+  "छह, छः, छठा, छठी, सिक्स, chhah, chhe, che, six, sixth",
+  "सात, सातवाँ, सेवन, saat, sat, seven, seventh",
+  "आठ, आठवाँ, एट, aath, ath, eight, eighth",
+  "नौ, नौवाँ, नाइन, nau, nine, ninth",
+];
+const AROUND_A_NUMBER = "नंबर, नम्बर, वाला, वाली, वाले, ऑप्शन, number, nambar, wala, wali, wale, option, the";
+
+// The same word has several spellings: with or without a dot, ँ or ं, any digits.
+function wordsOf(text) {
+  const plain = text.toLowerCase().normalize("NFD")
+    .replace(/[\u093c\u200b-\u200d]/g, "").replaceAll("ँ", "ं")
+    .replace(/[०-९]/g, (digit) => digit.charCodeAt(0) - 0x966);
+  return plain.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+}
+
+const listOf = (text) => text.split(",").map((phrase) => wordsOf(phrase).join(" "));
+const PHRASES = new Map(Object.entries(ASK_WORDS)
+  .flatMap(([asked, text]) => listOf(text).map((phrase) => [phrase, asked])));
+const NUMBERS = new Map(NUMBER_WORDS
+  .flatMap((text, index) => listOf(text).map((word) => [word, index + 1])));
+const BESIDE_NUMBER = new Set(listOf(AROUND_A_NUMBER));
+const LONGEST = Math.max(...[...PHRASES.keys()].map((phrase) => phrase.split(" ").length));
+
+// "do" is two in Hindi but also ends "bata do", so a number has to stand alone.
+function numberIn(text) {
+  const left = wordsOf(text).filter((word) => !BESIDE_NUMBER.has(word));
+  if (left.length !== 1) return null;
+  return /^\d+$/.test(left[0]) ? Number(left[0]) : NUMBERS.get(left[0]) ?? null;
+}
+
+// What is asked for, or null if the words match nothing or do not go together.
+function understand(text) {
+  const words = wordsOf(text);
+  const asked = new Set();
+  for (let start = 0; start < words.length;) {
+    let length = Math.min(LONGEST, words.length - start);
+    while (length > 1 && !PHRASES.has(words.slice(start, start + length).join(" "))) length--;
+    const found = PHRASES.get(words.slice(start, start + length).join(" "));
+    if (found) asked.add(found);
+    else if (/^([a-z]|\d+)$/.test(words[start])) asked.add("other");
+    start += length;
+  }
+  // "ऊपर वाला numerator" names one part twice, not a part inside a part.
+  if (asked.has("numerator")) asked.delete("above");
+  if (asked.has("denominator")) asked.delete("below");
+  const parts = [...asked].filter((name) => PLACES[name]);
+  const moves = [...asked].filter((name) => name === "next" || name === "back");
+  const fits = moves.length === 0 || (moves.length === 1 && parts.length === 0);
+  if (!asked.size || asked.has("other") || !fits) return null;
+  return { parts, move: moves[0], slow: asked.has("slow") };
+}
+
+function partsUnder(part, steps = [], places = []) {
+  return part.parts.flatMap((inner, index) => {
+    const here = { steps: [...steps, index], places: [...places, inner.place] };
+    return [here, ...partsUnder(inner, here.steps, here.places)];
+  });
+}
+
+const isWithin = (steps, outer) => outer.every((step, index) => steps[index] === step);
+
+// Every part that the words fit. For "left side ka denominator" one name is the part
+// and the others are around it, in either order.
+function findParts(tree, path, names) {
+  const fits = (place, name) => PLACES[name].includes(place);
+  const found = partsUnder(tree).filter(({ places }) => names.some((name) =>
+    fits(places.at(-1), name) && names.every((other) =>
+      other === name || places.slice(0, -1).some((place) => fits(place, other)))));
+  if (names.length > 1) return found.map(({ steps }) => steps);
+  // One name means the part nearest to where the student is: in it, itself or beside it.
+  for (let depth = path.length; depth >= 0; depth--) {
+    const here = path.slice(0, depth);
+    const near = found.filter(({ steps }) => isWithin(steps, here)
+      || (depth > 0 && steps.length === depth && isWithin(steps, here.slice(0, -1))));
+    if (near.length) return near.map(({ steps }) => steps);
+  }
+  return [];
+}

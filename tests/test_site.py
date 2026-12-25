@@ -1,15 +1,10 @@
 import json
-import shutil
-import subprocess
-import threading
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
+from browser import run_in_browser
 
 from har_kitaab.audio import audio_name
 from har_kitaab.document import read_document
-from har_kitaab.pages import find_edge
 from har_kitaab.reader_page import spoken_texts
 from har_kitaab.site import SITE_PAGES, build_site
 
@@ -109,7 +104,7 @@ async function run() {
   result.hiddenAtFirst = controls.hidden;
   const spoken = page.getElementById("spoken");
   const [first, second] = page.querySelectorAll(".equation");
-  const buttons = [...controls.querySelectorAll("button")];
+  const buttons = [...page.querySelectorAll("#controls > button")];
   const choose = (name) => [...page.querySelectorAll("#styles button")]
     .find((button) => button.dataset.style === name).click();
   const voice = page.getElementById("voice");
@@ -191,75 +186,24 @@ run().catch((error) => ({error: String(error)})).then((result) =>
 </script>"""
 
 
-class Server(SimpleHTTPRequestHandler):
-    """Serves the site until the page asks it to act as if the network is gone."""
-
-    def do_GET(self):
-        if self.path == "/offline":
-            self.server.offline = True
-            self.send_response(204)
-            self.end_headers()
-        elif self.server.offline:
-            self.close_connection = True
-        elif self.path == "/harness":
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.end_headers()
-            self.wfile.write(HARNESS.encode("utf-8"))
-        else:
-            super().do_GET()
-
-    def do_POST(self):
-        self.server.result = json.loads(
-            self.rfile.read(int(self.headers["Content-Length"]))
-        )
-        self.send_response(204)
-        self.end_headers()
-        self.server.done.set()
-
-    def end_headers(self):
-        # Only the site's own offline copy may answer once the network is gone.
-        self.send_header("Cache-Control", "no-store")
-        super().end_headers()
-
-    def log_message(self, *_):
-        pass
-
-
 @pytest.fixture(scope="module")
 def phone(site, tmp_path_factory):
     """What happens on a page of 360 by 740 pixels in a real browser."""
-    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Server, directory=site))
-    server.offline, server.result, server.done = False, None, threading.Event()
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    browser = subprocess.Popen(
-        [
-            shutil.which("google-chrome") or find_edge(),
-            "--headless=new",
-            "--disable-gpu",
-            "--no-first-run",
-            f"--user-data-dir={tmp_path_factory.mktemp('profile')}",
-            f"http://127.0.0.1:{server.server_port}/harness",
-        ],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    try:
-        assert server.done.wait(45), "the browser did not finish"
-    finally:
-        browser.kill()
-        browser.wait()
-        server.shutdown()
-        server.server_close()
-    assert "error" not in server.result, server.result
-    return server.result
+    return run_in_browser(site, HARNESS, tmp_path_factory.mktemp("profile"))
 
 
 def test_tapping_an_equation_says_it_and_puts_the_buttons_next(phone):
     assert phone["hiddenAtFirst"]
     assert phone["tapped"] == "एक्स बराबर 1 बटा 2"
     assert phone["afterFirst"]
-    assert phone["names"] == ["अंदर जाएँ", "बाहर आएँ", "पिछला", "अगला", "फिर सुनें"]
+    assert phone["names"] == [
+        "अंदर जाएँ",
+        "बाहर आएँ",
+        "पिछला",
+        "अगला",
+        "फिर सुनें",
+        "सवाल पूछें",
+    ]
 
 
 def test_the_page_switches_between_the_three_styles(phone):

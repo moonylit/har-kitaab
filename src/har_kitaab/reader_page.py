@@ -35,6 +35,7 @@ from har_kitaab.speech import speak
 from har_kitaab.wording import WORDINGS
 
 TEMPLATE = Path(__file__).with_name("reader_page.html")
+QUESTIONS = Path(__file__).with_name("questions.js")
 DEFAULT_STYLE = next(iter(WORDINGS))
 UNREADABLE = "यह समीकरण पढ़ा नहीं जा सका"
 EMPTY_PAGE = "इस पन्ने पर कुछ पढ़ा नहीं जा सका।"
@@ -47,6 +48,62 @@ MESSAGES = {
     "firstEquation": "यह पहला समीकरण है",
     "lastPart": "यह आख़िरी हिस्सा है",
     "firstPart": "यह पहला हिस्सा है",
+}
+
+
+# Not in MESSAGES, because these lines are never recorded.
+ASKING = {
+    "unreadable": UNREADABLE,
+    "notUnderstood": "समझ नहीं आया। आप पूछ सकते हैं:",
+    "noSuchPart": "इस समीकरण में {name} नहीं है।",
+    "noSuchPlace": "ऐसा हिस्सा इस समीकरण में नहीं है।",
+    "found": "{count} हिस्से मिले।",
+    "pickOne": "नंबर बताइए।",
+    "noSlowVoice": "यहाँ धीमी आवाज़ नहीं है। स्क्रीन रीडर की रफ़्तार कम करके सुनें।",
+    "names": {
+        "hinglish": {
+            "again": "फिर से",
+            "slow": "धीरे",
+            "numerator": "numerator",
+            "denominator": "denominator",
+            "above": "ऊपर का हिस्सा",
+            "below": "नीचे का हिस्सा",
+            "root": "root",
+            "power": "power",
+            "left": "left side",
+            "right": "right side",
+            "next": "अगला",
+            "back": "पिछला",
+        },
+        "hindi": {
+            "again": "फिर से",
+            "slow": "धीरे",
+            "numerator": "अंश",
+            "denominator": "हर",
+            "above": "ऊपर का हिस्सा",
+            "below": "नीचे का हिस्सा",
+            "root": "मूल",
+            "power": "घात",
+            "left": "बायाँ पक्ष",
+            "right": "दायाँ पक्ष",
+            "next": "अगला",
+            "back": "पिछला",
+        },
+        "english": {
+            "again": "again",
+            "slow": "slower",
+            "numerator": "numerator",
+            "denominator": "denominator",
+            "above": "top",
+            "below": "bottom",
+            "root": "root",
+            "power": "power",
+            "left": "left side",
+            "right": "right side",
+            "next": "next",
+            "back": "back",
+        },
+    },
 }
 
 
@@ -266,7 +323,9 @@ def reader_page(
         .replace("{{head}}", head)
         .replace("{{top}}", top)
         .replace("{{foot}}", foot)
+        .replace("{{questions}}", QUESTIONS.read_text(encoding="utf-8"))
         .replace("{{messages}}", _script_json(MESSAGES))
+        .replace("{{asking}}", _script_json(ASKING))
         .replace("{{audio}}", _script_json(audio or {}))
         .replace("{{body}}", _book_html(pages))
     )
