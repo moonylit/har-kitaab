@@ -1,12 +1,8 @@
 """Read the ten test pages with Sarvam once, then score the saved answer."""
 
 import argparse
-import os
 import sys
 from pathlib import Path
-
-from dotenv import load_dotenv
-from sarvamai import SarvamAI
 
 from har_kitaab import reader, scoring
 from har_kitaab.pages import load_key
@@ -40,16 +36,13 @@ def run_sarvam(again: bool) -> None:
     missing = [p.name for p in PICTURES if not p.exists()]
     if missing:
         raise reader.ReadingError(f"These pages are missing: {', '.join(missing)}")
-    load_dotenv(ROOT / ".env")
-    if not os.environ.get("SARVAM_API_KEY"):
-        raise reader.ReadingError("SARVAM_API_KEY is empty in .env.")
+    client = reader.sarvam_client(ROOT / ".env")
     if again or "job_id" not in reader.load_job(RAW):
         print("This sends 10 pages to Sarvam and costs about 5 rupees.")
         if not said_yes("Send them?"):
             raise reader.ReadingError("Nothing was sent.")
     if again:
         reader.set_aside(RAW)
-    client = SarvamAI(api_subscription_key=os.environ["SARVAM_API_KEY"])
     reader.read_pages(client, PICTURES, RAW)
 
 

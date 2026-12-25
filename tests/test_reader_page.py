@@ -39,6 +39,7 @@ def test_unreadable_equation_says_so_and_is_still_shown():
     assert r"<code>\int x &lt; 1</code>" in page
 
 
+AUDIO = {"एक्स बराबर 1 बटा 2": "audio/whole.mp3", "बायाँ पक्ष: एक्स": "audio/left.mp3"}
 KEY_PRESSES = [
     (["ArrowDown", "ArrowRight", "ArrowDown", "ArrowRight"], "नीचे: 2"),
     (["ArrowDown", "ArrowRight", "ArrowDown", "ArrowUp"], "दायाँ पक्ष: 1 बटा 2"),
@@ -59,6 +60,13 @@ window.addEventListener("focus", (event) => {
 (async () => {
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
   const focused = () => document.activeElement.dispatchEvent(new FocusEvent("focus"));
+  const press = (key) => document.activeElement.dispatchEvent(
+    new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true}));
+  const played = [];
+  HTMLMediaElement.prototype.play = function () {
+    played.push(this.src.split("/").pop());
+    return Promise.resolve();
+  };
   const results = [];
   for (const keys of SEQUENCES) {
     const seen = [];
@@ -67,28 +75,33 @@ window.addEventListener("focus", (event) => {
     seen.push(spoken.textContent);
     for (const key of keys) {
       const before = document.activeElement;
-      before.dispatchEvent(
-        new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true}));
+      press(key);
       if (document.activeElement !== before) focused();
       await wait(100);
       seen.push(spoken.textContent);
     }
     results.push(seen);
   }
-  document.title = "DONE" + JSON.stringify(results);
+  voice.click();
+  equations[0].focus();
+  focused();
+  press("ArrowDown");
+  const label = equations[0].getAttribute("aria-label");
+  const live = spoken.getAttribute("aria-live");
+  document.title = "DONE" + JSON.stringify({results, played, label, live});
 })();
 </script>"""
 
 
 @pytest.fixture(scope="module")
 def announced(tmp_path_factory):
-    """What a real browser announces for each key sequence, from one launch."""
+    """What a real browser says for each key sequence, then with the voice on."""
     folder = tmp_path_factory.mktemp("browser")
     sequences = json.dumps([keys for keys, _ in KEY_PRESSES])
     script = PRESS_SCRIPT.replace("SEQUENCES", sequences)
     page = folder / "page.html"
     page.write_text(
-        reader_page("परीक्षा", [r"x=\frac{1}{2}", "y^2"]).replace(
+        reader_page("परीक्षा", [r"x=\frac{1}{2}", "y^2"], AUDIO).replace(
             "</body>", script + "</body>"
         ),
         encoding="utf-8",
@@ -116,5 +129,11 @@ def announced(tmp_path_factory):
 def test_keyboard_moves_through_the_equation(announced, case):
     keys, last = KEY_PRESSES[case]
 
-    assert announced[case][0] == "एक्स बराबर 1 बटा 2"
-    assert announced[case][-1] == last, keys
+    assert announced["results"][case][0] == "एक्स बराबर 1 बटा 2"
+    assert announced["results"][case][-1] == last, keys
+
+
+def test_recorded_voice_plays_only_when_on_and_replaces_the_screen_reader(announced):
+    assert announced["played"] == ["whole.mp3", "left.mp3"]
+    assert announced["label"] == "1"
+    assert announced["live"] == "off"
