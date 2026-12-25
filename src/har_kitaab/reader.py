@@ -29,6 +29,12 @@ class ReadingError(RuntimeError):
     """A problem to show to the person running the test."""
 
 
+def ask_to_pay(question: str) -> None:
+    print(question)
+    if input("Type yes: ").strip().lower() != "yes":
+        raise ReadingError("Nothing was sent.")
+
+
 def sarvam_client(env_file: Path) -> SarvamAI:
     load_dotenv(env_file)
     if not os.environ.get("SARVAM_API_KEY"):

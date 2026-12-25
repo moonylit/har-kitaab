@@ -2,7 +2,7 @@
 <html lang="hi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>{{title}}</title>
 {{head}}
 <style>
@@ -27,8 +27,14 @@ button:focus-visible { outline: 4px solid #0b57d0; outline-offset: 2px; }
 .equation.current { border-color: #0b57d0; background: #e8f0fe; }
 math { font-size: 1.5rem; }
 #controls { position: fixed; inset: auto 0 0; z-index: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: .25rem; padding: .25rem; background: #111; }
-#controls button { grid-column: span 2; min-width: 0; min-height: max(3rem, 48px); padding: .25rem; border: 0; border-radius: .25rem; color: #111; background: #fff; font-size: min(1em, 7vw); line-height: 1.3; overflow-wrap: normal; touch-action: manipulation; }
-#controls button:nth-child(-n+2) { grid-column: span 3; }
+#controls > button { grid-column: span 2; min-width: 0; min-height: max(3rem, 48px); padding: .25rem; border: 0; border-radius: .25rem; color: #111; background: #fff; font-size: min(1em, 7vw); line-height: 1.3; overflow-wrap: normal; touch-action: manipulation; }
+#controls > button:nth-child(-n+2) { grid-column: span 3; }
+#controls > #ask-open { grid-column: 1 / -1; font-weight: bold; }
+#ask { grid-column: 1 / -1; max-height: 40vh; overflow-y: auto; padding: .5rem; color: #fff; }
+#ask button, #ask input { font: inherit; box-sizing: border-box; width: 100%; min-height: 48px; margin: .25rem 0; }
+#ask p { margin: .25rem 0; }
+#ask input { padding: .25rem .5rem; }
+#ask input:focus-visible { outline: 4px solid #0b57d0; outline-offset: -4px; }
 /* On a very low screen the buttons stay in the text, so they do not cover it. */
 @media (max-height: 26em) { #controls { position: static; } }
 #spoken { max-height: 30vh; box-sizing: border-box; overflow-y: auto; position: sticky; bottom: var(--controls, 0px); min-height: 3.2rem; margin: 0; padding: .75rem 1rem; color: #fff; background: #111; }
@@ -50,6 +56,7 @@ math { font-size: 1.5rem; }
 <li>दायाँ तीर: अगला हिस्सा</li>
 <li>बायाँ तीर: पिछला हिस्सा</li>
 <li>स्पेस: फिर से सुनें</li>
+<li>एंटर, या फ़ोन पर “सवाल पूछें” बटन: किसी हिस्से के बारे में पूछें, जैसे “denominator फिर से बोलो” या “हर धीरे बोलो”</li>
 </ul>
 <h2 id="styles-title">समीकरण किस तरह बोलें</h2>
 <div id="styles" role="group" aria-labelledby="styles-title">
@@ -66,6 +73,15 @@ math { font-size: 1.5rem; }
 <button type="button" data-key="ArrowLeft">पिछला</button>
 <button type="button" data-key="ArrowRight">अगला</button>
 <button type="button" data-key=" ">फिर सुनें</button>
+<button type="button" id="ask-open" aria-expanded="false" aria-controls="ask">सवाल पूछें</button>
+<form id="ask" hidden>
+<p id="ask-note"></p>
+<button type="button" id="mic" aria-describedby="ask-note" hidden>बोलकर पूछें</button>
+<p id="heard"></p>
+<label for="question">सवाल लिखें, जैसे: denominator फिर से बोलो</label>
+<input id="question" type="text" autocomplete="off" enterkeyhint="send" maxlength="200">
+<button type="submit">पूछें</button>
+</form>
 </div>
 {{foot}}
 <p id="spoken" role="status" aria-live="assertive" aria-atomic="true"></p>
@@ -74,43 +90,92 @@ math { font-size: 1.5rem; }
 const spoken = document.getElementById("spoken");
 const equations = [...document.querySelectorAll(".equation")];
 const REPEAT_GAP_MS = 50;
+const SLOW_RATE = 0.6;
 const MESSAGES = {{messages}};
+const ASKING = {{asking}};
+// Where the server for spoken questions answers, if this page can have one.
+const ASK_AT = {{askAt}};
 const AUDIO = {{audio}};
 const voice = document.getElementById("voice");
 const player = new Audio();
 const controls = document.getElementById("controls");
+const askOpen = document.getElementById("ask-open");
+const askForm = document.getElementById("ask");
+const question = document.getElementById("question");
+const askNote = document.getElementById("ask-note");
+const mic = document.getElementById("mic");
+const heard = document.getElementById("heard");
 const styles = [...document.querySelectorAll("#styles button")];
 const STYLE_KEY = "har-kitaab-style";
 const trees = new Map(equations.map((element) => [element, JSON.parse(element.dataset.parts)]));
 const moves = new Map();
+const places = new Map();
 let style = styles[0].dataset.style;
 let current;
 let timer;
+let slowly = false;
+let choices = [];
+
+{{questions}}
 
 const voiceIsOn = () => voice.getAttribute("aria-pressed") === "true";
 const treeOf = (element) => trees.get(element)[style];
 // An English voice cannot say Hindi words, so a line with any of them stays Hindi.
 const languageOf = (text) => style === "english" && !/[\u0900-\u097f]/.test(text) ? "en-IN" : "hi";
 
-// Either the recorded voice or the screen reader speaks, never both.
-function say(text) {
+function quiet() {
   player.pause();
+  window.speechSynthesis?.cancel();
+  clearTimeout(timer);
+}
+
+// Only shown, because the screen reader already reads it or another voice does.
+function show(text) {
+  spoken.setAttribute("aria-live", "off");
   spoken.lang = languageOf(text);
+  spoken.textContent = text;
+}
+
+// Only one voice speaks: the recorded one, the slow one or the screen reader.
+function say(text) {
+  quiet();
+  const slow = slowly;
+  slowly = false;
   if (!voiceIsOn() || !AUDIO[text]) {
-    announce(text);
+    if (slow) saySlowly(text);
+    else announce(text);
     return;
   }
-  clearTimeout(timer);
-  spoken.setAttribute("aria-live", "off");
-  spoken.textContent = text;
+  show(text);
   player.src = AUDIO[text];
+  player.playbackRate = slow ? SLOW_RATE : 1;
   player.play().catch((error) => {
     // AbortError only means that the next line has started.
     if (error.name !== "AbortError") announce(text);
   });
 }
 
+// A page cannot slow down a screen reader, so the phone's own voice speaks. A voice
+// that is not on the phone would send the text to a company, so it is not used.
+function saySlowly(text) {
+  const language = languageOf(text);
+  const own = window.speechSynthesis?.getVoices()
+    .find((one) => one.localService && one.lang.startsWith(language.slice(0, 2)));
+  if (!own) {
+    announce(`${ASKING.noSlowVoice} ${text}`);
+    return;
+  }
+  show(text);
+  const line = new SpeechSynthesisUtterance(text);
+  Object.assign(line, { voice: own, lang: own.lang, rate: SLOW_RATE });
+  line.onerror = (event) => {
+    if (!["canceled", "interrupted"].includes(event.error)) announce(text);
+  };
+  window.speechSynthesis.speak(line);
+}
+
 function announce(text) {
+  spoken.lang = languageOf(text);
   spoken.setAttribute("aria-live", "assertive");
   // Emptied first, or a screen reader stays silent when the text is the same.
   spoken.textContent = "";
@@ -121,6 +186,7 @@ function announce(text) {
 // The buttons follow the tapped equation in the page, so they are the next thing a
 // screen reader reaches, and on the screen they stay at the bottom.
 function useControls(element) {
+  if (element !== current) dropClip();
   current?.classList.remove("current");
   current = element;
   current.classList.add("current");
@@ -136,8 +202,76 @@ new ResizeObserver(() => {
 
 controls.addEventListener("click", (event) => {
   const button = event.target.closest("button");
-  if (button) moves.get(current)[button.dataset.key]();
+  if (button?.dataset.key) moves.get(current)[button.dataset.key]();
 });
+
+async function openAsk(isOpen) {
+  if (!isOpen) dropClip();
+  askForm.hidden = !isOpen;
+  askOpen.setAttribute("aria-expanded", String(isOpen));
+  (isOpen ? question : askOpen).focus();
+  if (!isOpen) return;
+  const { on, seconds } = await voiceQuestions();
+  mic.hidden = !on;
+  maxSeconds = seconds;
+  askNote.textContent = on ? ASKING.voiceNote : ASKING.voiceOff;
+  if (on && document.activeElement === question && !question.value) mic.focus();
+}
+askOpen.addEventListener("click", () => openAsk(askForm.hidden));
+askForm.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") openAsk(false);
+});
+askForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (question.value.trim() && ask(question.value)) question.value = "";
+});
+
+{{microphone}}
+
+function readChoices() {
+  const parts = choices.map((steps) => places.get(current).at(steps));
+  const isClear = new Set(parts.map((part) => part.text)).size === parts.length;
+  const lines = parts.map(({ text }, index) => {
+    const around = places.get(current).at(choices[index].slice(0, -1)).text;
+    return `${index + 1}: ${text}${isClear ? "" : ` (${around})`}`;
+  });
+  say(`${ASKING.found.replace("{count}", lines.length)} ${lines.join("। ")}। ${ASKING.pickOne}`);
+}
+
+// Answers from the open equation; false if the words were not understood.
+function ask(text) {
+  const { at, path, go } = places.get(current);
+  const names = ASKING.names[style];
+  const number = choices.length ? numberIn(text) : null;
+  if (number !== null) {
+    if (choices[number - 1]) go(choices[number - 1]);
+    else readChoices();
+    return true;
+  }
+  const asked = understand(text);
+  if (!asked) {
+    say(`“${text.trim()}” ${ASKING.notUnderstood} ${Object.values(names).join(", ")}।`);
+    return false;
+  }
+  const { parts, move, slow } = asked;
+  slowly = slow;
+  if (move) moves.get(current)[move === "next" ? "ArrowRight" : "ArrowLeft"]();
+  else if (!parts.length) go(path());
+  else if (at([]).text === ASKING.unreadable) go([]);
+  else {
+    const found = findParts(at([]), path(), parts);
+    if (found.length === 1) go(found[0]);
+    else {
+      slowly = false;
+      choices = found;
+      if (found.length) readChoices();
+      else if (parts.length > 1) say(`“${text.trim()}” ${ASKING.noSuchPlace}`);
+      else say(ASKING.noSuchPart.replace("{name}", names[parts[0]]));
+    }
+  }
+  slowly = false;
+  return true;
+}
 
 equations.forEach((element, number) => {
   let path = [];
@@ -146,6 +280,7 @@ equations.forEach((element, number) => {
 
   function go(steps) {
     path = steps;
+    choices = [];
     say(at(path).text);
   }
 
@@ -171,6 +306,7 @@ equations.forEach((element, number) => {
     " ": () => go(path),
   };
   moves.set(element, keys);
+  places.set(element, { at, go, path: () => path });
   element.addEventListener("click", () => {
     useControls(element);
     go([]);
@@ -178,20 +314,23 @@ equations.forEach((element, number) => {
 
   element.addEventListener("focus", () => {
     path = [];
+    choices = [];
     const { text } = treeOf(element);
-    if (voiceIsOn() && AUDIO[text]) {
+    if (slowly || (voiceIsOn() && AUDIO[text])) {
       say(text);
       return;
     }
-    player.pause();
-    // The screen reader reads the label itself; this only shows the text.
-    clearTimeout(timer);
-    spoken.setAttribute("aria-live", "off");
-    spoken.lang = languageOf(text);
-    spoken.textContent = text;
+    quiet();
+    show(text);
   });
   element.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+    if (event.key === "Enter") {
+      event.preventDefault();
+      useControls(element);
+      openAsk(true);
+      return;
+    }
     const act = keys[event.key];
     if (!act) return;
     event.preventDefault();
@@ -216,8 +355,7 @@ function useStyle(chosen) {
   // Shown only when every equation is recorded, so the voice does not keep changing.
   voice.hidden = !equations.length || !equations.every((element) => AUDIO[treeOf(element).text]);
   if (voice.hidden) voice.setAttribute("aria-pressed", "false");
-  player.pause();
-  clearTimeout(timer);
+  quiet();
   spoken.textContent = "";
   label();
 }
@@ -236,7 +374,7 @@ styles.forEach((button) => button.addEventListener("click", () => {
 }));
 voice.addEventListener("click", () => {
   voice.setAttribute("aria-pressed", String(!voiceIsOn()));
-  player.pause();
+  quiet();
   label();
 });
 const last = remembered();

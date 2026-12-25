@@ -132,6 +132,41 @@ on each page. No other book can end up on the site.
 The tests run it in a real browser at phone size, also with big text and without a network.
 **Not tried yet:** TalkBack and a real phone. The site is not online yet.
 
+## Questions about an equation
+
+Open an equation, press "सवाल पूछें" (or Enter) and ask for one part, such as "denominator
+phir se bolo", "हर धीरे बोलो" or "what is inside the root". You can ask for:
+
+- the top (numerator), bottom (denominator), inside of the root, power, left or right side
+- a part inside a part, such as "left side ki power"
+- again, slower, next and back
+
+Fixed rules find the part, and its own line is read out. No AI writes answers. If two parts
+fit, both are read with numbers to pick from. If the words are unclear, or the equation has
+no such part, the page says so and does not guess. "x ki power" and "second denominator" are
+not understood yet.
+
+**Typing** works on every page and costs nothing:
+
+```powershell
+python scripts/make_site.py --serve
+```
+
+**Speaking** needs the Sarvam key and costs money, at most about 0.08 rupees + GST for a
+10-second question. This shows the most it can cost and asks first:
+
+```powershell
+python scripts/make_site.py --serve --voice-questions
+```
+
+A small server on this computer sends the clip to Sarvam and gets the words back. The key
+never reaches the page, and we don't save clips. We have not found out how long Sarvam keeps
+them. Without this server, the page says that voice is off.
+
+**Not tried yet:** a real question sent to Sarvam, a screen reader, and a real phone. The
+tests use a made-up microphone and made-up answers from Sarvam. A public website would need
+its own HTTPS server for the key, with a limit on how much each visitor can ask.
+
 Built for the Sarvam year-end hackathon.
 
 Built with Claude Code

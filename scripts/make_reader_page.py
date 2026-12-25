@@ -21,12 +21,6 @@ AUDIO = OUTPUT / "audio"
 RUPEES_PER_PAGE = 0.5
 
 
-def ask_to_pay(question: str) -> None:
-    print(question)
-    if input("Type yes: ").strip().lower() != "yes":
-        raise reader.ReadingError("Nothing was sent.")
-
-
 def read_files(files: list[Path]) -> list[list[Block]]:
     """The pages of the files; only pages without a saved answer are sent."""
     pictures = book.page_pictures(files, OUTPUT / "pages")
@@ -35,7 +29,9 @@ def read_files(files: list[Path]) -> list[list[Block]]:
         unpaid = sum("job_id" not in reader.load_job(folder) for folder in folders)
         if unpaid:
             cost = unpaid * RUPEES_PER_PAGE
-            ask_to_pay(f"Send {unpaid} page(s) to Sarvam for about {cost:.2f} rupees?")
+            reader.ask_to_pay(
+                f"Send {unpaid} page(s) to Sarvam for about {cost:.2f} rupees?"
+            )
         book.read_book(client, pictures, RESULTS)
     return [read_document(blocks) for blocks in book.book_blocks(pictures, RESULTS)]
 
@@ -65,7 +61,9 @@ def add_voice(books: dict[str, list[list[Block]]], style: str) -> None:
         return
     client = reader.sarvam_client(ROOT / ".env")
     cost = cost_in_rupees(needed)
-    ask_to_pay(f"Make {len(needed)} lines of audio for about {cost:.2f} rupees + GST?")
+    reader.ask_to_pay(
+        f"Make {len(needed)} lines of audio for about {cost:.2f} rupees + GST?"
+    )
     print(f"Made {make_audio(client, needed, AUDIO)} audio files.")
 
 

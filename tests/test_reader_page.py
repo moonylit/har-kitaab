@@ -2,10 +2,12 @@ import json
 import re
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
 
-from har_kitaab.document import read_document
+from har_kitaab.document import read_document, to_latex
+from har_kitaab.equation import parse
 from har_kitaab.pages import find_edge
 from har_kitaab.reader_page import (
     EMPTY_PAGE,
@@ -47,6 +49,43 @@ def test_parts_are_named_in_the_chosen_style():
     assert texts(equation_tree(fraction, "hinglish")) == ["ऊपर: one", "नीचे: x"]
     assert texts(equation_tree(fraction, "english")) == ["top: 1", "bottom: x"]
     assert texts(equation_tree("a=b=c", "hinglish"))[2] == "side three: c"
+
+
+def test_a_mixed_number_opens_into_its_whole_and_fraction():
+    mixed = equation_tree(r"2\frac{1}{3}", "english")
+
+    assert texts(mixed) == ["2", "top: 1", "bottom: 3"]
+
+
+def test_limits_after_a_bracket_are_not_called_a_power():
+    limits = equation_tree("[x]_0^2", "english")
+
+    assert texts(limits)[1:] == ["lower limit: 0", "upper limit: 2"]
+
+
+def test_the_name_of_a_place_is_the_same_in_every_style():
+    def places(latex, style):
+        return [part["place"] for part in equation_tree(latex, style)["parts"]]
+
+    for style in WORDINGS:
+        assert places(r"\frac{1}{x}", style) == ["top", "bottom"]
+        assert places("{}^{n}C_{r}", style) == ["upper number", "lower number"]
+        assert places("a=b=c", style) == ["side", "side", "side"]
+
+
+@pytest.mark.parametrize(("part", "place"), [("Frac(", "top"), ("Root(", "in root")])
+def test_every_fraction_and_root_of_school_maths_can_be_reached(part, place):
+    """Or a question about it would be told that there is none."""
+
+    def count(tree):
+        return (tree["place"] == place) + sum(map(count, tree["parts"]))
+
+    school = Path(__file__).resolve().parents[1] / "data" / "school_maths.json"
+    chapters = json.loads(school.read_text(encoding="utf-8"))
+    for text in [text for chapter in chapters for text in chapter["equations"]]:
+        latex = to_latex(text)
+        tree = equation_tree(latex, "english")
+        assert count(tree) == repr(parse(latex)).count(part), latex
 
 
 def test_every_style_opens_into_the_same_parts():
