@@ -24,8 +24,9 @@ While working, run only the tests related to your change, for example
 
 ## Test pages
 
-`data/key.json` lists the 50 equations on five test pages. **The key is not confirmed
-yet:** each row still has to be checked by eye in `data/check_key.html`.
+`data/key.json` lists the 50 equations on five test pages. It was confirmed by a person on
+2026-12-25 and is locked by `data/key.sha256`. `data/check_key.html` shows it beside the
+pages.
 
 The pictures are in `data/pages/`, each as a clean page and a scan. p1 to p3 are real book
 pages and p4 and p5 are our own. To make them again, open the two links in
@@ -40,7 +41,16 @@ after asking, and scores the answer. It needs all ten pictures and the key in `.
 Only exact equations count as right; the rest stay unsure until a person marks them
 with `--mark`. After checking the answer key by eye, lock it with `--confirm-key`.
 
-Result: not measured yet.
+Result so far, from one run on 2026-12-25: **not finished**, because 4 rows still wait for
+a person to judge them.
+
+| Pages | Exactly right | Waiting |
+|---|---|---|
+| Scan | 47 of 50 | 3 |
+| Clean | 49 of 50 | 1 |
+
+This is a small test: five pages, two of them our own, and the scans are made from clean
+pages by a script, not by a scanner. Sarvam mostly writes equations as LaTeX.
 
 ## Spoken Hindi
 
