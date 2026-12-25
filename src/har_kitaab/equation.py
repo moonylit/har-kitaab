@@ -103,6 +103,10 @@ def _is_prefix(node: Node) -> bool:
     )
 
 
+def _is_value(node: Node) -> bool:
+    return not isinstance(node, Op)
+
+
 def _unwrap(node: Node) -> Node:
     """(x+1) written beside a slash or root sign is only there to group."""
     return node.body if isinstance(node, Group) and node.opening == "(" else node
@@ -156,6 +160,8 @@ class _Parser:
         start = len(items)
         while start and not isinstance(items[start - 1], Op):
             start -= 1
+        if start > 1 and items[start - 1] == Op("pm") and _is_value(items[start - 2]):
+            raise ParseError("what sits over '/' is not clear")
         bottom = self.scripted()
         if isinstance(bottom, Op) or _is_prefix(bottom):
             raise ParseError("what sits under '/' is not clear")

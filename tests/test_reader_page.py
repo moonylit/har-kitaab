@@ -5,9 +5,17 @@ import subprocess
 
 import pytest
 
+from har_kitaab.document import read_document
 from har_kitaab.pages import find_edge
-from har_kitaab.reader_page import UNREADABLE, equation_tree, reader_page
+from har_kitaab.reader_page import (
+    EMPTY_PAGE,
+    MACHINE_DESCRIPTION,
+    UNREADABLE,
+    equation_tree,
+    reader_page,
+)
 
+TABLE = "<table><tr><td>29</td><td>3/5</td></tr></table>"
 QUADRATIC = r"x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}"
 
 
@@ -32,8 +40,58 @@ def test_power_opens_into_base_and_power():
     assert texts(equation_tree("x^2")) == ["आधार: एक्स", "घात: 2"]
 
 
+def formulas(*equations):
+    return read_document(
+        [{"layout_tag": "formula", "text": f"$${latex}$$"} for latex in equations]
+    )
+
+
+def test_page_keeps_headings_prose_tables_and_equations_in_order():
+    page = reader_page(
+        "परीक्षा",
+        [
+            read_document(
+                [
+                    {"reading_order": 3, "layout_tag": "table", "text": TABLE},
+                    {
+                        "reading_order": 1,
+                        "layout_tag": "section-title",
+                        "text": "भाग 1",
+                    },
+                    {
+                        "reading_order": 2,
+                        "layout_tag": "paragraph",
+                        "text": "यदि x² = 4 है <b>",
+                    },
+                ]
+            )
+        ],
+    )
+
+    order = [
+        "<h2>भाग 1</h2>",
+        "<p>यदि ",
+        "एक्स का वर्ग बराबर 4",
+        "है &lt;b&gt;</p>",
+        "<td>29</td>",
+    ]
+    positions = [page.index(piece) for piece in order]
+    assert positions == sorted(positions)
+
+
+def test_book_has_a_heading_and_a_link_for_every_page():
+    title = {"layout_tag": "section-title", "text": "भाग 1"}
+
+    page = reader_page("किताब", [read_document([title]), []])
+
+    links = re.findall(r'<a href="#(\w+)">', page)
+    assert links == re.findall(r'<h2 id="(\w+)"', page) == ["p1", "p2"]
+    assert "<h3>भाग 1</h3>" in page
+    assert EMPTY_PAGE in page
+
+
 def test_unreadable_equation_says_so_and_is_still_shown():
-    page = reader_page("परीक्षा", [r"\int x < 1"])
+    page = reader_page("परीक्षा", [formulas(r"\int x < 1")])
 
     assert f'aria-label="{UNREADABLE}"' in page
     assert r"<code>\int x &lt; 1</code>" in page
@@ -101,7 +159,7 @@ def announced(tmp_path_factory):
     script = PRESS_SCRIPT.replace("SEQUENCES", sequences)
     page = folder / "page.html"
     page.write_text(
-        reader_page("परीक्षा", [r"x=\frac{1}{2}", "y^2"], AUDIO).replace(
+        reader_page("परीक्षा", [formulas(r"x=\frac{1}{2}", "y^2")], AUDIO).replace(
             "</body>", script + "</body>"
         ),
         encoding="utf-8",
@@ -137,3 +195,19 @@ def test_recorded_voice_plays_only_when_on_and_replaces_the_screen_reader(announ
     assert announced["played"] == ["whole.mp3", "left.mp3"]
     assert announced["label"] == "1"
     assert announced["live"] == "off"
+
+
+def test_machine_written_picture_descriptions_carry_a_warning():
+    blocks = read_document(
+        [
+            {"layout_tag": "image", "text": "A circle"},
+            {"layout_tag": "image", "text": "एक वृत्त"},
+            {"layout_tag": "image", "text": ""},
+        ]
+    )
+
+    page = reader_page("परीक्षा", [blocks])
+
+    assert page.count(MACHINE_DESCRIPTION) == 2
+    assert '<span lang="en">A circle</span>' in page
+    assert "<span>एक वृत्त</span>" in page

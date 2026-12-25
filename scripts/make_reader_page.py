@@ -1,25 +1,90 @@
-"""Make a reader page for each test page from the answer key, in output/."""
+"""Turn a PDF or page pictures into one reader page in output/.
 
+Without files it uses the scans of the reading test, which are already paid for.
+With --voice it also makes Sarvam's voice for the equations. It asks before paying.
+"""
+
+import argparse
+import sys
 from pathlib import Path
 
-from har_kitaab.audio import saved_audio
-from har_kitaab.pages import load_key
+from har_kitaab import book, reader
+from har_kitaab.audio import cost_in_rupees, make_audio, missing_texts, saved_audio
+from har_kitaab.document import Block, read_document
 from har_kitaab.reader_page import reader_page, spoken_texts
 
 ROOT = Path(__file__).resolve().parents[1]
+RESULTS = ROOT / "results"
 OUTPUT = ROOT / "output"
+AUDIO = OUTPUT / "audio"
+RUPEES_PER_PAGE = 0.5
+
+
+def ask_to_pay(question: str) -> None:
+    print(question)
+    if input("Type yes: ").strip().lower() != "yes":
+        raise reader.ReadingError("Nothing was sent.")
+
+
+def read_files(files: list[Path]) -> list[list[Block]]:
+    """The pages of the files; only pages without a saved answer are sent."""
+    pictures = book.page_pictures(files, OUTPUT / "pages")
+    if folders := book.unread(pictures, RESULTS):
+        client = reader.sarvam_client(ROOT / ".env")
+        unpaid = sum("job_id" not in reader.load_job(folder) for folder in folders)
+        if unpaid:
+            cost = unpaid * RUPEES_PER_PAGE
+            ask_to_pay(f"Send {unpaid} page(s) to Sarvam for about {cost:.2f} rupees?")
+        book.read_book(client, pictures, RESULTS)
+    return [read_document(blocks) for blocks in book.book_blocks(pictures, RESULTS)]
+
+
+def reading_test_scans() -> dict[str, list[list[Block]]]:
+    raw = RESULTS / "raw"
+    if not reader.is_complete(raw):
+        raise reader.ReadingError("Give a file, or run the reading test first.")
+    pages = reader.page_blocks(raw)
+    return {
+        name.removesuffix("_scan"): [read_document(blocks)]
+        for name, blocks in pages.items()
+        if name.endswith("_scan")
+    }
+
+
+def texts_of(pages: list[list[Block]]) -> list[str]:
+    return spoken_texts([block for blocks in pages for block in blocks])
+
+
+def add_voice(books: dict[str, list[list[Block]]]) -> None:
+    needed = missing_texts(
+        [t for pages in books.values() for t in texts_of(pages)], AUDIO
+    )
+    if not needed:
+        print("All the audio is already saved. Nothing to pay.")
+        return
+    client = reader.sarvam_client(ROOT / ".env")
+    cost = cost_in_rupees(needed)
+    ask_to_pay(f"Make {len(needed)} lines of audio for about {cost:.2f} rupees + GST?")
+    print(f"Made {make_audio(client, needed, AUDIO)} audio files.")
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("files", nargs="*", type=Path, help="a PDF, or PNG/JPEG pages")
+    parser.add_argument("--voice", action="store_true", help="add Sarvam's voice")
+    options = parser.parse_args()
+    files = options.files
+    try:
+        books = {files[0].stem: read_files(files)} if files else reading_test_scans()
+        if options.voice:
+            add_voice(books)
+    except reader.ReadingError as error:
+        sys.exit(str(error))
     OUTPUT.mkdir(exist_ok=True)
-    key = load_key(ROOT / "data" / "key.json")
-    for page in dict.fromkeys(row["page"] for row in key):
-        equations = [row["latex"] for row in key if row["page"] == page]
-        audio = saved_audio(spoken_texts(equations), OUTPUT / "audio")
-        path = OUTPUT / f"reader_{page}.html"
-        path.write_text(
-            reader_page(f"पृष्ठ {page[1:]} के समीकरण", equations, audio), encoding="utf-8"
-        )
+    for name, pages in books.items():
+        path = OUTPUT / f"reader_{name}.html"
+        page = reader_page(name, pages, saved_audio(texts_of(pages), AUDIO))
+        path.write_text(page, encoding="utf-8")
         print(f"Wrote {path.relative_to(ROOT)}")
 
 

@@ -68,16 +68,28 @@ textbooks in general. Sarvam mostly writes equations as LaTeX.
 Fixed rules, no AI, turn each equation into Hindi. The 50 test equations are written out
 in `results/spoken_hindi.md`. **No person has checked the wording yet.**
 
-## Reader page
+## From a PDF or a page picture to a reader page
 
-`python scripts/make_reader_page.py` makes one page per test page in `output/`. Tab goes
-to an equation. Down goes into a fraction, root or power, up comes back out, right and
-left move between parts, and space repeats. It has not been tried with a screen reader
-or by a blind reader yet.
+`python scripts/make_reader_page.py chapter.pdf` turns a PDF, or pictures of pages, into one
+reader page in `output/`. It shows the cost and asks before it sends anything to Sarvam.
+Headings, text, tables and equations stay in the order of the book, with a link to every
+page. Without a file it uses the saved scans of the reading test.
 
-`python scripts/make_audio.py p4` adds Sarvam's voice to a page, after showing the cost
-and asking. Saved audio is used again and never paid for twice. Run the reader page
-script again afterwards. Audio is not kept in this repo.
+Tab goes to an equation. Down goes into a fraction, root or power, up comes back out, right
+and left move between parts, and space repeats. An equation that can't be read says so.
+Sarvam's descriptions of pictures carry a warning, because one we checked was wrong.
+
+Add `--voice` for Sarvam's voice on the equations. It shows the cost and asks first. The
+same page and the same line are never paid for twice, and audio is not kept in this repo.
+
+**Tried on one real chapter:** chapter 4 of the NCERT Class 10 maths book in Hindi, 12 pages
+from the PDF, not from photos. The code finds 209 equations, and they match the book. One
+more, the quadratic formula in the summary, lost its fraction line in Sarvam's text, so it
+is shown as plain text. The rules were improved while looking at this chapter, so another
+book may do worse. Claude compared the pages; no person has checked them yet. The book is
+not kept in this repo.
+
+**Not tried yet:** phone photos, a screen reader, and listening by blind readers.
 
 Built for the Sarvam year-end hackathon.
 
