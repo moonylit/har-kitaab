@@ -41,6 +41,11 @@ with `--mark`. After checking the answer key by eye, lock it with `--confirm-key
 
 Result: not measured yet.
 
+## Spoken Hindi
+
+Fixed rules, no AI, turn each equation into Hindi. The 50 test equations are written out
+in `results/spoken_hindi.md`. **No person has checked the wording yet.**
+
 Built for the Sarvam year-end hackathon.
 
 Built with Claude Code
