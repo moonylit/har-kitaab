@@ -8,6 +8,9 @@
 body { font: 1.25rem/1.6 "Nirmala UI", "Noto Sans Devanagari", sans-serif; max-width: 50rem; margin: 2rem auto; padding: 0 1rem; color: #111; background: #fff; }
 ol { padding-left: 2.5rem; }
 li { margin-bottom: 1rem; }
+button { font: inherit; padding: .5rem 1rem; }
+button[aria-pressed="true"] { color: #fff; background: #0b57d0; }
+button:focus-visible { outline: 4px solid #0b57d0; outline-offset: 2px; }
 .equation { padding: .75rem 1rem; border: 2px solid #767676; border-radius: .25rem; overflow-x: auto; scroll-margin-bottom: 8rem; }
 .equation:focus { outline: 4px solid #0b57d0; outline-offset: 2px; }
 math { font-size: 1.5rem; }
@@ -28,6 +31,7 @@ math { font-size: 1.5rem; }
 <li>बायाँ तीर: पिछला हिस्सा</li>
 <li>स्पेस: फिर से सुनें</li>
 </ul>
+<button id="voice" type="button" aria-pressed="false" hidden>रिकॉर्ड की हुई आवाज़ में सुनें</button>
 </section>
 <h2>समीकरण</h2>
 <ol>
@@ -39,9 +43,33 @@ math { font-size: 1.5rem; }
 const spoken = document.getElementById("spoken");
 const equations = [...document.querySelectorAll(".equation")];
 const REPEAT_GAP_MS = 50;
+const MESSAGES = {{messages}};
+const AUDIO = {{audio}};
+const voice = document.getElementById("voice");
+const player = new Audio();
 let timer;
 
+const voiceIsOn = () => voice.getAttribute("aria-pressed") === "true";
+
+// Either the recorded voice or the screen reader speaks, never both.
+function say(text) {
+  player.pause();
+  if (!voiceIsOn() || !AUDIO[text]) {
+    announce(text);
+    return;
+  }
+  clearTimeout(timer);
+  spoken.setAttribute("aria-live", "off");
+  spoken.textContent = text;
+  player.src = AUDIO[text];
+  player.play().catch((error) => {
+    // AbortError only means that the next line has started.
+    if (error.name !== "AbortError") announce(text);
+  });
+}
+
 function announce(text) {
+  spoken.setAttribute("aria-live", "assertive");
   // Emptied first, or a screen reader stays silent when the text is the same.
   spoken.textContent = "";
   clearTimeout(timer);
@@ -56,24 +84,24 @@ equations.forEach((element, number) => {
 
   function go(steps) {
     path = steps;
-    announce(at(path).text);
+    say(at(path).text);
   }
 
   function sideways(step) {
     if (path.length === 0) {
       const other = equations[number + step];
       if (other) other.focus();
-      else announce(step > 0 ? "यह आख़िरी समीकरण है" : "यह पहला समीकरण है");
+      else say(step > 0 ? MESSAGES.lastEquation : MESSAGES.firstEquation);
       return;
     }
     const index = path[path.length - 1] + step;
     if (at(path.slice(0, -1)).parts[index]) go([...path.slice(0, -1), index]);
-    else announce(step > 0 ? "यह आख़िरी हिस्सा है" : "यह पहला हिस्सा है");
+    else say(step > 0 ? MESSAGES.lastPart : MESSAGES.firstPart);
   }
 
   const keys = {
-    ArrowDown: () => at(path).parts.length ? go([...path, 0]) : announce("इसके अंदर और कुछ नहीं है"),
-    ArrowUp: () => path.length ? go(path.slice(0, -1)) : announce("आप पूरे समीकरण पर हैं"),
+    ArrowDown: () => at(path).parts.length ? go([...path, 0]) : say(MESSAGES.nothingInside),
+    ArrowUp: () => path.length ? go(path.slice(0, -1)) : say(MESSAGES.atWhole),
     ArrowRight: () => sideways(1),
     ArrowLeft: () => sideways(-1),
     " ": () => go(path),
@@ -81,6 +109,11 @@ equations.forEach((element, number) => {
 
   element.addEventListener("focus", () => {
     path = [];
+    if (voiceIsOn() && AUDIO[whole.text]) {
+      say(whole.text);
+      return;
+    }
+    player.pause();
     // The screen reader reads the label itself; this only shows the text.
     clearTimeout(timer);
     spoken.setAttribute("aria-live", "off");
@@ -91,8 +124,19 @@ equations.forEach((element, number) => {
     const act = keys[event.key];
     if (!act) return;
     event.preventDefault();
-    spoken.setAttribute("aria-live", "assertive");
     act();
+  });
+});
+
+voice.hidden = Object.keys(AUDIO).length === 0;
+voice.addEventListener("click", () => {
+  voice.setAttribute("aria-pressed", String(!voiceIsOn()));
+  player.pause();
+  equations.forEach((element, number) => {
+    // With the voice on, the label is short so the equation is not heard twice.
+    const { text } = JSON.parse(element.dataset.parts);
+    const short = voiceIsOn() && AUDIO[text];
+    element.setAttribute("aria-label", short ? `${number + 1}` : text);
   });
 });
 </script>

@@ -1,6 +1,7 @@
 """Send page pictures to Sarvam in one job and keep its raw answer on disk."""
 
 import json
+import os
 import time
 import urllib.request
 import uuid
@@ -9,6 +10,7 @@ from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
+from dotenv import load_dotenv
 from sarvamai import SarvamAI
 from sarvamai.core.api_error import ApiError
 
@@ -25,6 +27,13 @@ NO_SDK_RETRIES = {"max_retries": 0}
 
 class ReadingError(RuntimeError):
     """A problem to show to the person running the test."""
+
+
+def sarvam_client(env_file: Path) -> SarvamAI:
+    load_dotenv(env_file)
+    if not os.environ.get("SARVAM_API_KEY"):
+        raise ReadingError("SARVAM_API_KEY is empty in .env.")
+    return SarvamAI(api_subscription_key=os.environ["SARVAM_API_KEY"])
 
 
 def retry_after_seconds(headers: dict[str, str] | None) -> float:
