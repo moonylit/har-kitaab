@@ -91,6 +91,19 @@ not kept in this repo.
 
 **Not tried yet:** phone photos, a screen reader, and listening by blind readers.
 
+## The website
+
+`python scripts/make_site.py --serve` builds a phone-ready website in `output/site/` and
+shows it on this computer. It costs nothing. It has a home page and test pages p1 to p5.
+
+Tap an equation, or tap twice with TalkBack, and big buttons appear to go in, come out, go
+back, go on and repeat. The site can be added to the home screen, and a page that was opened
+once also opens without internet. p1 to p3 are from TESS-India (CC BY-SA 3.0), with credit
+on each page. No other book can end up on the site.
+
+The tests run it in a real browser at phone size, also with big text and without a network.
+**Not tried yet:** TalkBack and a real phone. The site is not online yet.
+
 Built for the Sarvam year-end hackathon.
 
 Built with Claude Code

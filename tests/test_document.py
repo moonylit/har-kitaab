@@ -134,18 +134,18 @@ def test_root_sign_covers_everything_under_it(text, latex):
 
 
 def test_exercise_parts_are_separate_lines_and_equations():
-    text = "1. मूल ज्ञात कीजिए:\n(i) x²-3x-10=0 (ii) 2x²+x-6=0\n(iii) x²=1\n2. हल कीजिए।"
+    text = "1. हल निकालिए:\n(i) y²-4y-7=0 (ii) 3y²+y-9=0\n(iii) x²=1\n2. फिर जाँचिए।"
 
     blocks = read_block("ordered-list", text)
 
     assert [block.lines[0][0].text for block in blocks] == [
-        "1. मूल ज्ञात कीजिए:",
+        "1. हल निकालिए:",
         "(i) ",
         "(ii) ",
         "(iii) ",
-        "2. हल कीजिए।",
+        "2. फिर जाँचिए।",
     ]
-    assert equations_in(blocks) == ["x^{2}-3x-10=0", "2x^{2}+x-6=0", "x^{2}=1"]
+    assert equations_in(blocks) == ["y^{2}-4y-7=0", "3y^{2}+y-9=0", "x^{2}=1"]
 
 
 def test_part_numbers_inside_a_line_never_join_two_equations():
@@ -157,21 +157,21 @@ def test_part_numbers_inside_a_line_never_join_two_equations():
 
 
 def test_a_mention_of_a_part_does_not_break_the_sentence():
-    [block] = read_block("paragraph", "टिप्पणी : उपर्युक्त (ii) में, समीकरण है।")
+    [block] = read_block("paragraph", "ध्यान दें : भाग (ii) में, योग है।")
 
-    assert block.lines == ((Prose("टिप्पणी : उपर्युक्त (ii) में, समीकरण है।"),),)
+    assert block.lines == ((Prose("ध्यान दें : भाग (ii) में, योग है।"),),)
 
 
 @pytest.mark.parametrize(
     ("text", "equations"),
     [
-        ("कंचों की संख्या = 45 – x (क्यों?)", ["45 - x"]),
-        ("लागत (रुपयों में) = x (55 – x)", ["x (55 - x)"]),
-        ("गुणनफल = (x - 5)(40 - x) = 40x - x²", ["(x - 5)(40 - x) = 40x - x^{2}"]),
-        ("अब x² - 200 = 124 (दिया है कि गुणनफल = 124)", ["x^{2} - 200 = 124"]),
-        ("(3 ×1) + 1 = 0 = समीकरण का पक्ष", [r"(3 \times 1) + 1 = 0"]),
-        ("[क्योंकि 6x² = (2x²) ×3] के रूप में", [r"6x^{2} = (2x^{2}) \times 3"]),
-        ("क्षेत्रफल 528 m² है और चाल 8 km/h है", []),
+        ("पेड़ों की गिनती = 30 – y (कैसे?)", ["30 - y"]),
+        ("दूरी (मीटर में) = y (20 – y)", ["y (20 - y)"]),
+        ("मान = (y - 1)(9 - y) = 9y - y²", ["(y - 1)(9 - y) = 9y - y^{2}"]),
+        ("फिर y² - 11 = 25 (मान लिया कि कुल = 25)", ["y^{2} - 11 = 25"]),
+        ("(2 ×4) + 1 = 9 = पहला मान", [r"(2 \times 4) + 1 = 9"]),
+        ("[जैसे 8y² = (4y²) ×2] लिखते हैं", [r"8y^{2} = (4y^{2}) \times 2"]),
+        ("आँगन 75 m² है और गति 6 km/h है", []),
     ],
 )
 def test_maths_is_found_beside_hindi_words(text, equations):

@@ -26,4 +26,4 @@ testpaths = ["tests"]
 extend-select = ["I", "B", "UP"]
 
 [tool.setuptools.package-data]
-har_kitaab = ["*.html"]
+har_kitaab = ["*.html", "site_files/*"]

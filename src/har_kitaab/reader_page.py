@@ -165,7 +165,7 @@ def _block_html(block: Block, heading: str) -> str:
                 + "</tr>"
                 for row in block.rows
             )
-            return f"<table>{rows}</table>"
+            return f'<div class="table"><table>{rows}</table></div>'
         case "image":
             return _image_html(block)
     return "".join(f"<p>{line}</p>" for line in lines)
@@ -192,12 +192,23 @@ def _book_html(pages: list[list[Block]]) -> str:
 
 
 def reader_page(
-    title: str, pages: list[list[Block]], audio: dict[str, str] | None = None
+    title: str,
+    pages: list[list[Block]],
+    audio: dict[str, str] | None = None,
+    head: str = "",
+    top: str = "",
+    foot: str = "",
 ) -> str:
-    """audio maps a spoken line to its sound file; other lines stay with the reader."""
+    """audio maps a spoken line to its sound file; other lines stay with the reader.
+
+    head, top and foot are ready HTML that a website adds around the page.
+    """
     template = TEMPLATE.read_text(encoding="utf-8")
     return (
         template.replace("{{title}}", html.escape(title))
+        .replace("{{head}}", head)
+        .replace("{{top}}", top)
+        .replace("{{foot}}", foot)
         .replace("{{messages}}", _script_json(MESSAGES))
         .replace("{{audio}}", _script_json(audio or {}))
         .replace("{{body}}", _book_html(pages))
