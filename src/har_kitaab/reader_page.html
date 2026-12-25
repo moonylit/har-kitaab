@@ -4,10 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{title}}</title>
+{{head}}
 <style>
-body { font: 1.25rem/1.6 "Nirmala UI", "Noto Sans Devanagari", sans-serif; max-width: 50rem; margin: 2rem auto; padding: 0 1rem; color: #111; background: #fff; }
+body { font: 1.25rem/1.6 "Nirmala UI", "Noto Sans Devanagari", sans-serif; max-width: 50rem; margin: 2rem auto; padding: 0 1rem var(--controls, 0px); color: #111; background: #fff; overflow-wrap: anywhere; }
 li { margin-bottom: .5rem; }
-table { border-collapse: collapse; }
+.table { overflow-x: auto; }
+table { overflow-wrap: normal; border-collapse: collapse; }
 td { border: 1px solid #767676; padding: .5rem .75rem; }
 article { border-top: 2px solid #111; margin-top: 2rem; }
 nav ul { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; padding: 0; list-style: none; }
@@ -16,20 +18,29 @@ a:focus-visible { outline: 4px solid #0b57d0; outline-offset: 2px; }
 button { font: inherit; padding: .5rem 1rem; }
 button[aria-pressed="true"] { color: #fff; background: #0b57d0; }
 button:focus-visible { outline: 4px solid #0b57d0; outline-offset: 2px; }
-.equation { display: inline-block; max-width: 100%; box-sizing: border-box; vertical-align: middle; margin: .15rem; padding: .4rem .6rem; border: 2px solid #767676; border-radius: .25rem; overflow: auto hidden; scroll-margin-bottom: 8rem; }
+.equation { display: inline-block; max-width: 100%; box-sizing: border-box; vertical-align: middle; margin: .15rem; padding: .4rem .6rem; border: 2px solid #767676; border-radius: .25rem; overflow: auto hidden; scroll-margin-bottom: calc(8rem + var(--controls, 0px)); }
 .equation:focus { outline: 4px solid #0b57d0; outline-offset: 2px; }
+.equation.current { border-color: #0b57d0; background: #e8f0fe; }
 math { font-size: 1.5rem; }
-#spoken { position: sticky; bottom: 0; min-height: 3.2rem; margin: 0; padding: .75rem 1rem; color: #fff; background: #111; }
+#controls { position: fixed; inset: auto 0 0; z-index: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: .25rem; padding: .25rem; background: #111; }
+#controls[hidden] { display: none; }
+#controls button { grid-column: span 2; min-width: 0; min-height: max(3rem, 48px); padding: .25rem; border: 0; border-radius: .25rem; color: #111; background: #fff; font-size: min(1em, 7vw); line-height: 1.3; overflow-wrap: normal; touch-action: manipulation; }
+#controls button:nth-child(-n+2) { grid-column: span 3; }
+/* On a very low screen the buttons stay in the text, so they do not cover it. */
+@media (max-height: 26em) { #controls { position: static; } }
+#spoken { max-height: 30vh; box-sizing: border-box; overflow-y: auto; position: sticky; bottom: var(--controls, 0px); min-height: 3.2rem; margin: 0; padding: .75rem 1rem; color: #fff; background: #111; }
 #spoken:empty { background: none; }
 </style>
 </head>
 <body>
 <main>
+{{top}}
 <h1>{{title}}</h1>
 <section aria-labelledby="help-title">
 <h2 id="help-title">कैसे सुनें</h2>
 <ul>
 <li>बाकी पन्ना स्क्रीन रीडर से हमेशा की तरह पढ़ें</li>
+<li>फ़ोन पर: समीकरण पर टैप करें, या TalkBack में दो बार टैप करें। फिर नीचे के बटन दबाएँ</li>
 <li>टैब: अगले समीकरण पर जाएँ</li>
 <li>नीचे तीर: समीकरण के अंदर जाएँ, जैसे भिन्न के ऊपर, नीचे, मूल या घात में</li>
 <li>ऊपर तीर: बाहर आएँ</li>
@@ -40,6 +51,14 @@ math { font-size: 1.5rem; }
 <button id="voice" type="button" aria-pressed="false" hidden>रिकॉर्ड की हुई आवाज़ में सुनें</button>
 </section>
 {{body}}
+<div id="controls" role="group" aria-label="समीकरण के बटन" hidden>
+<button type="button" data-key="ArrowDown">अंदर जाएँ</button>
+<button type="button" data-key="ArrowUp">बाहर आएँ</button>
+<button type="button" data-key="ArrowLeft">पिछला</button>
+<button type="button" data-key="ArrowRight">अगला</button>
+<button type="button" data-key=" ">फिर सुनें</button>
+</div>
+{{foot}}
 <p id="spoken" role="status" aria-live="assertive" aria-atomic="true"></p>
 </main>
 <script>
@@ -50,6 +69,9 @@ const MESSAGES = {{messages}};
 const AUDIO = {{audio}};
 const voice = document.getElementById("voice");
 const player = new Audio();
+const controls = document.getElementById("controls");
+const moves = new Map();
+let current;
 let timer;
 
 const voiceIsOn = () => voice.getAttribute("aria-pressed") === "true";
@@ -79,6 +101,27 @@ function announce(text) {
   timer = setTimeout(() => { spoken.textContent = text; }, REPEAT_GAP_MS);
 }
 
+// The buttons follow the tapped equation in the page, so they are the next thing a
+// screen reader reaches, and on the screen they stay at the bottom.
+function useControls(element) {
+  current?.classList.remove("current");
+  current = element;
+  current.classList.add("current");
+  if (current.nextElementSibling !== controls) current.after(controls);
+  controls.hidden = false;
+}
+
+new ResizeObserver(() => {
+  const covers = getComputedStyle(controls).position === "fixed";
+  const height = covers ? controls.offsetHeight : 0;
+  document.documentElement.style.setProperty("--controls", `${height}px`);
+}).observe(controls);
+
+controls.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (button) moves.get(current)[button.dataset.key]();
+});
+
 equations.forEach((element, number) => {
   const whole = JSON.parse(element.dataset.parts);
   let path = [];
@@ -93,8 +136,10 @@ equations.forEach((element, number) => {
   function sideways(step) {
     if (path.length === 0) {
       const other = equations[number + step];
-      if (other) other.focus();
-      else say(step > 0 ? MESSAGES.lastEquation : MESSAGES.firstEquation);
+      if (other) {
+        other.focus();
+        if (!controls.hidden) useControls(other);
+      } else say(step > 0 ? MESSAGES.lastEquation : MESSAGES.firstEquation);
       return;
     }
     const index = path[path.length - 1] + step;
@@ -109,6 +154,11 @@ equations.forEach((element, number) => {
     ArrowLeft: () => sideways(-1),
     " ": () => go(path),
   };
+  moves.set(element, keys);
+  element.addEventListener("click", () => {
+    useControls(element);
+    go([]);
+  });
 
   element.addEventListener("focus", () => {
     path = [];
