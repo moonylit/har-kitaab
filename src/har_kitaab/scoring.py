@@ -56,6 +56,8 @@ def plain_form(text: str) -> str:
     text = re.sub(
         "[₀₁₂₃₄₅₆₇₈₉ₙ]+", lambda m: f"_{{{m[0].translate(SUBSCRIPTS)}}}", text
     )
+    # Books print 14 514 for 14514.
+    text = re.sub(r"(?<=\d) (?=\d{3}(?!\d))", "", text)
     return text.translate(CHARACTERS)
 
 
