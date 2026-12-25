@@ -20,7 +20,7 @@ MAX_TRIES = 6
 DEFAULT_WAIT_SECONDS = 30
 DOWNLOAD_TIMEOUT_SECONDS = 60
 FINISHED = {"completed", "partially_completed", "failed", "rejected"}
-MIME_TYPES = {".png": "image/png", ".jpg": "image/jpeg"}
+MIME_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
 # The SDK's own retries cut Retry-After short, so we wait ourselves.
 NO_SDK_RETRIES = {"max_retries": 0}
 
@@ -96,7 +96,7 @@ def _start(client: SarvamAI, pictures: list[Path], raw_dir: Path) -> str:
     # Saved first: repeating a request with the same key never pays twice.
     job = job or {"idempotency_key": str(uuid.uuid4())}
     _save(raw_dir / "job.json", job)
-    files = [(p.name, p.read_bytes(), MIME_TYPES[p.suffix]) for p in pictures]
+    files = [(p.name, p.read_bytes(), MIME_TYPES[p.suffix.lower()]) for p in pictures]
     started = call(
         lambda: client.doc_ai.parse(
             idempotency_key=job["idempotency_key"],
@@ -155,13 +155,19 @@ def is_complete(raw_dir: Path) -> bool:
     return all((raw_dir / name).exists() for name in ("results.json", "results.zip"))
 
 
-def page_texts(raw_dir: Path) -> dict[str, str]:
-    """Text of each picture in reading order, by name without the extension."""
+def page_blocks(raw_dir: Path) -> dict[str, list[dict]]:
+    """Blocks of each picture in reading order, by name without the extension."""
     results = json.loads((raw_dir / "results.json").read_text(encoding="utf-8"))
-    texts = {}
+    pages = {}
     for document in results["documents"]:
         blocks = [b for p in document.get("pages") or [] for b in p.get("blocks") or []]
         ordered = sorted(blocks, key=lambda block: block.get("reading_order") or 0)
-        name = Path(document["filename"]).stem
-        texts[name] = "\n".join(block.get("text") or "" for block in ordered)
-    return texts
+        pages[Path(document["filename"]).stem] = ordered
+    return pages
+
+
+def page_texts(raw_dir: Path) -> dict[str, str]:
+    return {
+        name: "\n".join(block.get("text") or "" for block in blocks)
+        for name, blocks in page_blocks(raw_dir).items()
+    }

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from latex2mathml.converter import convert
 
+from har_kitaab.document import Block, Equation, Line, equations_in
 from har_kitaab.equation import (
     Frac,
     Group,
@@ -23,6 +24,7 @@ from har_kitaab.speech import speak
 
 TEMPLATE = Path(__file__).with_name("reader_page.html")
 UNREADABLE = "यह समीकरण पढ़ा नहीं जा सका"
+IMAGE = "यहाँ एक चित्र है, जिसका वर्णन नहीं है।"
 MESSAGES = {
     "nothingInside": "इसके अंदर और कुछ नहीं है",
     "atWhole": "आप पूरे समीकरण पर हैं",
@@ -102,8 +104,9 @@ def _tree_texts(tree: dict) -> list[str]:
     return [tree["text"], *inner]
 
 
-def spoken_texts(equations: list[str]) -> list[str]:
-    """Every line a page with these equations can say, each once."""
+def spoken_texts(blocks: list[Block]) -> list[str]:
+    """Every line the equations on a page can say, each once."""
+    equations = equations_in(blocks)
     said = [text for latex in equations for text in _tree_texts(equation_tree(latex))]
     return list(dict.fromkeys([*said, *MESSAGES.values()]))
 
@@ -112,7 +115,7 @@ def _script_json(value: dict) -> str:
     return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c")
 
 
-def _equation_item(latex: str) -> str:
+def _equation_html(latex: str) -> str:
     tree = equation_tree(latex)
     data = html.escape(json.dumps(tree, ensure_ascii=False))
     picture = (
@@ -121,21 +124,50 @@ def _equation_item(latex: str) -> str:
         else convert(latex)
     )
     return (
-        '<li><div class="equation" tabindex="0" role="application" '
+        '<span class="equation" tabindex="0" role="application" '
         f'aria-roledescription="समीकरण" aria-label="{html.escape(tree["text"])}" '
-        f'data-parts="{data}"><div aria-hidden="true">{picture}</div></div></li>'
+        f'data-parts="{data}"><span aria-hidden="true">{picture}</span></span>'
     )
 
 
+def _line_html(line: Line) -> str:
+    return "".join(
+        _equation_html(part.latex)
+        if isinstance(part, Equation)
+        else html.escape(part.text)
+        for part in line
+    )
+
+
+def _block_html(block: Block) -> str:
+    lines = [_line_html(line) for line in block.lines]
+    match block.kind:
+        case "heading":
+            return "".join(f"<h2>{line}</h2>" for line in lines)
+        case "list":
+            return "<ul>" + "".join(f"<li>{line}</li>" for line in lines) + "</ul>"
+        case "table":
+            rows = "".join(
+                "<tr>"
+                + "".join(f"<td>{_line_html(cell)}</td>" for cell in row)
+                + "</tr>"
+                for row in block.rows
+            )
+            return f"<table>{rows}</table>"
+        case "image":
+            return f"<p>{IMAGE}</p>"
+    return "".join(f"<p>{line}</p>" for line in lines)
+
+
 def reader_page(
-    title: str, equations: list[str], audio: dict[str, str] | None = None
+    title: str, blocks: list[Block], audio: dict[str, str] | None = None
 ) -> str:
     """audio maps a spoken line to its sound file; other lines stay with the reader."""
-    items = "\n".join(_equation_item(latex) for latex in equations)
+    body = "\n".join(_block_html(block) for block in blocks)
     template = TEMPLATE.read_text(encoding="utf-8")
     return (
         template.replace("{{title}}", html.escape(title))
         .replace("{{messages}}", _script_json(MESSAGES))
         .replace("{{audio}}", _script_json(audio or {}))
-        .replace("{{equations}}", items)
+        .replace("{{body}}", body)
     )

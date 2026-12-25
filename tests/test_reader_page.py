@@ -5,9 +5,11 @@ import subprocess
 
 import pytest
 
+from har_kitaab.document import read_document
 from har_kitaab.pages import find_edge
 from har_kitaab.reader_page import UNREADABLE, equation_tree, reader_page
 
+TABLE = "<table><tr><td>29</td><td>3/5</td></tr></table>"
 QUADRATIC = r"x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}"
 
 
@@ -32,8 +34,41 @@ def test_power_opens_into_base_and_power():
     assert texts(equation_tree("x^2")) == ["आधार: एक्स", "घात: 2"]
 
 
+def formulas(*equations):
+    return read_document(
+        [{"layout_tag": "formula", "text": f"$${latex}$$"} for latex in equations]
+    )
+
+
+def test_page_keeps_headings_prose_tables_and_equations_in_order():
+    page = reader_page(
+        "परीक्षा",
+        read_document(
+            [
+                {"reading_order": 3, "layout_tag": "table", "text": TABLE},
+                {"reading_order": 1, "layout_tag": "section-title", "text": "भाग 1"},
+                {
+                    "reading_order": 2,
+                    "layout_tag": "paragraph",
+                    "text": "यदि x² = 4 है <b>",
+                },
+            ]
+        ),
+    )
+
+    order = [
+        "<h2>भाग 1</h2>",
+        "<p>यदि ",
+        "एक्स का वर्ग बराबर 4",
+        "है &lt;b&gt;</p>",
+        "<td>29</td>",
+    ]
+    positions = [page.index(piece) for piece in order]
+    assert positions == sorted(positions)
+
+
 def test_unreadable_equation_says_so_and_is_still_shown():
-    page = reader_page("परीक्षा", [r"\int x < 1"])
+    page = reader_page("परीक्षा", formulas(r"\int x < 1"))
 
     assert f'aria-label="{UNREADABLE}"' in page
     assert r"<code>\int x &lt; 1</code>" in page
@@ -101,7 +136,7 @@ def announced(tmp_path_factory):
     script = PRESS_SCRIPT.replace("SEQUENCES", sequences)
     page = folder / "page.html"
     page.write_text(
-        reader_page("परीक्षा", [r"x=\frac{1}{2}", "y^2"], AUDIO).replace(
+        reader_page("परीक्षा", formulas(r"x=\frac{1}{2}", "y^2"), AUDIO).replace(
             "</body>", script + "</body>"
         ),
         encoding="utf-8",

@@ -68,16 +68,23 @@ textbooks in general. Sarvam mostly writes equations as LaTeX.
 Fixed rules, no AI, turn each equation into Hindi. The 50 test equations are written out
 in `results/spoken_hindi.md`. **No person has checked the wording yet.**
 
-## Reader page
+## From a page picture to a reader page
 
-`python scripts/make_reader_page.py` makes one page per test page in `output/`. Tab goes
-to an equation. Down goes into a fraction, root or power, up comes back out, right and
-left move between parts, and space repeats. It has not been tried with a screen reader
-or by a blind reader yet.
+`python scripts/make_reader_page.py page.jpg` sends a picture of a page to Sarvam, after
+asking, and writes a reader page to `output/`. Headings, text, tables and equations stay in
+the order of the book. Without a picture it uses the saved scans of the reading test.
 
-`python scripts/make_audio.py p4` adds Sarvam's voice to a page, after showing the cost
-and asking. Saved audio is used again and never paid for twice. Run the reader page
-script again afterwards. Audio is not kept in this repo.
+Tab goes to an equation. Down goes into a fraction, root or power, up comes back out, right
+and left move between parts, and space repeats. An equation that can't be read says so.
+
+Add `--voice` for Sarvam's voice on the equations. It shows the cost and asks first. The
+same page and the same line are never paid for twice, and audio is not kept in this repo.
+
+**Tried on one page of a real book:** page 50 of the NCERT Class 10 maths book in Hindi,
+taken from the PDF, not from a photo. All 23 equations matched the page. Claude compared
+them; no person has checked them yet. The book page is not kept in this repo.
+
+**Not tried yet:** phone photos, a screen reader, and listening by blind readers.
 
 Built for the Sarvam year-end hackathon.
 
