@@ -71,7 +71,7 @@ def test_wrong_printed_page_number_is_refused(tmp_path):
 
 
 def test_check_page_shows_all_equations_and_says_unconfirmed():
-    page = check_page_html(KEY, DATA / "pages")
+    page = check_page_html(KEY, DATA / "pages", confirmed=False)
 
     assert page.count("<math") == 50
     assert "Not confirmed yet" in page

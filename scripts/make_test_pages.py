@@ -11,6 +11,7 @@ from har_kitaab.pages import (
     save_scan,
     screenshot_html,
 )
+from har_kitaab.scoring import key_is_confirmed
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
@@ -46,7 +47,10 @@ def main() -> None:
     for clean in sorted(PAGES.glob("*_clean.png")):
         save_scan(clean, clean.with_name(clean.name.replace("_clean.png", "_scan.jpg")))
 
-    (DATA / "check_key.html").write_text(check_page_html(key, PAGES), encoding="utf-8")
+    confirmed = key_is_confirmed(DATA / "key.json", DATA / "key.sha256")
+    (DATA / "check_key.html").write_text(
+        check_page_html(key, PAGES, confirmed), encoding="utf-8"
+    )
 
 
 if __name__ == "__main__":
