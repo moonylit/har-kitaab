@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from har_kitaab.equation import Frac, Num, ParseError, Relation, Row, Sym, parse
+from har_kitaab.equation import Frac, Num, Op, ParseError, Relation, Row, Sym, parse
 from har_kitaab.pages import load_key
 
 KEY = load_key(Path(__file__).resolve().parents[1] / "data" / "key.json")
@@ -26,14 +26,14 @@ def test_only_the_next_item_goes_under_a_slash():
     [
         "",
         "x+",
-        "=5",
+        "x==5",
         r"\frac{1}{",
         r"\frac12",
         "x^12",
-        r"\int x",
+        r"\iint x",
         "(x+1",
         "x)",
-        "|x|",
+        "|x",
         r"1/\sin x",
         r"\left.x\right)",
         "x^2^3",
@@ -52,7 +52,6 @@ def test_slash_after_plus_minus_is_not_guessed():
     assert parse(r"x = \pm 1/2") == parse(r"x = \pm \frac{1}{2}")
 
 
-@pytest.mark.parametrize("latex", [r"x\therefore y", r"x=2\because y=3", r"\therefore"])
-def test_therefore_and_because_are_only_read_at_the_start(latex):
-    with pytest.raises(ParseError):
-        parse(latex)
+def test_a_line_of_working_may_start_with_a_sign():
+    assert parse(r"\therefore x=2").sides[0] == Row((Op("therefore"), Sym("x")))
+    assert parse("=5") == Row((Op("="), Num("5")))

@@ -2,6 +2,7 @@ import pytest
 
 from har_kitaab.document import (
     Block,
+    Cell,
     Equation,
     Prose,
     equations_in,
@@ -65,7 +66,9 @@ def test_table_becomes_rows_of_cells():
         "table", "<table><tr><td>2</td><td>x<sup>2</sup> + 1</td></tr></table>"
     )
 
-    assert table == Block("table", rows=(((Prose("2"),), (Equation("x^{2} + 1"),)),))
+    assert table == Block(
+        "table", rows=((Cell((Prose("2"),)), Cell((Equation("x^{2} + 1"),))),)
+    )
 
 
 def test_blocks_come_in_reading_order_and_none_is_left_out():
@@ -208,11 +211,48 @@ def test_picture_description_is_kept_apart_from_the_text_of_the_book():
     assert block == Block("image", ((Prose("AB = 13 है"),),))
 
 
-def test_symbols_with_words_only_in_hinglish_stay_text_in_a_sentence():
-    line = split_line("यहाँ ∴ x = 2 है")
+def test_new_symbols_are_found_in_a_sentence():
+    assert found("यहाँ ∴ x = 2 है") == [r"\therefore  x = 2"]
+    assert found("यदि A ∪ B = C है") == [r"A \cup  B = C"]
+    assert found("यदि f'(x) = 2x है") == ["f'(x) = 2x"]
+    assert found("योग 45,678 + 12 है") == ["45,678 + 12"]
+    assert found("यदि 2 : 3 = 4 : 6 है") == ["2 : 3 = 4 : 6"]
 
-    assert not any(isinstance(part, Equation) for part in line)
+
+def test_an_item_number_before_a_colon_is_not_a_ratio():
+    assert found("उदाहरण 1: 2x + 3 = 5") == ["2x + 3 = 5"]
+    assert found("प्रश्न 5 : x + 2 = 7") == ["x + 2 = 7"]
 
 
 def test_marked_maths_may_use_the_geometry_symbols():
     assert split_line("$AB ∥ CD$") == (Equation(r"AB \parallel  CD"),)
+
+
+def heads(html):
+    [table] = read_block("table", f"<table>{html}</table>")
+    return [[cell.head for cell in row] for row in table.rows]
+
+
+def test_table_names_its_rows_and_columns():
+    named = "<tr><td>वर्ग</td><td>f</td></tr><tr><td>0-10</td><td>5</td></tr>"
+    sideways = "<tr><td>x</td><td>1</td></tr><tr><td>f</td><td>4</td></tr>"
+
+    assert heads(named) == heads(sideways) == [["col", "col"], ["row", ""]]
+
+
+def test_table_of_numbers_has_no_names():
+    assert heads("<tr><td>1</td><td>2</td></tr><tr><td>3</td><td>4</td></tr>") == [
+        ["", ""],
+        ["", ""],
+    ]
+
+
+def test_merged_cells_keep_the_names_in_place():
+    html = (
+        '<tr><td rowspan="2">नाम</td><td colspan="2">अंक</td></tr>'
+        "<tr><td>गणित</td><td>हिंदी</td></tr>"
+        '<tr><td rowspan="2">राम</td><td>7</td><td>8</td></tr>'
+        "<tr><td>9</td><td>6</td></tr>"
+    )
+
+    assert heads(html) == [["col", "col"], ["col", "col"], ["row", "", ""], ["", ""]]

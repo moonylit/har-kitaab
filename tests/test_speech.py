@@ -3,20 +3,18 @@ from pathlib import Path
 import pytest
 
 from har_kitaab.equation import (
-    CONCLUSIONS,
     FUNCTIONS,
+    JOINERS,
     OPERATORS,
-    RELATIONS,
     SYMBOLS,
     parse,
 )
 from har_kitaab.pages import load_key
-from har_kitaab.speech import NoWordError, speak
+from har_kitaab.speech import speak
 from har_kitaab.wording import WORDINGS
 
 KEY = load_key(Path(__file__).resolve().parents[1] / "data" / "key.json")
 STYLES = list(WORDINGS)
-ONLY_HINGLISH = {"therefore", "because", "parallel", "perp", "cong"}
 
 
 def say(latex, style="hindi"):
@@ -172,15 +170,14 @@ def test_pure_hindi_has_no_english_letters_or_maths_words():
 @pytest.mark.parametrize("style", STYLES)
 def test_every_name_the_parser_accepts_can_be_spoken(style):
     words = WORDINGS[style]
-    every = CONCLUSIONS | FUNCTIONS | OPERATORS | RELATIONS | SYMBOLS
-    missing = set() if style == "hinglish" else ONLY_HINGLISH
-    assert every - missing == words.names.keys() | words.comparisons.keys()
+    every = FUNCTIONS | OPERATORS | JOINERS | SYMBOLS
+    # The colon of a function has its own form, not a word.
+    assert every - {"map"} == words.names.keys() | words.comparisons.keys()
 
 
-@pytest.mark.parametrize("style", ["hindi", "english"])
-def test_a_symbol_without_a_word_in_the_style_is_not_guessed(style):
-    with pytest.raises(NoWordError):
-        say(r"AB\parallel CD", style)
+def test_every_style_has_the_same_words_and_forms():
+    for field in ("forms", "after", "above", "texts", "places", "brackets"):
+        assert len({frozenset(getattr(w, field)) for w in WORDINGS.values()}) == 1
 
 
 def test_the_extra_pauses_are_only_in_hinglish():

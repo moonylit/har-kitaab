@@ -10,7 +10,7 @@ import pytest
 from har_kitaab.audio import audio_name
 from har_kitaab.document import read_document
 from har_kitaab.pages import find_edge
-from har_kitaab.reader_page import UNREADABLE, spoken_texts
+from har_kitaab.reader_page import spoken_texts
 from har_kitaab.site import SITE_PAGES, build_site
 
 WIDE = "<table><tr>" + "<td>लंबा शब्द</td>" * 12 + "</tr></table>"
@@ -127,11 +127,11 @@ async function run() {
   last.click();
   controls.querySelector("[data-key=ArrowDown]").click();
   await wait(100);
-  result.onlyHinglish = [spoken.textContent];
+  result.samePart = [spoken.textContent];
   choose("hindi");
   controls.querySelector("[data-key=' ']").click();
   await wait(100);
-  result.onlyHinglish.push(spoken.textContent);
+  result.samePart.push(spoken.textContent);
   first.click();
   await wait(100);
   voice.click();
@@ -283,8 +283,8 @@ def test_the_recorded_voice_stops_in_a_style_without_one(phone):
     assert phone["voiceOff"] == ["false", "x is equal to 1 over 2"]
 
 
-def test_changing_to_a_style_without_the_words_goes_back_to_the_whole(phone):
-    assert phone["onlyHinglish"] == ["left side: A B", UNREADABLE]
+def test_changing_the_style_stays_on_the_same_part(phone):
+    assert phone["samePart"] == ["left side: A B", "बायाँ पक्ष: ए बी"]
 
 
 def test_the_chosen_style_is_remembered(phone):

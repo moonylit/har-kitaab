@@ -109,10 +109,10 @@ def test_book_has_a_heading_and_a_link_for_every_page():
 
 
 def test_unreadable_equation_says_so_and_is_still_shown():
-    page = reader_page("परीक्षा", [formulas(r"\int x < 1")])
+    page = reader_page("परीक्षा", [formulas(r"\iint x < 1")])
 
     assert f'aria-label="{UNREADABLE}"' in page
-    assert r"<code>\int x &lt; 1</code>" in page
+    assert r"<code>\iint x &lt; 1</code>" in page
 
 
 WHOLE = "x बराबर है one upon two"
