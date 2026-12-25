@@ -141,6 +141,7 @@ the difference at a glance. Here you press "क्या बदला" (or B), o
 |---|---|---|
 | x + 5 = 7 | x = 7 − 5 | left side: plus five हटा। right side: minus five जुड़ा |
 | x² + 5x + 6 | x² + 2x + 3x + 6 | plus five x हटा, plus two x जुड़ा, plus three x जुड़ा |
+| p(x) = q(x) | p(x)/c = q(x)/c | दोनों sides: c से divide हुआ |
 | 3x + 2 = 8 + 1 | 3x + 2 = 9 | right side: eight plus one की जगह nine। left side वही है |
 
 In a = b = c, each side is compared with the side before it. Fixed rules compare the two
@@ -151,7 +152,8 @@ the step is right.
   another question.
 - If both sides are new, it says so and reads the whole line. On the pages Sarvam has read
   for us so far, that was about half of the answers (95 of 187).
-- Multiplying or dividing a whole side is read as a new side, not as "divided by two".
+- It names a multiplication or division only if it is written out. From 2x = 6 to x = 6/2, it
+  does not say that both sides were divided by two.
 
 **Not tried yet:** the wording with a person, and a screen reader.
 
@@ -162,13 +164,15 @@ phir se bolo", "हर धीरे बोलो" or "what is inside the root". 
 
 - the top (numerator), bottom (denominator), inside of the root, power, left or right side
 - a part inside a part, such as "left side ki power"
+- the power of one letter, such as "x ki power"
+- one of several, such as "doosra denominator", counted from the start of the equation
 - again, slower, next and back
 - what changed since the line before
 
 Fixed rules find the part, and its own line is read out. No AI writes answers. If two parts
 fit, both are read with numbers to pick from. If the words are unclear, or the equation has
-no such part, the page says so and does not guess. "x ki power" and "second denominator" are
-not understood yet.
+no such part, the page says so and does not guess. "Doosre denominator ki power" and "x + 1
+ki power" are not understood yet.
 
 **Typing** works on every page and costs nothing:
 
