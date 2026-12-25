@@ -132,6 +132,29 @@ on each page. No other book can end up on the site.
 The tests run it in a real browser at phone size, also with big text and without a network.
 **Not tried yet:** TalkBack and a real phone. The site is not online yet.
 
+## What changed since the line before
+
+In a solved example, each line is close to the one before it. Someone who sees the page finds
+the difference at a glance. Here you press "क्या बदला" (or B), or ask "kya badla":
+
+| Line before | This line | What you hear |
+|---|---|---|
+| x + 5 = 7 | x = 7 − 5 | left side: plus five हटा। right side: minus five जुड़ा |
+| x² + 5x + 6 | x² + 2x + 3x + 6 | plus five x हटा, plus two x जुड़ा, plus three x जुड़ा |
+| 3x + 2 = 8 + 1 | 3x + 2 = 9 | right side: eight plus one की जगह nine। left side वही है |
+
+In a = b = c, each side is compared with the side before it. Fixed rules compare the two
+equations, and no AI is used. It says what is different, not why, and it does not check if
+the step is right.
+
+- It always compares with the equation before it on the page, even if that one belongs to
+  another question.
+- If both sides are new, it says so and reads the whole line. On the pages Sarvam has read
+  for us so far, that was about half of the answers (95 of 187).
+- Multiplying or dividing a whole side is read as a new side, not as "divided by two".
+
+**Not tried yet:** the wording with a person, and a screen reader.
+
 ## Questions about an equation
 
 Open an equation, press "सवाल पूछें" (or Enter) and ask for one part, such as "denominator
@@ -140,6 +163,7 @@ phir se bolo", "हर धीरे बोलो" or "what is inside the root". 
 - the top (numerator), bottom (denominator), inside of the root, power, left or right side
 - a part inside a part, such as "left side ki power"
 - again, slower, next and back
+- what changed since the line before
 
 Fixed rules find the part, and its own line is read out. No AI writes answers. If two parts
 fit, both are read with numbers to pick from. If the words are unclear, or the equation has
