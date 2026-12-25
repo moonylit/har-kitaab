@@ -41,16 +41,27 @@ after asking, and scores the answer. It needs all ten pictures and the key in `.
 Only exact equations count as right; the rest stay unsure until a person marks them
 with `--mark`. After checking the answer key by eye, lock it with `--confirm-key`.
 
-Result so far, from one run on 2026-12-25: **not finished**, because 4 rows still wait for
-a person to judge them.
+Result of one run on 2026-12-25: **GO**, with 49 of 50 scan equations right (40 needed).
 
-| Pages | Exactly right | Waiting |
-|---|---|---|
-| Scan | 47 of 50 | 3 |
-| Clean | 49 of 50 | 1 |
+| Pages | Exact match | Right after marking | Wrong |
+|---|---|---|---|
+| Scan | 47 of 50 | 49 of 50 | 1 |
+| Clean | 49 of 50 | 50 of 50 | 0 |
 
-This is a small test: five pages, two of them our own, and the scans are made from clean
-pages by a script, not by a scanner. Sarvam mostly writes equations as LaTeX.
+Four rows were not exact matches. Claude suggested how to mark them and Ayaan approved
+the marks, so they were not judged independently:
+
+- p3 scan, number 2: wrong. Sarvam wrote `2X` where the book has `2x`.
+- p3 scan, number 5: right. The book itself splits the equation over two lines.
+- p3 clean, number 5: right. Sarvam's text has an extra space.
+- p5 scan, number 1: right. It is the same equation in plain text.
+
+One scoring rule was fixed after the run: a gap inside a number, as in `14\ 514`, no
+longer counts. That moved two rows to an exact match.
+
+This is a small test: five pages, two of them our own, and the scans were made from clean
+pages by a script, not by a scanner. It does not show how well Sarvam reads Hindi
+textbooks in general. Sarvam mostly writes equations as LaTeX.
 
 ## Spoken Hindi
 
