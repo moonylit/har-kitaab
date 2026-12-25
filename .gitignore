@@ -16,6 +16,8 @@ data/source/
 # Generated audio and pages
 /output/
 /pages/
+results/raw*/
+results/review.html
 *.mp3
 *.wav
 *.ogg

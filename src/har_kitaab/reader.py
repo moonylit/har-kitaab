@@ -1,0 +1,158 @@
+"""Send page pictures to Sarvam in one job and keep its raw answer on disk."""
+
+import json
+import time
+import urllib.request
+import uuid
+from collections.abc import Callable
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
+from pathlib import Path
+
+from sarvamai import SarvamAI
+from sarvamai.core.api_error import ApiError
+
+SECONDS_BETWEEN_CHECKS = 5
+MAX_CHECKS = 180
+MAX_TRIES = 6
+DEFAULT_WAIT_SECONDS = 30
+DOWNLOAD_TIMEOUT_SECONDS = 60
+FINISHED = {"completed", "partially_completed", "failed", "rejected"}
+MIME_TYPES = {".png": "image/png", ".jpg": "image/jpeg"}
+# The SDK's own retries cut Retry-After short, so we wait ourselves.
+NO_SDK_RETRIES = {"max_retries": 0}
+
+
+class ReadingError(RuntimeError):
+    """A problem to show to the person running the test."""
+
+
+def retry_after_seconds(headers: dict[str, str] | None) -> float:
+    value = {k.lower(): v for k, v in (headers or {}).items()}.get("retry-after", "")
+    if value.strip().isdecimal():
+        return float(value)
+    try:
+        wait = (parsedate_to_datetime(value) - datetime.now(UTC)).total_seconds()
+    except (TypeError, ValueError):
+        return DEFAULT_WAIT_SECONDS
+    return max(wait, 0)
+
+
+def call[T](request: Callable[[], T]) -> T:
+    for _ in range(MAX_TRIES):
+        try:
+            return request()
+        except ApiError as error:
+            if error.status_code == 402:
+                raise ReadingError("The Sarvam credits are empty.") from None
+            if error.status_code != 429:
+                raise ReadingError(f"Sarvam gave error {error.status_code}.") from None
+            time.sleep(retry_after_seconds(error.headers))
+    raise ReadingError("Sarvam is still busy. Run the script again later.")
+
+
+def without_links(value):
+    """Drop web links, since a download link gives access to the file."""
+    if isinstance(value, dict):
+        return {
+            k: without_links(v)
+            for k, v in value.items()
+            if not (isinstance(v, str) and v.startswith(("http://", "https://")))
+        }
+    if isinstance(value, list):
+        return [without_links(item) for item in value]
+    return value
+
+
+def _save(path: Path, value) -> None:
+    text = json.dumps(value, ensure_ascii=False, indent=2)
+    path.write_text(text + "\n", encoding="utf-8")
+
+
+def load_job(raw_dir: Path) -> dict:
+    path = raw_dir / "job.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def set_aside(raw_dir: Path) -> None:
+    """Keep an earlier run beside the new one."""
+    if raw_dir.exists():
+        raw_dir.rename(raw_dir.with_name(f"raw-{time.strftime('%Y%m%d-%H%M%S')}"))
+
+
+def _start(client: SarvamAI, pictures: list[Path], raw_dir: Path) -> str:
+    job = load_job(raw_dir)
+    if "job_id" in job:
+        return job["job_id"]
+    # Saved first: repeating a request with the same key never pays twice.
+    job = job or {"idempotency_key": str(uuid.uuid4())}
+    _save(raw_dir / "job.json", job)
+    files = [(p.name, p.read_bytes(), MIME_TYPES[p.suffix]) for p in pictures]
+    started = call(
+        lambda: client.doc_ai.parse(
+            idempotency_key=job["idempotency_key"],
+            file=files,
+            language="hi-IN",
+            output_format="md",
+            content_type="printed",
+            request_options=NO_SDK_RETRIES,
+        )
+    )
+    _save(raw_dir / "job.json", {**job, "job_id": started.job_id})
+    return started.job_id
+
+
+def _wait(client: SarvamAI, job_id: str) -> None:
+    for _ in range(MAX_CHECKS):
+        status = call(
+            lambda: client.doc_ai.get_status(
+                job_id=job_id, request_options=NO_SDK_RETRIES
+            )
+        ).status
+        if status in ("failed", "rejected"):
+            raise ReadingError(f"The Sarvam job {status}. Use --again for a new one.")
+        if status in FINISHED:
+            return
+        time.sleep(SECONDS_BETWEEN_CHECKS)
+    raise ReadingError("The job is still running. Run the script again to continue it.")
+
+
+def _download(url: str, headers: dict[str, str] | None) -> bytes:
+    request = urllib.request.Request(url, headers=headers or {})
+    with urllib.request.urlopen(request, timeout=DOWNLOAD_TIMEOUT_SECONDS) as response:
+        return response.read()
+
+
+def read_pages(client: SarvamAI, pictures: list[Path], raw_dir: Path) -> None:
+    """Run or continue the job; results.json and results.zip end up in raw_dir."""
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    job_id = _start(client, pictures, raw_dir)
+    _wait(client, job_id)
+    results = call(
+        lambda: client.doc_ai.get_results(
+            job_id=job_id, format="json", request_options=NO_SDK_RETRIES
+        )
+    )
+    _save(raw_dir / "results.json", without_links(results.model_dump(mode="json")))
+    link = call(
+        lambda: client.doc_ai.get_download_url(
+            job_id=job_id, request_options=NO_SDK_RETRIES
+        )
+    )
+    (raw_dir / "results.zip").write_bytes(_download(link.url, link.headers))
+
+
+def is_complete(raw_dir: Path) -> bool:
+    return all((raw_dir / name).exists() for name in ("results.json", "results.zip"))
+
+
+def page_texts(raw_dir: Path) -> dict[str, str]:
+    """Text of each picture in reading order, by name without the extension."""
+    results = json.loads((raw_dir / "results.json").read_text(encoding="utf-8"))
+    texts = {}
+    for document in results["documents"]:
+        blocks = [b for p in document.get("pages") or [] for b in p.get("blocks") or []]
+        ordered = sorted(blocks, key=lambda block: block.get("reading_order") or 0)
+        name = Path(document["filename"]).stem
+        texts[name] = "\n".join(block.get("text") or "" for block in ordered)
+    return texts

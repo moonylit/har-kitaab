@@ -32,6 +32,15 @@ Pages p4 and p5 are in `data/pages/`. To add p1, p2 and p3, open the two links i
 `data/source/SM01.pdf`, then run `python scripts/make_test_pages.py` (it needs
 Microsoft Edge).
 
+## Reading test
+
+`python scripts/run_reading_test.py` sends the ten test pictures to Sarvam in one job,
+after asking, and scores the answer. It needs all ten pictures and the key in `.env`.
+Only exact equations count as right; the rest stay unsure until a person marks them
+with `--mark`. After checking the answer key by eye, lock it with `--confirm-key`.
+
+Result: not measured yet.
+
 Built for the Sarvam year-end hackathon.
 
 Built with Claude Code
