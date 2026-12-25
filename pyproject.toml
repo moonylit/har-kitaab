@@ -8,6 +8,13 @@ version = "0.0.1"
 description = "Turns scanned Hindi maths books into books a blind student can read."
 readme = "README.md"
 requires-python = ">=3.13"
+dependencies = [
+    "latex2mathml",
+    "pillow",
+    "pypdfium2",
+    "python-dotenv",
+    "sarvamai==0.1.52",
+]
 
 [dependency-groups]
 dev = ["pytest>=9.2", "ruff>=0.17.8"]
