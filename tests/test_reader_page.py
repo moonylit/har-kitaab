@@ -6,13 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from har_kitaab.document import read_document, to_latex
+from har_kitaab.document import equations_in, read_document, to_latex
 from har_kitaab.equation import parse
 from har_kitaab.pages import find_edge
 from har_kitaab.reader_page import (
     EMPTY_PAGE,
     MACHINE_DESCRIPTION,
     UNREADABLE,
+    changes_from_previous,
     equation_tree,
     reader_page,
 )
@@ -152,6 +153,20 @@ def test_unreadable_equation_says_so_and_is_still_shown():
 
     assert f'aria-label="{UNREADABLE}"' in page
     assert r"<code>\iint x &lt; 1</code>" in page
+
+
+def test_equations_in_a_table_are_compared_in_the_order_of_the_page():
+    table = "<table><tr><td>x=2</td><td>x=3</td></tr></table>"
+    blocks = [{"layout_tag": "table", "text": table}]
+    blocks += [{"layout_tag": "formula", "text": "$$x=4$$"}]
+
+    latex = equations_in(read_document(blocks))
+
+    assert latex == ["x=2", "x=3", "x=4"]
+    assert [change["english"] for change in changes_from_previous(latex)] == [
+        "right side: 3 instead of 2. left side is the same",
+        "right side: 4 instead of 3. left side is the same",
+    ]
 
 
 WHOLE = "x बराबर है one upon two"

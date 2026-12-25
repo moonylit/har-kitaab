@@ -3,34 +3,15 @@
 import html
 import json
 import re
+from itertools import pairwise
 from pathlib import Path
 
 from latex2mathml.converter import convert
 
+from har_kitaab.changes import what_changed
 from har_kitaab.document import Block, Cell, Equation, Line, equations_in
-from har_kitaab.equation import (
-    Above,
-    Bars,
-    Big,
-    Choose,
-    Frac,
-    Group,
-    Listing,
-    Matrix,
-    Mixed,
-    Node,
-    Num,
-    Op,
-    ParseError,
-    Relation,
-    Root,
-    Row,
-    Script,
-    Suffix,
-    Sym,
-    is_value_and_condition,
-    parse,
-)
+from har_kitaab.equation import Node, ParseError, Relation, parse
+from har_kitaab.parts import parts, place_name
 from har_kitaab.speech import speak
 from har_kitaab.wording import WORDINGS
 
@@ -69,6 +50,7 @@ ASKING = {
     "doneTalking": "बोल लिया, भेजें",
     "wait": "रुकिए, सवाल पहचाना जा रहा है।",
     "heard": "सुना गया:",
+    "previousUnreadable": "पिछला समीकरण पढ़ा नहीं जा सका, इसलिए बदलाव नहीं बता सकते।",
     "nothingHeard": "कुछ सुनाई नहीं दिया। बीप के बाद बोलें।",
     "notSent": "सवाल पहचाना नहीं जा सका। फिर कोशिश करें या लिखकर पूछें।",
     "noMicrophone": "माइक नहीं खुला। ब्राउज़र में इजाज़त दें या लिखकर पूछें।",
@@ -86,6 +68,7 @@ ASKING = {
             "right": "right side",
             "next": "अगला",
             "back": "पिछला",
+            "change": "क्या बदला",
         },
         "hindi": {
             "again": "फिर से",
@@ -100,6 +83,7 @@ ASKING = {
             "right": "दायाँ पक्ष",
             "next": "अगला",
             "back": "पिछला",
+            "change": "क्या बदला",
         },
         "english": {
             "again": "again",
@@ -114,110 +98,64 @@ ASKING = {
             "right": "right side",
             "next": "next",
             "back": "back",
+            "change": "what changed",
         },
     },
 }
-
-
-def _terms(items: tuple[Node, ...]) -> list[tuple[Node, ...]]:
-    """Cut b² - 4ac into b² and -4ac: each sign stays with what follows it."""
-    terms: list[tuple[Node, ...]] = []
-    for item in items:
-        starts_term = isinstance(item, Op) and not (
-            terms and isinstance(terms[-1][-1], Op)
-        )
-        if starts_term or not terms:
-            terms.append((item,))
-        else:
-            terms[-1] = (*terms[-1], item)
-    return terms
-
-
-def _row_parts(row: Row) -> list[tuple[str, Node]]:
-    terms = _terms(row.items)
-    if len(terms) > 1:
-        return [("", t[0] if len(t) == 1 else Row(t)) for t in terms]
-    things = [item for item in row.items if not isinstance(item, Op)]
-    return parts(things[0]) if len(things) == 1 else [("", item) for item in things]
-
-
-def _cells(row: tuple[Node, ...], kind: str) -> Node:
-    if len(row) == 1:
-        return row[0]
-    if kind == "lines" and is_value_and_condition(row):
-        return Listing(row, ("when",))
-    return Row(row) if kind == "lines" else Listing(row, (",",) * (len(row) - 1))
-
-
-def parts(node: Node) -> list[tuple[str, Node]]:
-    """The parts one step inside a node, each with its place, a key of Wording.places."""
-    match node:
-        case Row():
-            return _row_parts(node)
-        case Relation((left, right), _):
-            return [("left", left), ("right", right)]
-        case Relation(sides, _):
-            return [(f"side {n}", side) for n, side in enumerate(sides, 1)]
-        case Frac(top, bottom):
-            return [("top", top), ("bottom", bottom)]
-        case Root(body, None):
-            return [("in root", body)]
-        case Root(body, index):
-            return [("index", index), ("in root", body)]
-        case Group(_, body):
-            return [("in bracket", body)]
-        case Bars(body) | Above(_, body) | Suffix(body, _):
-            is_letter = isinstance(body, Num | Sym)
-            return [] if is_letter else [("inside", body)]
-        case Listing(items, _):
-            return [("", item) for item in items]
-        case Mixed(whole, Frac(top, bottom)):
-            return [("", whole), ("top", top), ("bottom", bottom)]
-        case Choose(_, top, bottom):
-            return [("upper number", top), ("lower number", bottom)]
-        case Big(_, low, high):
-            named = [("lower", low), ("upper", high)]
-            return [(name, part) for name, part in named if part is not None]
-        case Matrix(kind, rows):
-            place = "line" if kind == "lines" else "row"
-            return [
-                (f"{place} {n}", _cells(row, kind)) for n, row in enumerate(rows, 1)
-            ]
-        case Script(sup=Sym("circ"), sub=None):
-            return []
-        case Script(Group(opening="[") as body, sub, sup) if sub and sup:
-            return [("inside", body), ("lower", sub), ("upper", sup)]
-        case Script(base, sub, sup):
-            named = [("base", base), ("sub", sub), ("power", sup)]
-            return [(name, part) for name, part in named if part is not None]
-    return []
-
-
-def _place_name(place: str, style: str) -> str:
-    """Sides are numbered when there are more than two, as in side 3."""
-    name, _, number = place.partition(" ")
-    places = WORDINGS[style].places
-    if number.isdecimal():
-        return f"{places[name]} {speak(Num(number), style)}"
-    return places[place]
 
 
 def _part_tree(place: str, node: Node, whole: Node, style: str) -> dict:
     said = speak(node, style, whole)
     return {
         "place": place.partition(" ")[0] if place[-1:].isdecimal() else place,
-        "text": f"{_place_name(place, style)}: {said}" if place else said,
+        "text": f"{place_name(place, style)}: {said}" if place else said,
         "parts": [_part_tree(name, part, whole, style) for name, part in parts(node)],
     }
 
 
 def equation_tree(latex: str, style: str) -> dict:
     """What is said for the equation and for every part inside it."""
-    try:
-        whole = parse(latex)
-    except ParseError:
+    whole = _tree_or_none(latex)
+    if whole is None:
         return {"place": "", "text": UNREADABLE, "parts": []}
-    return _part_tree("", whole, whole, style)
+    return _with_changes(_part_tree("", whole, whole, style), whole, style)
+
+
+def _with_changes(tree: dict, whole: Node, style: str) -> dict:
+    """In a = b = c each side after the first one also says what changed in it."""
+    if not isinstance(whole, Relation) or len(whole.sides) < 3:
+        return tree
+    changes = [
+        {"change": what_changed(before, after, style)}
+        for before, after in pairwise(whole.sides)
+    ]
+    first, *rest = tree["parts"]
+    later = [part | change for part, change in zip(rest, changes, strict=True)]
+    return tree | {"parts": [first, *later]}
+
+
+def changes_from_previous(equations: list[str]) -> list[dict[str, str]]:
+    """What changed since the equation before, for each one after the first."""
+    trees = [_tree_or_none(latex) for latex in equations]
+    return [
+        {style: _change(before, after, style) for style in WORDINGS}
+        for before, after in pairwise(trees)
+    ]
+
+
+def _tree_or_none(latex: str) -> Node | None:
+    try:
+        return parse(latex)
+    except ParseError:
+        return None
+
+
+def _change(before: Node | None, after: Node | None, style: str) -> str:
+    if after is None:
+        return UNREADABLE
+    if before is None:
+        return ASKING["previousUnreadable"]
+    return what_changed(before, after, style)
 
 
 def _tree_texts(tree: dict) -> list[str]:
@@ -232,7 +170,7 @@ def spoken_texts(blocks: list[Block], style: str) -> list[str]:
     return list(dict.fromkeys([*said, *MESSAGES.values()]))
 
 
-def _script_json(value: dict | str) -> str:
+def _script_json(value: dict | list | str) -> str:
     return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c")
 
 
@@ -332,6 +270,7 @@ def reader_page(
     address for spoken questions; without it questions can only be typed.
     """
     template = TEMPLATE.read_text(encoding="utf-8")
+    equations = equations_in([block for blocks in pages for block in blocks])
     return (
         template.replace("{{title}}", html.escape(title))
         .replace("{{head}}", head)
@@ -342,6 +281,7 @@ def reader_page(
         .replace("{{askAt}}", _script_json(ask_at))
         .replace("{{messages}}", _script_json(MESSAGES))
         .replace("{{asking}}", _script_json(ASKING))
+        .replace("{{changes}}", _script_json(changes_from_previous(equations)))
         .replace("{{audio}}", _script_json(audio or {}))
         .replace("{{body}}", _book_html(pages))
     )

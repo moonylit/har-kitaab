@@ -202,6 +202,7 @@ def test_tapping_an_equation_says_it_and_puts_the_buttons_next(phone):
         "पिछला",
         "अगला",
         "फिर सुनें",
+        "क्या बदला",
         "सवाल पूछें",
     ]
 

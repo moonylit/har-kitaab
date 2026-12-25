@@ -30,7 +30,7 @@ CLIP_NAMES = {
 }
 # Words a listener could easily mistake for others.
 KEYTERMS = ["numerator", "denominator", "root", "power", "left side", "right side"]
-KEYTERMS += ["अंश", "हर", "मूल", "घात"]
+KEYTERMS += ["अंश", "हर", "मूल", "घात", "क्या बदला"]
 
 
 def cost_in_rupees(questions: int) -> float:
