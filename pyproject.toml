@@ -9,6 +9,7 @@ description = "Turns scanned Hindi maths books into books a blind student can re
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "httpx",
     "latex2mathml",
     "pillow",
     "pypdfium2",
