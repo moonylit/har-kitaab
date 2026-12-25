@@ -10,9 +10,12 @@
 .venv/
 venv/
 
+# Downloaded books
+data/source/
+
 # Generated audio and pages
-output/
-pages/
+/output/
+/pages/
 *.mp3
 *.wav
 *.ogg
