@@ -12,6 +12,7 @@ from har_kitaab import book, reader
 from har_kitaab.audio import cost_in_rupees, make_audio, missing_texts, saved_audio
 from har_kitaab.document import Block, read_document
 from har_kitaab.reader_page import reader_page, spoken_texts
+from har_kitaab.wording import WORDINGS
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
@@ -51,13 +52,13 @@ def reading_test_scans() -> dict[str, list[list[Block]]]:
     }
 
 
-def texts_of(pages: list[list[Block]]) -> list[str]:
-    return spoken_texts([block for blocks in pages for block in blocks])
+def texts_of(pages: list[list[Block]], style: str) -> list[str]:
+    return spoken_texts([block for blocks in pages for block in blocks], style)
 
 
-def add_voice(books: dict[str, list[list[Block]]]) -> None:
+def add_voice(books: dict[str, list[list[Block]]], style: str) -> None:
     needed = missing_texts(
-        [t for pages in books.values() for t in texts_of(pages)], AUDIO
+        [t for pages in books.values() for t in texts_of(pages, style)], AUDIO
     )
     if not needed:
         print("All the audio is already saved. Nothing to pay.")
@@ -71,19 +72,26 @@ def add_voice(books: dict[str, list[list[Block]]]) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("files", nargs="*", type=Path, help="a PDF, or PNG/JPEG pages")
-    parser.add_argument("--voice", action="store_true", help="add Sarvam's voice")
+    parser.add_argument(
+        "--voice",
+        nargs="?",
+        choices=["hinglish", "hindi"],
+        const="hinglish",
+        help="add Sarvam's voice in this style (hinglish if none is given)",
+    )
     options = parser.parse_args()
     files = options.files
     try:
         books = {files[0].stem: read_files(files)} if files else reading_test_scans()
         if options.voice:
-            add_voice(books)
+            add_voice(books, options.voice)
     except reader.ReadingError as error:
         sys.exit(str(error))
     OUTPUT.mkdir(exist_ok=True)
     for name, pages in books.items():
         path = OUTPUT / f"reader_{name}.html"
-        page = reader_page(name, pages, saved_audio(texts_of(pages), AUDIO))
+        texts = [text for style in WORDINGS for text in texts_of(pages, style)]
+        page = reader_page(name, pages, saved_audio(texts, AUDIO))
         path.write_text(page, encoding="utf-8")
         print(f"Wrote {path.relative_to(ROOT)}")
 
