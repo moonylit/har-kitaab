@@ -77,7 +77,7 @@ or by a blind reader yet.
 
 `python scripts/make_audio.py p4` adds Sarvam's voice to a page, after showing the cost
 and asking. Saved audio is used again and never paid for twice. Run the reader page
-script again afterwards. No real audio has been made yet.
+script again afterwards. Audio is not kept in this repo.
 
 Built for the Sarvam year-end hackathon.
 
