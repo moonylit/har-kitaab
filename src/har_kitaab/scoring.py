@@ -56,8 +56,8 @@ def plain_form(text: str) -> str:
     text = re.sub(
         "[₀₁₂₃₄₅₆₇₈₉ₙ]+", lambda m: f"_{{{m[0].translate(SUBSCRIPTS)}}}", text
     )
-    # Books print 14 514 for 14514.
-    text = re.sub(r"(?<=\d) (?=\d{3}(?!\d))", "", text)
+    # Books print 14 514 for 14514, and Sarvam writes that gap as "\\ ".
+    text = re.sub(r"(?<=\d)\\? (?=\d{3}(?!\d))", "", text)
     return text.translate(CHARACTERS)
 
 
@@ -68,6 +68,18 @@ def pieces(text: str) -> list[str]:
         html.unescape(part).strip().rstrip(".").strip() for part in cut.split("\n")
     )
     return [part for part in parts if part]
+
+
+def _closest(latex: str, lines: list[str]) -> str:
+    """The line most like the key, compared by its letters, digits and signs only."""
+
+    def bare(text: str) -> str:
+        return re.sub(r"\\(?:frac|text)|[\s{}$\\/]", "", plain_form(text))
+
+    def likeness(line: str) -> float:
+        return difflib.SequenceMatcher(None, bare(latex), bare(line)).ratio()
+
+    return max(lines, key=likeness, default="")
 
 
 def _tree(latex: str) -> Node | None:
@@ -82,19 +94,21 @@ def score(key: list[dict], texts: dict[str, str], marks: dict[str, str]) -> list
     rows = []
     for kind in KINDS:
         for page in dict.fromkeys(row["page"] for row in key):
-            found = pieces(texts.get(f"{page}_{kind}", ""))
+            text = texts.get(f"{page}_{kind}", "")
+            found = pieces(text)
+            # Whole lines too, since Hindi words can belong to the equation.
+            lines = [*found, *(line.strip() for line in text.split("\n"))]
             trees = {part: _tree(part) for part in found}
             for row in (row for row in key if row["page"] == page):
                 target = parse(row["latex"])
                 match = next((p for p, tree in trees.items() if tree == target), None)
-                closest = difflib.get_close_matches(row["latex"], found, 1, cutoff=0)
                 row_id = f"{page}_{kind}_{row['number']}"
                 rows.append(
                     {
                         **row,
                         "id": row_id,
                         "kind": kind,
-                        "seen": match or (closest[0] if closest else ""),
+                        "seen": match or _closest(row["latex"], lines),
                         "status": "right" if match else marks.get(row_id, "unsure"),
                     }
                 )
