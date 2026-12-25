@@ -39,14 +39,23 @@ INLINE = re.compile(
     re.DOTALL,
 )
 MATHS_SIGN = re.compile(r"[=+<>/^√×÷±≠≤≥∠△²³¹⁰⁴-⁹ⁿ₀-₉∼−–-]|<su[pb]>|\\[a-z]")
-# Ranges such as 10-12 and dates such as 25/12/2026 are not equations.
+# Units, ranges such as 10-12 and dates such as 25/12/2026 are not equations.
 NOT_MATHS = re.compile(
-    r"\d+\s?[-–]\s?\d+|\d+([-/.]\d+){2,}|.*(www\.|https?:|@).*", re.DOTALL
+    r"[\d.]+\s*(km/h|[ckm]?m[²³]?)|\d+\s?[-–]\s?\d+|\d+([-/.]\d+){2,}|.*(www\.|https?:|@).*",
+    re.DOTALL,
 )
 WORD = re.compile(r"(?<!\\)(?<![a-z])[a-z]{4,}")
 ITEM_NUMBER = re.compile(r"(\d{1,2}[.)]|\([a-z0-9]{1,4}\))\s+(?=[\w(\\√])")
+# (ii) numbers a part of an exercise; (x) alone is more often part of f (x).
+PART = r"\((?:i{1,3}|iv|vi{0,3}|ix)\)"
+PART_INSIDE = re.compile(rf"(?:(?<=\s)|^)({PART})(?=\s)")
+STARTS_ITEM = rf"(?:{PART}|\([a-h\u0900-\u097f]\)|[1-9]\d?\.)\s"
+NEXT_PART = re.compile(rf"\s+(?={PART}\s+[^\s\u0900-\u097f])")
+REMARK = re.compile(r"\s*\(\s*[\u0900-\u097f][\u0900-\u097f\s?!,]*\)\s*$")
 HINDI = re.compile(r"[\u0900-\u097f]+(?:\s+[\u0900-\u097f]+)*")
 SPLIT_DECIMAL = re.compile(r"([-+=(/×−–]\s*\d+)\.\s+(?=\d)")
+# b/2a means b over 2a, but 25/4x² means 25/4 times x².
+LETTER_OVER = re.compile(r"(?<=[A-Za-z)²³])\s*/\s*(\d+[a-z][²³]?)(?![A-Za-z(^])")
 BARE_FUNCTION = re.compile(
     rf"(?<![\\a-z])({'|'.join(sorted(FUNCTIONS, reverse=True))})"
 )
@@ -70,7 +79,8 @@ ROOT = re.compile(r"√\s*(?:\(((?:[^()]|\([^()]*\))+)\)|(\d+(?:\.\d+)?))")
 def to_latex(text: str) -> str:
     # A number cut by a line break, as in "- 0." and "3", is one number again.
     whole = SPLIT_DECIMAL.sub(r"\1.", text.strip())
-    rooted = ROOT.sub(lambda m: rf"\sqrt{{{m[1] or m[2]}}}", whole)
+    fractions = LETTER_OVER.sub(r"/(\1)", whole)
+    rooted = ROOT.sub(lambda m: rf"\sqrt{{{m[1] or m[2]}}}", fractions)
     return BARE_FUNCTION.sub(r"\\\1 ", plain_form(rooted)).strip()
 
 
@@ -106,15 +116,26 @@ def _trim(run: str) -> str:
     core = run.strip()
     if number := ITEM_NUMBER.match(core):
         core = core[number.end() :]
-    core = core.rstrip(" .\n")
+    # What is left of "संख्या = 45 - x (" beside the Hindi words is only 45 - x.
+    core = core.lstrip(" \n=)]").rstrip(" .\n=([")
     if core.startswith("(") and core.count("(") > core.count(")"):
         core = core[1:]
-    if core.endswith(")") and core.count(")") > core.count("("):
-        core = core[:-1]
+    for opening, closing in ("()", "[]"):
+        if core.endswith(closing) and core.count(closing) > core.count(opening):
+            core = core[:-1]
     return core.strip()
 
 
 def _bare(run: str) -> list[Part]:
+    pieces = PART_INSIDE.split(run)
+    return [
+        part
+        for n, piece in enumerate(pieces)
+        for part in ([Prose(piece)] if n % 2 else _bare_piece(piece))
+    ]
+
+
+def _bare_piece(run: str) -> list[Part]:
     """Maths written in a sentence without any mark, only if it can be read."""
     core = _trim(run)
     is_maths = (
@@ -153,8 +174,11 @@ def _joined(parts: list[Part]) -> Line:
 
 def _formula_line(text: str) -> Line:
     """A line Sarvam calls a formula, where Hindi words belong to the equation."""
-    if "$" in text or r"\(" in text or r"\[" in text or not MATHS_SIGN.search(text):
+    is_marked = "$" in text or r"\(" in text or r"\[" in text
+    if is_marked or not MATHS_SIGN.search(text) or PART_INSIDE.search(_trim(text)):
         return split_line(text)
+    if remark := REMARK.search(text):
+        return _joined([*_formula_line(text[: remark.start()]), Prose(remark[0])])
     core = _trim(text)
     start = text.index(core)
     named = HINDI.sub(lambda m: rf"\text{{{m[0]}}}", core)
@@ -219,9 +243,14 @@ def _table(text: str) -> Block | None:
 
 
 def _paragraphs(text: str) -> list[str]:
-    """Blank lines and bullets start a new paragraph; other line breaks do not."""
-    parts = re.split(r"\n\s*\n|\n?(?=•)", text)
-    return [" ".join(part.split()) for part in parts if part.strip()]
+    """Blank lines, bullets and numbered parts start a new paragraph."""
+    parts = re.split(rf"\n\s*\n|\n?(?=•)|\n(?=\s*{STARTS_ITEM})", text)
+    items = [
+        piece
+        for part in parts
+        for piece in (NEXT_PART.split(part) if re.match(PART, part.strip()) else [part])
+    ]
+    return [" ".join(item.split()) for item in items if item.strip()]
 
 
 def _text_blocks(text: str) -> list[Block]:
@@ -241,6 +270,8 @@ def read_block(tag: str, text: str) -> list[Block]:
         return [table]
     if not text.strip():
         return [Block("image")] if tag == "image" else []
+    if tag == "image":
+        return [Block("image", ((Prose(" ".join(text.split())),),))]
     text = DISPLAY.sub(_one_line_each, text)
     text = "\n".join(_join_steps(text.split("\n")))
     if tag == "section-title":

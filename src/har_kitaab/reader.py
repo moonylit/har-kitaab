@@ -111,7 +111,7 @@ def _start(client: SarvamAI, pictures: list[Path], raw_dir: Path) -> str:
     return started.job_id
 
 
-def _wait(client: SarvamAI, job_id: str) -> None:
+def _wait(client: SarvamAI, job_id: str, raw_dir: Path) -> None:
     for _ in range(MAX_CHECKS):
         status = call(
             lambda: client.doc_ai.get_status(
@@ -119,7 +119,9 @@ def _wait(client: SarvamAI, job_id: str) -> None:
             )
         ).status
         if status in ("failed", "rejected"):
-            raise ReadingError(f"The Sarvam job {status}. Use --again for a new one.")
+            raise ReadingError(
+                f"The Sarvam job {status}. To pay for a new one, rename {raw_dir}."
+            )
         if status in FINISHED:
             return
         time.sleep(SECONDS_BETWEEN_CHECKS)
@@ -136,7 +138,7 @@ def read_pages(client: SarvamAI, pictures: list[Path], raw_dir: Path) -> None:
     """Run or continue the job; results.json and results.zip end up in raw_dir."""
     raw_dir.mkdir(parents=True, exist_ok=True)
     job_id = _start(client, pictures, raw_dir)
-    _wait(client, job_id)
+    _wait(client, job_id, raw_dir)
     results = call(
         lambda: client.doc_ai.get_results(
             job_id=job_id, format="json", request_options=NO_SDK_RETRIES

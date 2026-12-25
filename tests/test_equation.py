@@ -42,3 +42,11 @@ def test_only_the_next_item_goes_under_a_slash():
 def test_unclear_equations_are_refused(latex):
     with pytest.raises(ParseError):
         parse(latex)
+
+
+def test_slash_after_plus_minus_is_not_guessed():
+    # In a book this is usually (-b ± √...) over 2a, but the text no longer says so.
+    with pytest.raises(ParseError, match="over '/'"):
+        parse(r"-b \pm \sqrt{b^2 - 4ac}/(2a)")
+
+    assert parse(r"x = \pm 1/2") == parse(r"x = \pm \frac{1}{2}")
