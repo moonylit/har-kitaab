@@ -17,6 +17,7 @@ from har_kitaab.equation import (
     Group,
     Listing,
     Matrix,
+    Mixed,
     Node,
     Num,
     Op,
@@ -101,8 +102,10 @@ def parts(node: Node) -> list[tuple[str, Node]]:
             return [] if is_letter else [("inside", body)]
         case Listing(items, _):
             return [("", item) for item in items]
+        case Mixed(whole, Frac(top, bottom)):
+            return [("", whole), ("top", top), ("bottom", bottom)]
         case Choose(_, top, bottom):
-            return [("top", top), ("bottom", bottom)]
+            return [("upper number", top), ("lower number", bottom)]
         case Big(_, low, high):
             named = [("lower", low), ("upper", high)]
             return [(name, part) for name, part in named if part is not None]
@@ -113,6 +116,8 @@ def parts(node: Node) -> list[tuple[str, Node]]:
             ]
         case Script(sup=Sym("circ"), sub=None):
             return []
+        case Script(Group(opening="[") as body, sub, sup) if sub and sup:
+            return [("inside", body), ("lower", sub), ("upper", sup)]
         case Script(base, sub, sup):
             named = [("base", base), ("sub", sub), ("power", sup)]
             return [(name, part) for name, part in named if part is not None]
@@ -131,6 +136,7 @@ def _place_name(place: str, style: str) -> str:
 def _part_tree(place: str, node: Node, whole: Node, style: str) -> dict:
     said = speak(node, style, whole)
     return {
+        "place": place.partition(" ")[0] if place[-1:].isdecimal() else place,
         "text": f"{_place_name(place, style)}: {said}" if place else said,
         "parts": [_part_tree(name, part, whole, style) for name, part in parts(node)],
     }
@@ -141,7 +147,7 @@ def equation_tree(latex: str, style: str) -> dict:
     try:
         whole = parse(latex)
     except ParseError:
-        return {"text": UNREADABLE, "parts": []}
+        return {"place": "", "text": UNREADABLE, "parts": []}
     return _part_tree("", whole, whole, style)
 
 
