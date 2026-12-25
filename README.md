@@ -22,6 +22,16 @@ Put your Sarvam API key in `.env`. That file is never committed.
 While working, run only the tests related to your change, for example
 `pytest tests/test_package.py`. GitHub runs ruff and all the tests on every push.
 
+## Test pages
+
+`data/key.json` lists the 50 equations on five test pages. **The key is not confirmed
+yet:** each row still has to be checked by eye in `data/check_key.html`.
+
+Pages p4 and p5 are in `data/pages/`. To add p1, p2 and p3, open the two links in
+`data/LICENSES.md` in a browser, save the PDFs as `data/source/SM07.pdf` and
+`data/source/SM01.pdf`, then run `python scripts/make_test_pages.py` (it needs
+Microsoft Edge).
+
 Built for the Sarvam year-end hackathon.
 
 Built with Claude Code
