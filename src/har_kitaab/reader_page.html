@@ -14,6 +14,9 @@ td { border: 1px solid #767676; padding: .5rem .75rem; }
 article { border-top: 2px solid #111; margin-top: 2rem; }
 nav ul { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; padding: 0; list-style: none; }
 nav a { display: inline-block; padding: .25rem 0; }
+[hidden] { display: none !important; }
+#styles { display: flex; flex-wrap: wrap; gap: .5rem; }
+#styles button, #voice { min-height: 48px; }
 a:focus-visible { outline: 4px solid #0b57d0; outline-offset: 2px; }
 button { font: inherit; padding: .5rem 1rem; }
 button[aria-pressed="true"] { color: #fff; background: #0b57d0; }
@@ -23,7 +26,6 @@ button:focus-visible { outline: 4px solid #0b57d0; outline-offset: 2px; }
 .equation.current { border-color: #0b57d0; background: #e8f0fe; }
 math { font-size: 1.5rem; }
 #controls { position: fixed; inset: auto 0 0; z-index: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: .25rem; padding: .25rem; background: #111; }
-#controls[hidden] { display: none; }
 #controls button { grid-column: span 2; min-width: 0; min-height: max(3rem, 48px); padding: .25rem; border: 0; border-radius: .25rem; color: #111; background: #fff; font-size: min(1em, 7vw); line-height: 1.3; overflow-wrap: normal; touch-action: manipulation; }
 #controls button:nth-child(-n+2) { grid-column: span 3; }
 /* On a very low screen the buttons stay in the text, so they do not cover it. */
@@ -48,7 +50,13 @@ math { font-size: 1.5rem; }
 <li>बायाँ तीर: पिछला हिस्सा</li>
 <li>स्पेस: फिर से सुनें</li>
 </ul>
-<button id="voice" type="button" aria-pressed="false" hidden>रिकॉर्ड की हुई आवाज़ में सुनें</button>
+<h2 id="styles-title">समीकरण किस तरह बोलें</h2>
+<div id="styles" role="group" aria-labelledby="styles-title">
+<button type="button" data-style="hinglish" aria-pressed="true">हिंग्लिश</button>
+<button type="button" data-style="hindi" aria-pressed="false">शुद्ध हिंदी</button>
+<button type="button" data-style="english" aria-pressed="false">अंग्रेज़ी</button>
+</div>
+<p><button id="voice" type="button" aria-pressed="false" hidden>रिकॉर्ड की हुई आवाज़ में सुनें</button></p>
 </section>
 {{body}}
 <div id="controls" role="group" aria-label="समीकरण के बटन" hidden>
@@ -70,15 +78,23 @@ const AUDIO = {{audio}};
 const voice = document.getElementById("voice");
 const player = new Audio();
 const controls = document.getElementById("controls");
+const styles = [...document.querySelectorAll("#styles button")];
+const STYLE_KEY = "har-kitaab-style";
+const trees = new Map(equations.map((element) => [element, JSON.parse(element.dataset.parts)]));
 const moves = new Map();
+let style = styles[0].dataset.style;
 let current;
 let timer;
 
 const voiceIsOn = () => voice.getAttribute("aria-pressed") === "true";
+const treeOf = (element) => trees.get(element)[style];
+// An English voice cannot say Hindi words, so a line with any of them stays Hindi.
+const languageOf = (text) => style === "english" && !/[\u0900-\u097f]/.test(text) ? "en-IN" : "hi";
 
 // Either the recorded voice or the screen reader speaks, never both.
 function say(text) {
   player.pause();
+  spoken.lang = languageOf(text);
   if (!voiceIsOn() || !AUDIO[text]) {
     announce(text);
     return;
@@ -123,10 +139,9 @@ controls.addEventListener("click", (event) => {
 });
 
 equations.forEach((element, number) => {
-  const whole = JSON.parse(element.dataset.parts);
   let path = [];
 
-  const at = (steps) => steps.reduce((part, index) => part.parts[index], whole);
+  const at = (steps) => steps.reduce((part, index) => part.parts[index], treeOf(element));
 
   function go(steps) {
     path = steps;
@@ -162,15 +177,17 @@ equations.forEach((element, number) => {
 
   element.addEventListener("focus", () => {
     path = [];
-    if (voiceIsOn() && AUDIO[whole.text]) {
-      say(whole.text);
+    const { text } = treeOf(element);
+    if (voiceIsOn() && AUDIO[text]) {
+      say(text);
       return;
     }
     player.pause();
     // The screen reader reads the label itself; this only shows the text.
     clearTimeout(timer);
     spoken.setAttribute("aria-live", "off");
-    spoken.textContent = whole.text;
+    spoken.lang = languageOf(text);
+    spoken.textContent = text;
   });
   element.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
@@ -181,18 +198,48 @@ equations.forEach((element, number) => {
   });
 });
 
-// Shown only when every equation is recorded, so the voice does not keep changing.
-voice.hidden = !equations.length || !equations.every((element) => AUDIO[JSON.parse(element.dataset.parts).text]);
+function label() {
+  equations.forEach((element, number) => {
+    // With the voice on, the label is short so the equation is not heard twice.
+    const { text } = treeOf(element);
+    const short = voiceIsOn() && AUDIO[text];
+    element.lang = languageOf(text);
+    element.setAttribute("aria-roledescription", element.lang === "hi" ? "समीकरण" : "equation");
+    element.setAttribute("aria-label", short ? `${number + 1}` : text);
+  });
+}
+
+function useStyle(chosen) {
+  style = chosen;
+  styles.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.style === style)));
+  // Shown only when every equation is recorded, so the voice does not keep changing.
+  voice.hidden = !equations.length || !equations.every((element) => AUDIO[treeOf(element).text]);
+  if (voice.hidden) voice.setAttribute("aria-pressed", "false");
+  player.pause();
+  clearTimeout(timer);
+  spoken.textContent = "";
+  label();
+}
+
+// A browser may refuse to remember the choice. Then it only lasts for this page.
+function remembered() {
+  try { return localStorage.getItem(STYLE_KEY); } catch { return null; }
+}
+function remember() {
+  try { localStorage.setItem(STYLE_KEY, style); } catch { /* see above */ }
+}
+
+styles.forEach((button) => button.addEventListener("click", () => {
+  useStyle(button.dataset.style);
+  remember();
+}));
 voice.addEventListener("click", () => {
   voice.setAttribute("aria-pressed", String(!voiceIsOn()));
   player.pause();
-  equations.forEach((element, number) => {
-    // With the voice on, the label is short so the equation is not heard twice.
-    const { text } = JSON.parse(element.dataset.parts);
-    const short = voiceIsOn() && AUDIO[text];
-    element.setAttribute("aria-label", short ? `${number + 1}` : text);
-  });
+  label();
 });
+const last = remembered();
+useStyle(styles.some((button) => button.dataset.style === last) ? last : style);
 </script>
 </body>
 </html>

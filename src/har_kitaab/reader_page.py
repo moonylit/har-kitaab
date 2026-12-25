@@ -12,6 +12,7 @@ from har_kitaab.equation import (
     Frac,
     Group,
     Node,
+    Num,
     Op,
     ParseError,
     Relation,
@@ -22,8 +23,10 @@ from har_kitaab.equation import (
     parse,
 )
 from har_kitaab.speech import speak
+from har_kitaab.wording import WORDINGS
 
 TEMPLATE = Path(__file__).with_name("reader_page.html")
+DEFAULT_STYLE = next(iter(WORDINGS))
 UNREADABLE = "यह समीकरण पढ़ा नहीं जा सका"
 EMPTY_PAGE = "इस पन्ने पर कुछ पढ़ा नहीं जा सका।"
 MACHINE_DESCRIPTION = "यहाँ एक चित्र है। आगे का वर्णन मशीन ने लिखा है और ग़लत हो सकता है:"
@@ -61,45 +64,54 @@ def _row_parts(row: Row) -> list[tuple[str, Node]]:
 
 
 def parts(node: Node) -> list[tuple[str, Node]]:
-    """The parts one step inside a node, each with the name of its place."""
+    """The parts one step inside a node, each with its place, a key of Wording.places."""
     match node:
         case Row():
             return _row_parts(node)
         case Relation((left, right), _):
-            return [("बायाँ पक्ष", left), ("दायाँ पक्ष", right)]
+            return [("left", left), ("right", right)]
         case Relation(sides, _):
-            return [(f"पक्ष {n}", side) for n, side in enumerate(sides, 1)]
+            return [(f"side {n}", side) for n, side in enumerate(sides, 1)]
         case Frac(top, bottom):
-            return [("ऊपर", top), ("नीचे", bottom)]
+            return [("top", top), ("bottom", bottom)]
         case Root(body, None):
-            return [("मूल के अंदर", body)]
+            return [("in root", body)]
         case Root(body, index):
-            return [("मूल का घातांक", index), ("मूल के अंदर", body)]
+            return [("index", index), ("in root", body)]
         case Group(_, body):
-            return [("कोष्ठक के अंदर", body)]
+            return [("in bracket", body)]
         case Script(sup=Sym("circ"), sub=None):
             return []
         case Script(base, sub, sup):
-            named = [("आधार", base), ("पादांक", sub), ("घात", sup)]
+            named = [("base", base), ("sub", sub), ("power", sup)]
             return [(name, part) for name, part in named if part is not None]
     return []
 
 
-def _part_tree(place: str, node: Node, whole: Node) -> dict:
-    said = speak(node, whole)
+def _place_name(place: str, style: str) -> str:
+    """Sides are numbered when there are more than two, as in side 3."""
+    name, _, number = place.partition(" ")
+    places = WORDINGS[style].places
+    if number.isdecimal():
+        return f"{places[name]} {speak(Num(number), style)}"
+    return places[place]
+
+
+def _part_tree(place: str, node: Node, whole: Node, style: str) -> dict:
+    said = speak(node, style, whole)
     return {
-        "text": f"{place}: {said}" if place else said,
-        "parts": [_part_tree(name, part, whole) for name, part in parts(node)],
+        "text": f"{_place_name(place, style)}: {said}" if place else said,
+        "parts": [_part_tree(name, part, whole, style) for name, part in parts(node)],
     }
 
 
-def equation_tree(latex: str) -> dict:
+def equation_tree(latex: str, style: str) -> dict:
     """What is said for the equation and for every part inside it."""
     try:
         whole = parse(latex)
     except ParseError:
         return {"text": UNREADABLE, "parts": []}
-    return _part_tree("", whole, whole)
+    return _part_tree("", whole, whole, style)
 
 
 def _tree_texts(tree: dict) -> list[str]:
@@ -107,10 +119,10 @@ def _tree_texts(tree: dict) -> list[str]:
     return [tree["text"], *inner]
 
 
-def spoken_texts(blocks: list[Block]) -> list[str]:
-    """Every line the equations on a page can say, each once."""
-    equations = equations_in(blocks)
-    said = [text for latex in equations for text in _tree_texts(equation_tree(latex))]
+def spoken_texts(blocks: list[Block], style: str) -> list[str]:
+    """Every line the equations on a page can say in one style, each once."""
+    trees = [equation_tree(latex, style) for latex in equations_in(blocks)]
+    said = [text for tree in trees for text in _tree_texts(tree)]
     return list(dict.fromkeys([*said, *MESSAGES.values()]))
 
 
@@ -119,16 +131,15 @@ def _script_json(value: dict) -> str:
 
 
 def _equation_html(latex: str) -> str:
-    tree = equation_tree(latex)
-    data = html.escape(json.dumps(tree, ensure_ascii=False))
+    trees = {style: equation_tree(latex, style) for style in WORDINGS}
+    text = trees[DEFAULT_STYLE]["text"]
+    data = html.escape(json.dumps(trees, ensure_ascii=False))
     picture = (
-        f"<code>{html.escape(latex)}</code>"
-        if tree["text"] == UNREADABLE
-        else convert(latex)
+        f"<code>{html.escape(latex)}</code>" if text == UNREADABLE else convert(latex)
     )
     return (
         '<span class="equation" tabindex="0" role="application" '
-        f'aria-roledescription="समीकरण" aria-label="{html.escape(tree["text"])}" '
+        f'aria-roledescription="समीकरण" aria-label="{html.escape(text)}" '
         f'data-parts="{data}"><span aria-hidden="true">{picture}</span></span>'
     )
 

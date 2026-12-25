@@ -63,10 +63,20 @@ This is a small test: five pages, two of them our own, and the scans were made f
 pages by a script, not by a scanner. It does not show how well Sarvam reads Hindi
 textbooks in general. Sarvam mostly writes equations as LaTeX.
 
-## Spoken Hindi
+## Three ways to say an equation
 
-Fixed rules, no AI, turn each equation into Hindi. The 50 test equations are written out
-in `results/spoken_hindi.md`. **No person has checked the wording yet.**
+Fixed rules, no AI, turn each equation into words. Buttons on every page switch between
+three styles, and the page remembers the choice:
+
+| Style | x² + 5x = 0 |
+|---|---|
+| Hinglish (default) | x square plus five x is equal to zero |
+| Pure Hindi | एक्स का वर्ग धन 5 एक्स बराबर 0 |
+| English | x squared plus 5 x is equal to 0 |
+
+Only the equations change. The rest of the page stays in Hindi, and so do Hindi words inside
+an equation, such as लम्ब and कर्ण. The 50 test equations are written out in all three styles
+in `results/spoken_equations.md`. **No person has checked the wording yet.**
 
 ## From a PDF or a page picture to a reader page
 
@@ -79,8 +89,9 @@ Tab goes to an equation. Down goes into a fraction, root or power, up comes back
 and left move between parts, and space repeats. An equation that can't be read says so.
 Sarvam's descriptions of pictures carry a warning, because one we checked was wrong.
 
-Add `--voice` for Sarvam's voice on the equations. It shows the cost and asks first. The
-same page and the same line are never paid for twice, and audio is not kept in this repo.
+Add `--voice` for Sarvam's voice on the equations in Hinglish, or `--voice hindi` for pure
+Hindi. It shows the cost and asks first. The voice button only appears in a style that is
+recorded. The same page and the same line are never paid for twice, and audio is not kept in this repo.
 
 **Tried on one real chapter:** chapter 4 of the NCERT Class 10 maths book in Hindi, 12 pages
 from the PDF, not from photos. The code finds 209 equations, and they match the book. One

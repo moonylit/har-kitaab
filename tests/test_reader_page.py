@@ -14,6 +14,7 @@ from har_kitaab.reader_page import (
     equation_tree,
     reader_page,
 )
+from har_kitaab.wording import WORDINGS
 
 TABLE = "<table><tr><td>29</td><td>3/5</td></tr></table>"
 QUADRATIC = r"x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}"
@@ -24,7 +25,7 @@ def texts(tree):
 
 
 def test_quadratic_formula_opens_into_named_places():
-    whole = equation_tree(QUADRATIC)
+    whole = equation_tree(QUADRATIC, "hindi")
     fraction = whole["parts"][1]
     top, bottom = fraction["parts"]
     root = top["parts"][1]
@@ -37,7 +38,24 @@ def test_quadratic_formula_opens_into_named_places():
 
 
 def test_power_opens_into_base_and_power():
-    assert texts(equation_tree("x^2")) == ["आधार: एक्स", "घात: 2"]
+    assert texts(equation_tree("x^2", "hindi")) == ["आधार: एक्स", "घात: 2"]
+
+
+def test_parts_are_named_in_the_chosen_style():
+    fraction = r"\frac{1}{x}"
+
+    assert texts(equation_tree(fraction, "hinglish")) == ["ऊपर: one", "नीचे: x"]
+    assert texts(equation_tree(fraction, "english")) == ["top: 1", "bottom: x"]
+    assert texts(equation_tree("a=b=c", "hinglish"))[2] == "side three: c"
+
+
+def test_every_style_opens_into_the_same_parts():
+    def shape(tree):
+        return [shape(part) for part in tree["parts"]]
+
+    trees = [equation_tree(QUADRATIC, style) for style in WORDINGS]
+
+    assert shape(trees[0]) == shape(trees[1]) == shape(trees[2])
 
 
 def formulas(*equations):
@@ -71,7 +89,7 @@ def test_page_keeps_headings_prose_tables_and_equations_in_order():
     order = [
         "<h2>भाग 1</h2>",
         "<p>यदि ",
-        "एक्स का वर्ग बराबर 4",
+        "x square is equal to four",
         "है &lt;b&gt;</p>",
         "<td>29</td>",
     ]
@@ -97,15 +115,20 @@ def test_unreadable_equation_says_so_and_is_still_shown():
     assert r"<code>\int x &lt; 1</code>" in page
 
 
-AUDIO = {"एक्स बराबर 1 बटा 2": "audio/whole.mp3", "बायाँ पक्ष: एक्स": "audio/left.mp3"}
+WHOLE = "x is equal to one by two"
+AUDIO = {
+    WHOLE: "audio/whole.mp3",
+    "left side: x": "audio/left.mp3",
+    "y square": "audio/second.mp3",
+}
 KEY_PRESSES = [
-    (["ArrowDown", "ArrowRight", "ArrowDown", "ArrowRight"], "नीचे: 2"),
-    (["ArrowDown", "ArrowRight", "ArrowDown", "ArrowUp"], "दायाँ पक्ष: 1 बटा 2"),
-    (["ArrowDown", " "], "बायाँ पक्ष: एक्स"),
+    (["ArrowDown", "ArrowRight", "ArrowDown", "ArrowRight"], "नीचे: two"),
+    (["ArrowDown", "ArrowRight", "ArrowDown", "ArrowUp"], "right side: one by two"),
+    (["ArrowDown", " "], "left side: x"),
     (["ArrowDown", "ArrowLeft"], "यह पहला हिस्सा है"),
     (["ArrowDown", "ArrowDown"], "इसके अंदर और कुछ नहीं है"),
     (["ArrowUp"], "आप पूरे समीकरण पर हैं"),
-    (["ArrowRight"], "वाई का वर्ग"),
+    (["ArrowRight"], "y square"),
     (["ArrowRight", "ArrowRight"], "यह आख़िरी समीकरण है"),
 ]
 
@@ -187,7 +210,7 @@ def announced(tmp_path_factory):
 def test_keyboard_moves_through_the_equation(announced, case):
     keys, last = KEY_PRESSES[case]
 
-    assert announced["results"][case][0] == "एक्स बराबर 1 बटा 2"
+    assert announced["results"][case][0] == WHOLE
     assert announced["results"][case][-1] == last, keys
 
 

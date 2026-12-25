@@ -29,11 +29,11 @@ def readings():
 
 @pytest.fixture(scope="module")
 def site(tmp_path_factory):
-    """A site where only the lines of one page's equations are recorded."""
+    """A site where only the pure Hindi lines are recorded."""
     folder = tmp_path_factory.mktemp("site")
     audio = folder / "audio"
     audio.mkdir()
-    for text in spoken_texts(readings()["p4"]):
+    for text in spoken_texts(readings()["p4"], "hindi"):
         (audio / audio_name(text)).write_bytes(b"0123456789")
     (audio / "from-another-book.mp3").write_bytes(b"private")
     build_site(readings(), audio, folder / "out")
@@ -105,9 +105,27 @@ async function run() {
     if (event.isTrusted) event.stopImmediatePropagation();
   }, true);
   const controls = page.getElementById("controls");
+  result.hiddenAtFirst = controls.hidden;
   const spoken = page.getElementById("spoken");
   const [first, second] = page.querySelectorAll(".equation");
   const buttons = [...controls.querySelectorAll("button")];
+  const choose = (name) => [...page.querySelectorAll("#styles button")]
+    .find((button) => button.dataset.style === name).click();
+  const voice = page.getElementById("voice");
+  const about = (element) => [element.getAttribute("aria-label"), element.lang];
+  result.styles = {};
+  for (const name of ["hinglish", "english", "hindi"]) {
+    choose(name);
+    first.click();
+    await wait(100);
+    result.styles[name] = {label: about(first), said: spoken.textContent,
+      saidIn: spoken.lang, voiceHidden: voice.hidden};
+  }
+  voice.click();
+  result.shortLabel = first.getAttribute("aria-label");
+  choose("english");
+  result.voiceOff = [voice.getAttribute("aria-pressed"), about(first)[0]];
+  choose("hindi");
   const press = async (name) => {
     buttons.find((button) => button.textContent === name).click();
     await wait(100);
@@ -119,7 +137,6 @@ async function run() {
     return {top: box.top, left: box.left, right: box.right, bottom: box.bottom,
             clipped: button.scrollWidth > button.clientWidth};
   });
-  result.hiddenAtFirst = controls.hidden;
   first.click();
   await wait(100);
   result.tapped = spoken.textContent;
@@ -147,6 +164,7 @@ async function run() {
   await fetch("/offline");
   page = await load("/p4/");
   result.offlinePage = page?.querySelectorAll(".equation").length;
+  result.styleKept = page?.querySelector("#styles [aria-pressed=true]").dataset.style;
   const part = await frame.contentWindow.fetch(soundUrl, {headers: {Range: "bytes=2-4"}});
   result.offlineSound = [part.status, await part.text()];
   page = await load("/");
@@ -229,6 +247,31 @@ def test_tapping_an_equation_says_it_and_puts_the_buttons_next(phone):
     assert phone["tapped"] == "एक्स बराबर 1 बटा 2"
     assert phone["afterFirst"]
     assert phone["names"] == ["अंदर जाएँ", "बाहर आएँ", "पिछला", "अगला", "फिर सुनें"]
+
+
+def test_the_page_switches_between_the_three_styles(phone):
+    english = "x is equal to 1 over 2"
+    hindi = "एक्स बराबर 1 बटा 2"
+    hinglish = "x is equal to one by two"
+
+    for style, said, language in [
+        ("hinglish", hinglish, "hi"),
+        ("hindi", hindi, "hi"),
+        ("english", english, "en-IN"),
+    ]:
+        seen = phone["styles"][style]
+        assert seen["label"] == [said, language]
+        assert (seen["said"], seen["saidIn"]) == (said, language)
+        assert seen["voiceHidden"] == (style != "hindi")
+
+
+def test_the_recorded_voice_stops_in_a_style_without_one(phone):
+    assert phone["shortLabel"] == "1"
+    assert phone["voiceOff"] == ["false", "x is equal to 1 over 2"]
+
+
+def test_the_chosen_style_is_remembered(phone):
+    assert phone["styleKept"] == "hindi"
 
 
 def test_buttons_move_through_the_equation(phone):
