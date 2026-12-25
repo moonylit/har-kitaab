@@ -24,6 +24,8 @@ def status(latex, text):
         ("x^2+1", "x² + 1"),
         ("x^2+1", "यह x<sup>2</sup> + 1 है।"),
         (r"118\times 123=14514", "118 × 123 = 14514"),
+        (r"118\times 123=14514", "118 × 123 = 14 514"),
+        (r"118\times 123=14514", r"$118 \times 123 = 14\ 514$"),
         ("4(x-8)=4x-32", r"\[4\left(x-8\right)=4x-32\]"),
         ("5x/6", "<table><tr><td>3/5</td><td>5x/6</td></tr></table>"),
         (r"a_n=a+(n-1)d", "aₙ = a + (n – 1)d."),
@@ -51,6 +53,21 @@ def test_same_equation_in_another_form_is_right(latex, text):
 )
 def test_anything_else_stays_unsure(latex, text):
     assert status(latex, text) == "unsure"
+
+
+def test_unsure_row_shows_the_whole_line_when_hindi_is_part_of_it():
+    key = [
+        {
+            "page": "p1",
+            "number": 1,
+            "latex": r"\sin\theta=\frac{\text{लम्ब}}{\text{कर्ण}}",
+        }
+    ]
+    text = "अनुपात यह है\nsinθ = लम्ब/कर्ण\n$\\tan 30^\\circ = \\frac{1}{\\sqrt{3}}$"
+
+    row = score(key, {"p1_clean": text}, {})[0]
+
+    assert (row["status"], row["seen"]) == ("unsure", "sinθ = लम्ब/कर्ण")
 
 
 def fifty_scans(right, unsure=0):

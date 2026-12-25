@@ -120,7 +120,7 @@ def save_scan(clean_path: Path, scan_path: Path) -> None:
         make_scan(clean).save(scan_path, quality=SCAN_JPEG_QUALITY, dpi=(DPI, DPI))
 
 
-def check_page_html(key: list[dict], pages_dir: Path) -> str:
+def check_page_html(key: list[dict], pages_dir: Path, confirmed: bool) -> str:
     """Each clean page beside its key drawn as maths, for checking by eye."""
     sections = []
     for page in sorted({row["page"] for row in key}):
@@ -139,6 +139,7 @@ def check_page_html(key: list[dict], pages_dir: Path) -> str:
             f"<section><h2>{page}</h2><div class='pair'>"
             f"<div>{picture}</div><ol>{rows}</ol></div></section>"
         )
+    state = "Confirmed by a person and locked." if confirmed else "Not confirmed yet."
     return (
         '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">'
         "<title>Check the answer key</title><style>"
@@ -146,7 +147,7 @@ def check_page_html(key: list[dict], pages_dir: Path) -> str:
         ".pair{display:grid;grid-template-columns:3fr 2fr;gap:2rem;align-items:start}"
         "img{width:100%;border:1px solid #777}li{margin-bottom:1rem}"
         "math{font-size:1.4rem}code{color:#444}</style></head><body>"
-        "<h1>Check the answer key</h1><p><strong>Not confirmed yet.</strong> "
+        "<h1>Check the answer key</h1><p><strong>" + state + "</strong> "
         "Compare each equation with the page. The key says what is printed, "
         "even where the book shows a student's mistake.</p>"
         + "\n".join(sections)

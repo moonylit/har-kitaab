@@ -1,0 +1,41 @@
+vewrZ xf.kr d ¢ fy, lanÒZ rS;kj djuk: lehdj.k 
+2 www.TESS-India.edu.in 
+bl ;wfuV esa vius fo|kfFk Z;ksa d ¢ lkFk xfrfof/k;¨a d ¢ mi;¨x dk Á;kl djus d ¢ igys vPNk g¨xk fd vki lÒh xfrfof/k;¨a d¨ i wjh rjg (;k
+vkaf'kd :i l s) Lo;a djd ¢ ns[k saA ;g v©j Òh c sgrj g¨xk ;fn vki bldk Á;kl vius fdlh lg;¨xh d ¢ lkFk djsa, D;¨ afd tc vki vuqÒo
+ij fopkj djsaxs r¨ vkid¨ enn feysxhA Lo;a Á;kl djus l s vkid¨ f'k{kkFkÊ d ¢ vuqÒo¨ a d ¢ Òhrj >k adus dk e©dk feysxk, t¨ ij¨{k :i l s
+vkid ¢ f'k{k.k v©j ,d f'k{kd d ¢ :i esa vkid¢ vuqÒo¨ a d¨ ÁÒkfor djsxkA tc vki rS;kj g¨ a, r¨ vius fo|kÆFk;¨ a d ¢ lkFk xfrfof/k;¨ a dk
+mi;¨x djsaA ikB d ¢ ckn, l¨psa fd xfrfof/k fdl rjg g qÃ v©j mll s D;k lh[k feyhA blls vkid¨ lh[kus okys fo|kfFkZ;k sa ij /;ku d ¢afær
+j[kus okyk vf/kd 'k Sf{kd okrkoj.k cukus esa enn feysxhA 
+xfrfof/k 1: lehdj.k¨ a d¢ ckjs esa lh[kuk 
+Òkx 1: lehdj.k gy dju s d ¢ [ksy d ¢ fu;e 
+vius fo|kÆFk;¨ a d¨ fuEu crk,¡: 
+lehdj.k gy djrs le; dqN fu;e, ;k lp g Sa, t¨ mi;¨xh g¨ ldrs g SaA g¨ ldrk g S vki bUg sa igys l s tkurs g¨aA bl xfrfof/k dk
+mÌ s'; ;g g S fd vki crk,¡ fd ;s fu;e dSls cus v©j bUg sa D;¨ v©j dSls mi;¨x fd;k tk ldrk g SA vkid¨ bu lkekU; dFku¨a dk vFkZ
+le>kus d ¢ fy, bu dFku¨ a ij ykxw g¨us okys mnkgj.k l¨p ysuk mi;¨xh g¨xkA
+fuEu esa l s d©u l s fu;e¨ a dk mi;¨x lehdj.k gy djus d ¢ fy, ges'kk, dÒh-dÒh ;k dÒh ugÈ fd;k tk ldrk? vkid¨ dSls irk? 
+• ;fn p(x) = q(x), r¨ p(x) + c = q(x) + c
+• ;fn p(x) = q(x), r¨ p(x) – c = q(x) – c
+• ;fn p(x) = q(x), r¨ p(x) .c = q(x) .c
+• ;fn p(x) = q(x), r¨ p(x)/c = q(x)/c
+• ;fn [p(x)] 2 = [q(x)]2, r¨ p(x) = – q(x)
+• ;fn [p(x)] 2 = [q(x)] 2, r¨ p(x) = q(x)
+bu fu;e¨ a esa l s ÁR;sd dk ,d xzkQ+ cuk,¡ v©j ewy p(x) = q(x) l s mudh rqyuk djsaA vius lgikBh d ¢ lkFk ppk Z djsa fd bu xzkQ+ esa
+D;k cnyk g S v©j D;k leku g SA 
+Òkx 2: d¨Ã ugÈ ,d v©j vuUr lek/kku 
+vius fo|kÆFk;¨ a d¨ fuEu crk,¡:
+uhps rhu¨a Á'u¨ a d ¢ mŸkj¨ a dh rqyuk djsaA vkid¢ ifj.kke fÒé dSl s g Sa? ;s fdl Ádkj fÒé g Sa? 
+• ;fn 4(x – 8) = 4x – 32, r¨ x dk irk yxk,¡.
+• ;fn 4(x – 8) = 4x – 30, r¨ x dk irk yxk,¡.
+• ;fn 4(x – 8) = x – 32, r¨ x dk irk yxk,¡.
+ÁR;sd lehdj.k d ¢ LHS o RHS ,d gh xzkQ+ ij cukdj vius chth; ifj.kke¨a d¨ xzkQ+ d ¢ ek/;e l s çnf'kZr dhft,A vkius D;k
+ns[kk? 
+lehdj.k 2x – 3y = 8 d¨ ysaA bl lehdj.k dk ,d xzkQ+ cuk,¡A vc ax + by = c Lo:i okys ,d v©j lehdj.k dk xzkQ+ cuk,¡, 
+ftlls n¨u¨ a lehdj.k¨a esa g¨ a: 
+• lek/kku¨a dk leku leqPp;
+• d¨Ã mHk;fu"B lek/kku ugÈ
+• d ¢oy ,d mHk;fu"B lek/kkuA
+lehdj.k 2x – 3y = 8 d¨ fQj l s ysaA vc ax + by = c Lo:i okyk ,d v©j lehdj.k fy[k sa, ftlls n¨u¨a lehdj.k¨a esa g¨a: 
+• lek/kku¨a dk leku leqPp;
+• d¨Ã mHk;fu"B lek/kku ugÈ
+• d ¢oy ,d mHk;fu"B lek/kkuA
+bl xfrfof/k d ¢ n©jku, vius fo|kÆFk;¨a d¨ vius fopkj¨a d ¢ ckjs eas ,d nwljs l s ckr djus o ,d nwljs dh enn djus d¨ Á¨Rlkfgr djasA 

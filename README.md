@@ -24,10 +24,12 @@ While working, run only the tests related to your change, for example
 
 ## Test pages
 
-`data/key.json` lists the 50 equations on five test pages. **The key is not confirmed
-yet:** each row still has to be checked by eye in `data/check_key.html`.
+`data/key.json` lists the 50 equations on five test pages. It was confirmed by a person on
+2026-12-25 and is locked by `data/key.sha256`. `data/check_key.html` shows it beside the
+pages.
 
-Pages p4 and p5 are in `data/pages/`. To add p1, p2 and p3, open the two links in
+The pictures are in `data/pages/`, each as a clean page and a scan. p1 to p3 are real book
+pages and p4 and p5 are our own. To make them again, open the two links in
 `data/LICENSES.md` in a browser, save the PDFs as `data/source/SM07.pdf` and
 `data/source/SM01.pdf`, then run `python scripts/make_test_pages.py` (it needs
 Microsoft Edge).
@@ -39,7 +41,27 @@ after asking, and scores the answer. It needs all ten pictures and the key in `.
 Only exact equations count as right; the rest stay unsure until a person marks them
 with `--mark`. After checking the answer key by eye, lock it with `--confirm-key`.
 
-Result: not measured yet.
+Result of one run on 2026-12-25: **GO**, with 49 of 50 scan equations right (40 needed).
+
+| Pages | Exact match | Right after marking | Wrong |
+|---|---|---|---|
+| Scan | 47 of 50 | 49 of 50 | 1 |
+| Clean | 49 of 50 | 50 of 50 | 0 |
+
+Four rows were not exact matches. Claude suggested how to mark them and Ayaan approved
+the marks, so they were not judged independently:
+
+- p3 scan, number 2: wrong. Sarvam wrote `2X` where the book has `2x`.
+- p3 scan, number 5: right. The book itself splits the equation over two lines.
+- p3 clean, number 5: right. Sarvam's text has an extra space.
+- p5 scan, number 1: right. It is the same equation in plain text.
+
+One scoring rule was fixed after the run: a gap inside a number, as in `14\ 514`, no
+longer counts. That moved two rows to an exact match.
+
+This is a small test: five pages, two of them our own, and the scans were made from clean
+pages by a script, not by a scanner. It does not show how well Sarvam reads Hindi
+textbooks in general. Sarvam mostly writes equations as LaTeX.
 
 ## Spoken Hindi
 
@@ -55,7 +77,7 @@ or by a blind reader yet.
 
 `python scripts/make_audio.py p4` adds Sarvam's voice to a page, after showing the cost
 and asking. Saved audio is used again and never paid for twice. Run the reader page
-script again afterwards. No real audio has been made yet.
+script again afterwards. Audio is not kept in this repo.
 
 Built for the Sarvam year-end hackathon.
 

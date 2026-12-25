@@ -11,8 +11,7 @@ licensed under CC BY-SA 3.0: https://creativecommons.org/licenses/by-sa/3.0/
 What we change: we turn the pages into pictures and add a scan effect. The changed
 pictures are shared under the same licence.
 
-The pictures of p1, p2 and p3 are not in this repo yet. The PDFs have to be
-downloaded by hand first.
+The text copied from the PDFs is in `results/text_layer/`, as it came out.
 
 ## p4, p5: our own
 
