@@ -63,6 +63,25 @@ This is a small test: five pages, two of them our own, and the scans were made f
 pages by a script, not by a scanner. It does not show how well Sarvam reads Hindi
 textbooks in general. Sarvam mostly writes equations as LaTeX.
 
+### Phone-like photos
+
+`python scripts/run_photo_test.py` does the same for three photos in `data/photos/`, for
+about 1.50 rupees. Result of one run on 2026-12-26, counting only exact matches:
+
+| Photo | Exact match |
+|---|---|
+| p1, straight | 10 of 10 |
+| p2, tilted, camera at an angle | 10 of 10 |
+| p5, low light | 2 of 12 |
+
+In low light Sarvam still gave neat equations, but wrong ones: `tan 30°` became `30°`, and
+`∠A + ∠B + ∠C = 180°` became `21 + 28 + 26 = 180`. A listener can't notice that. So
+`make_reader_page.py` now stops before sending a photo that is too dark, and asks for a new
+one. The limit is a guess between one bad photo and two good ones.
+
+The photos are made by a script from the clean pages. **No photo from a real phone has been
+tried yet**, and neither have curved pages, shadows of a hand or handwriting.
+
 ## Three ways to say an equation
 
 Fixed rules, no AI, turn each equation into words. Buttons on every page switch between
@@ -100,7 +119,8 @@ our own for 88 chapters, and all of them are read in all three styles.
 `python scripts/make_reader_page.py chapter.pdf` turns a PDF, or pictures of pages, into one
 reader page in `output/`. It shows the cost and asks before it sends anything to Sarvam.
 Headings, text, tables and equations stay in the order of the book, with a link to every
-page. Without a file it uses the saved scans of the reading test.
+page. Without a file it uses the saved scans of the reading test. It stops at pages that are
+too dark to read safely; `--dark-ok` sends them anyway.
 
 Tab goes to an equation. Down goes into a fraction, root or power, up comes back out, right
 and left move between parts, and space repeats. An equation that can't be read says so.
@@ -117,7 +137,7 @@ is shown as plain text. The rules were improved while looking at this chapter, s
 book may do worse. Claude compared the pages; no person has checked them yet. The book is
 not kept in this repo.
 
-**Not tried yet:** phone photos, a screen reader, and listening by blind readers.
+**Not tried yet:** photos from a real phone, a screen reader, and listening by blind readers.
 
 ## The website
 

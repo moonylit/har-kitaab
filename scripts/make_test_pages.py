@@ -1,6 +1,8 @@
-"""Make the test pages, their scans and data/check_key.html."""
+"""Make the test pages, their scans and photos, and data/check_key.html."""
 
 from pathlib import Path
+
+from PIL import Image
 
 from har_kitaab.pages import (
     DPI,
@@ -11,11 +13,13 @@ from har_kitaab.pages import (
     save_scan,
     screenshot_html,
 )
+from har_kitaab.photos import PHOTOS, make_photo
 from har_kitaab.scoring import key_is_confirmed
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 PAGES = DATA / "pages"
+PHOTO_PAGES = DATA / "photos"
 TEXT_LAYER = ROOT / "results" / "text_layer"
 
 # page: (book, page in the PDF, page number printed on it)
@@ -46,6 +50,12 @@ def main() -> None:
 
     for clean in sorted(PAGES.glob("*_clean.png")):
         save_scan(clean, clean.with_name(clean.name.replace("_clean.png", "_scan.jpg")))
+
+    PHOTO_PAGES.mkdir(exist_ok=True)
+    for page, look in PHOTOS.items():
+        with Image.open(PAGES / f"{page}_clean.png") as clean:
+            photo = make_photo(clean, look)
+        photo.save(PHOTO_PAGES / f"{page}_photo.jpg", quality=look.quality)
 
     confirmed = key_is_confirmed(DATA / "key.json", DATA / "key.sha256")
     (DATA / "check_key.html").write_text(

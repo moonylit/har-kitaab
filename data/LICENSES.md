@@ -8,7 +8,8 @@
 TESS-India is led by The Open University and funded by UK aid. This material is
 licensed under CC BY-SA 3.0: https://creativecommons.org/licenses/by-sa/3.0/
 
-What we change: we turn the pages into pictures and add a scan effect. The changed
+What we change: we turn the pages into pictures and add a scan effect or make them look
+like a phone photo (`data/photos/`). The changed
 pictures are shared under the same licence.
 
 The text copied from the PDFs is in `results/text_layer/`, as it came out.

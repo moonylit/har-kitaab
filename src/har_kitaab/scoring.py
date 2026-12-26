@@ -51,10 +51,15 @@ def _tree(latex: str) -> Node | None:
         return None
 
 
-def score(key: list[dict], texts: dict[str, str], marks: dict[str, str]) -> list[dict]:
+def score(
+    key: list[dict],
+    texts: dict[str, str],
+    marks: dict[str, str],
+    kinds: tuple[str, ...] = KINDS,
+) -> list[dict]:
     """texts maps names such as p1_scan to that page's text."""
     rows = []
-    for kind in KINDS:
+    for kind in kinds:
         for page in dict.fromkeys(row["page"] for row in key):
             text = texts.get(f"{page}_{kind}", "")
             found = pieces(text)
