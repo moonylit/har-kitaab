@@ -97,6 +97,33 @@ Only the equations change. The rest of the page stays in Hindi, and so do Hindi 
 an equation, such as लम्ब and कर्ण. The 50 test equations are written out in all three styles
 in `results/spoken_equations.md`. **No person has checked the wording yet.**
 
+## Books in Marathi, Bengali, Telugu and Tamil
+
+`python scripts/make_reader_page.py book.pdf --language mr` makes the whole page in the
+language of the book: the reading, the buttons, the words of the equations, the questions and
+the voice. The codes are `mr`, `bn`, `te` and `ta`; Hindi is used if none is given. Each page
+has two styles, the language's own words and English.
+
+| Language | x² + 5x = 0 |
+|---|---|
+| Marathi | एक्स चा वर्ग अधिक 5 एक्स बरोबर 0 |
+| Bengali | এক্স এর বর্গ প্লাস 5 এক্স সমান 0 |
+| Telugu | ఎక్స్ వర్గం ప్లస్ 5 ఎక్స్ సమానం 0 |
+| Tamil | x வர்க்கம் கூட்டல் 5 x சமம் 0 |
+
+- **No speaker of these four languages has checked the words yet.** Claude wrote them.
+- Digits of the script, such as ३ or ৩, are read as numbers.
+- Tamil equations keep English letters, because Tamil writes b and p, or d and t, alike.
+- `data/language_pages/` has one page of our own in each language, with the 8 equations of
+  `data/languages.json`. `python scripts/run_language_test.py` sends the four pages to Sarvam
+  for about 2 rupees, after asking.
+- Result of one run on 2026-12-26, counting only exact matches: Marathi 8 of 8, Bengali 8 of 8,
+  Tamil 8 of 8, Telugu 6 of 8. In Telugu Sarvam lost `sin` and `cos` in one equation and the
+  fraction line in another. The page says that these two can't be read. The pictures are clean
+  pages made by a script, not scans, and one page in each language is a very small test.
+- Sarvam's voice and spoken questions have not been tried in these languages, and neither
+  has a real book.
+
 ## School maths from class 6 to 12
 
 The words cover the usual school signs: sets, logs, limits, derivatives, integrals, sums,
@@ -142,7 +169,9 @@ not kept in this repo.
 ## The website
 
 `python scripts/make_site.py --serve` builds a phone-ready website in `output/site/` and
-shows it on this computer. It costs nothing. It has a home page and test pages p1 to p5.
+shows it on this computer. It costs nothing. It has a home page, test pages p1 to p5 and our own
+page in Marathi, Bengali, Telugu and Tamil. It needs the saved readings of these pages, so run
+the reading test and the language test first.
 
 Tap an equation, or tap twice with TalkBack, and big buttons appear to go in, come out, go
 back, go on and repeat. The site can be added to the home screen, and a page that was opened

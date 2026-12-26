@@ -9,9 +9,9 @@ from har_kitaab.equation import (
     SYMBOLS,
     parse,
 )
+from har_kitaab.languages import LANGUAGES, WORDINGS
 from har_kitaab.pages import load_key
 from har_kitaab.speech import speak
-from har_kitaab.wording import WORDINGS
 
 KEY = load_key(Path(__file__).resolve().parents[1] / "data" / "key.json")
 STYLES = list(WORDINGS)
@@ -22,7 +22,7 @@ def say(latex, style="hindi"):
 
 
 def test_hinglish_comes_first_so_it_is_the_default():
-    assert STYLES == ["hinglish", "hindi", "english"]
+    assert next(iter(LANGUAGES["hi"].styles)) == "hinglish"
 
 
 @pytest.mark.parametrize(

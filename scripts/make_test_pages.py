@@ -4,6 +4,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from har_kitaab.languages import LANGUAGES
 from har_kitaab.pages import (
     DPI,
     check_page_html,
@@ -20,11 +21,13 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 PAGES = DATA / "pages"
 PHOTO_PAGES = DATA / "photos"
+LANGUAGE_PAGES = DATA / "language_pages"
 TEXT_LAYER = ROOT / "results" / "text_layer"
 
 # page: (book, page in the PDF, page number printed on it)
 BOOK_PAGES = {"p1": ("SM07", 4, 2), "p2": ("SM07", 7, 5), "p3": ("SM01", 13, 9)}
 OUR_PAGES = ("p4", "p5")
+OTHER_LANGUAGES = tuple(code for code in LANGUAGES if code != "hi")
 
 
 def main() -> None:
@@ -46,6 +49,14 @@ def main() -> None:
         template = (DATA / "page_sources" / f"{page}.html").read_text(encoding="utf-8")
         rows = [row for row in key if row["page"] == page]
         screenshot_html(fill_equations(template, rows), PAGES / f"{page}_clean.png")
+        print(f"{page}: made from our own page")
+
+    LANGUAGE_PAGES.mkdir(exist_ok=True)
+    equations = load_key(DATA / "languages.json")
+    for page in OTHER_LANGUAGES:
+        template = (DATA / "page_sources" / f"{page}.html").read_text(encoding="utf-8")
+        filled = fill_equations(template, equations)
+        screenshot_html(filled, LANGUAGE_PAGES / f"{page}.png")
         print(f"{page}: made from our own page")
 
     for clean in sorted(PAGES.glob("*_clean.png")):

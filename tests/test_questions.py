@@ -6,7 +6,8 @@ import pytest
 from browser import run_in_browser
 
 from har_kitaab.document import read_document
-from har_kitaab.reader_page import ASKING, UNREADABLE, reader_page, spoken_texts
+from har_kitaab.languages.hindi import HINDI_PAGE, UNREADABLE
+from har_kitaab.reader_page import reader_page, spoken_texts
 
 EQUATIONS = {
     "half": r"x=\frac{1}{2}",
@@ -25,6 +26,7 @@ EQUATIONS = {
     "letters": r"x^3+y^2=\theta^4",
     "x twice": "x^2=x^3+a_1^2",
 }
+ASKING = HINDI_PAGE.asking
 NOT_UNDERSTOOD = ASKING["notUnderstood"]
 MOVED = "left side: plus five हटा। right side: minus five जुड़ा"
 # The equation, the questions one after the other, and the last answer.

@@ -19,9 +19,9 @@ from har_kitaab.equation import (
     Row,
     Script,
 )
+from har_kitaab.languages import WORDINGS
 from har_kitaab.parts import parts, place_name, terms_of
 from har_kitaab.speech import speak
-from har_kitaab.wording import WORDINGS
 
 # A longer part is not repeated, because the student has just heard it.
 MOST_WORDS_REPEATED = 4

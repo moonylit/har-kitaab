@@ -56,23 +56,26 @@ const NUMBER_WORDS = [
 ];
 const AROUND_A_NUMBER = "नंबर, नम्बर, वाला, वाली, वाले, ऑप्शन, number, nambar, wala, wali, wale, option, the";
 
+// Words of the page's own language, on top of the ones above.
+const OWN = {{words}};
+
 // The same word has several spellings: with or without a dot, ँ or ं, any digits.
 function wordsOf(text) {
   const plain = text.toLowerCase().normalize("NFD")
-    .replace(/[\u093c\u200b-\u200d]/g, "").replaceAll("ँ", "ं")
-    .replace(/[०-९]/g, (digit) => digit.charCodeAt(0) - 0x966);
+    .replace(/[\u093c\u09bc\u200b-\u200d]/g, "").replaceAll("ँ", "ं")
+    .replace(/[०-९০-৯౦-౯௦-௯]/g, (digit) => (digit.charCodeAt(0) & 15) - 6);
   return plain.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
 }
 
 const listOf = (text) => text.split(",").map((phrase) => wordsOf(phrase).join(" "));
-const PHRASES = new Map(Object.entries(ASK_WORDS)
+const PHRASES = new Map([ASK_WORDS, OWN.ask].flatMap(Object.entries)
   .flatMap(([asked, text]) => listOf(text).map((phrase) => [phrase, asked])));
-const LETTERS = new Map(Object.entries(LETTER_WORDS)
+const LETTERS = new Map([LETTER_WORDS, OWN.letters].flatMap(Object.entries)
   .flatMap(([letter, text]) => listOf(text).map((word) => [word, letter])));
-const ORDERS = new Map(ORDER_WORDS
-  .flatMap((text, index) => listOf(text).map((word) => [word, index + 1])));
-const NUMBERS = new Map(NUMBER_WORDS
-  .flatMap((text, index) => listOf(text).map((word) => [word, index + 1])));
+const counted = (texts) => texts
+  .flatMap((text, index) => listOf(text).map((word) => [word, index + 1]));
+const ORDERS = new Map([...counted(ORDER_WORDS), ...counted(OWN.orders)]);
+const NUMBERS = new Map([...counted(NUMBER_WORDS), ...counted(OWN.numbers), ...counted(OWN.orders)]);
 const BESIDE_NUMBER = new Set(listOf(AROUND_A_NUMBER));
 const LONGEST = Math.max(...[...PHRASES.keys()].map((phrase) => phrase.split(" ").length));
 

@@ -8,16 +8,14 @@ import pytest
 
 from har_kitaab.document import equations_in, read_document, to_latex
 from har_kitaab.equation import parse
+from har_kitaab.languages import WORDINGS
+from har_kitaab.languages.hindi import HINDI_PAGE, UNREADABLE
 from har_kitaab.pages import find_edge
 from har_kitaab.reader_page import (
-    EMPTY_PAGE,
-    MACHINE_DESCRIPTION,
-    UNREADABLE,
     changes_from_previous,
     equation_tree,
     reader_page,
 )
-from har_kitaab.wording import WORDINGS
 
 TABLE = "<table><tr><td>29</td><td>3/5</td></tr></table>"
 QUADRATIC = r"x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}"
@@ -145,7 +143,7 @@ def test_book_has_a_heading_and_a_link_for_every_page():
     links = re.findall(r'<a href="#(\w+)">', page)
     assert links == re.findall(r'<h2 id="(\w+)"', page) == ["p1", "p2"]
     assert "<h3>भाग 1</h3>" in page
-    assert EMPTY_PAGE in page
+    assert HINDI_PAGE.page["empty page"] in page
 
 
 def test_unreadable_equation_says_so_and_is_still_shown():
@@ -163,7 +161,9 @@ def test_equations_in_a_table_are_compared_in_the_order_of_the_page():
     latex = equations_in(read_document(blocks))
 
     assert latex == ["x=2", "x=3", "x=4"]
-    assert [change["english"] for change in changes_from_previous(latex)] == [
+    assert [
+        change["english"] for change in changes_from_previous(latex, HINDI_PAGE)
+    ] == [
         "right side: 3 instead of 2. left side is the same",
         "right side: 4 instead of 3. left side is the same",
     ]
@@ -285,6 +285,6 @@ def test_machine_written_picture_descriptions_carry_a_warning():
 
     page = reader_page("परीक्षा", [blocks])
 
-    assert page.count(MACHINE_DESCRIPTION) == 2
+    assert page.count(HINDI_PAGE.page["machine description"]) == 2
     assert '<span lang="en">A circle</span>' in page
     assert "<span>एक वृत्त</span>" in page

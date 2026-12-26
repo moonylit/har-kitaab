@@ -5,6 +5,7 @@ from browser import run_in_browser
 
 from har_kitaab.audio import audio_name
 from har_kitaab.document import read_document
+from har_kitaab.languages import LANGUAGES
 from har_kitaab.reader_page import spoken_texts
 from har_kitaab.site import SITE_PAGES, build_site
 
@@ -36,10 +37,10 @@ def site(tmp_path_factory):
     return folder / "out"
 
 
-def test_site_has_only_the_five_pages_and_their_audio(site):
+def test_site_has_only_our_nine_pages_and_their_audio(site):
     folders = {path.parent.name for path in site.glob("*/index.html")}
 
-    assert folders == {"p1", "p2", "p3", "p4", "p5"}
+    assert folders == {"p1", "p2", "p3", "p4", "p5", "mr", "bn", "te", "ta"}
     assert not (site / "audio" / "from-another-book.mp3").exists()
 
 
@@ -59,6 +60,15 @@ def test_home_page_links_to_every_page(site):
     for page in SITE_PAGES:
         assert f'href="{page.name}/"' in home
         assert page.title in home
+
+
+def test_every_page_is_in_its_own_language(site):
+    for page in SITE_PAGES:
+        text = (site / page.name / "index.html").read_text(encoding="utf-8")
+        assert f'<html lang="{page.language}">' in text
+        assert LANGUAGES[page.language].page["all pages"] in text
+        voice = "" if page.language == "hi" else f"/{page.language}"
+        assert f'const ASK_AT = "../question{voice}";' in text
 
 
 def test_tess_india_pages_carry_the_credit_and_licence(site):

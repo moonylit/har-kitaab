@@ -46,6 +46,38 @@ def test_ordinary_text_is_not_taken_for_maths(text):
     assert found(text) == []
 
 
+@pytest.mark.parametrize(
+    ("text", "equations"),
+    [
+        ("जर ३x + २ = ११, तर x ची किंमत काढा.", ["3x + 2 = 11"]),
+        ("যদি ২x + ৩ = ৭ হয়, তবে x এর মান কত?", ["2x + 3 = 7"]),
+        ("౫x - ౨ = ౮ అయితే x విలువ ఎంత?", ["5x - 2 = 8"]),
+        ("௪x + ௧ = ௯ எனில் x இன் மதிப்பு என்ன?", ["4x + 1 = 9"]),
+        (r"$$x = 2 \text{ किंवा } x = 3$$", ["x = 2", "x = 3"]),
+        (r"$$x = 2 \text{ বা } x = 3$$", ["x = 2", "x = 3"]),
+        (r"$$x = 2 \text{ లేదా } x = 3$$", ["x = 2", "x = 3"]),
+        (r"$$x = 2 \text{ அல்லது } x = 3$$", ["x = 2", "x = 3"]),
+    ],
+)
+def test_equations_are_found_in_other_languages_and_with_their_digits(text, equations):
+    assert equations_in(read_document([{"text": text}])) == equations
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "sinθ = लंब/कर्ण",
+        "sinθ = লম্ব/অতিভুজ",
+        "sinθ = ఎదుటి భుజం/కర్ణం",
+        "sinθ = எதிர்ப்பக்கம்/கர்ணம்",
+    ],
+)
+def test_words_of_every_language_belong_to_a_formula_line(text):
+    [latex] = equations_in(read_block("formula", text))
+
+    assert latex.count(r"\text{") == 2
+
+
 def test_no_words_are_lost_around_an_equation():
     line = split_line("(1) यदि x + 1 = 2, तो x ज्ञात करें।")
 

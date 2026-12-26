@@ -21,7 +21,7 @@ def sent(monkeypatch):
     """Pictures that would have been sent and paid for."""
     names = []
 
-    def read_pages(client, pictures, raw_dir):
+    def read_pages(client, pictures, raw_dir, language):
         [picture] = pictures
         names.append(picture.name)
         raw_dir.mkdir(parents=True)
@@ -76,10 +76,10 @@ def test_a_failed_page_does_not_lose_the_others(chapter, sent, monkeypatch, tmp_
     pictures = book.page_pictures([chapter], tmp_path / "out")
     works = reader.read_pages
 
-    def fails_on_first(client, chosen, raw_dir):
+    def fails_on_first(client, chosen, raw_dir, language):
         if chosen[0].name == "001.png":
             raise reader.ReadingError("The Sarvam job failed.")
-        works(client, chosen, raw_dir)
+        works(client, chosen, raw_dir, language)
 
     monkeypatch.setattr(reader, "read_pages", fails_on_first)
     with pytest.raises(reader.ReadingError, match="failed"):

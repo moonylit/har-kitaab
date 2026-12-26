@@ -8,6 +8,11 @@ from har_kitaab.equation import Node, Num, ParseError, Sym, parse
 from har_kitaab.notation import plain_form
 from har_kitaab.tokens import BARE_FUNCTIONS
 
+# Books may print the digits of their own script: Hindi, Bengali, Telugu and Tamil.
+DIGITS = str.maketrans(
+    {chr(zero + n): str(n) for zero in (0x966, 0x9E6, 0xC66, 0xBE6) for n in range(10)}
+)
+
 
 @dataclass(frozen=True)
 class Prose:
@@ -47,8 +52,8 @@ class Block:
 INLINE = re.compile(
     r"\$\$(.+?)\$\$|\$(.+?)\$|\\\((.+?)\\\)|\\\[(.+?)\\\]"
     # A comma, colon or ' inside 45,678 or 2:3 or f'(x) does not end the maths.
-    r"|((?:[^\u0900-\u097f,;:?!'\"‘’“”|•$]|(?<=\d),(?=\d\d)|(?<=[A-Za-z])'(?=\s?[(=])"
-    r"|(?<=\d)::?(?=\d)|(?<=[A-Z]):(?=[A-Z])|(?<=\d\s)::?(?=\s\d+\s*(?:[=:\u0900-\u097f]|$)))+)",
+    r"|((?:[^\u0900-\u0d7f,;:?!'\"‘’“”|•$]|(?<=\d),(?=\d\d)|(?<=[A-Za-z])'(?=\s?[(=])"
+    r"|(?<=\d)::?(?=\d)|(?<=[A-Z]):(?=[A-Z])|(?<=\d\s)::?(?=\s\d+\s*(?:[=:\u0900-\u0d7f]|$)))+)",
     re.DOTALL,
 )
 MATHS_SIGN = re.compile(
@@ -65,10 +70,10 @@ ITEM_NUMBER = re.compile(r"(\d{1,2}[.)]|\([a-z0-9]{1,4}\))\s+(?=[\w(\\√])")
 # (ii) numbers a part of an exercise; (x) alone is more often part of f (x).
 PART = r"\((?:i{1,3}|iv|vi{0,3}|ix)\)"
 PART_INSIDE = re.compile(rf"(?:(?<=\s)|^)({PART})(?=\s)")
-STARTS_ITEM = rf"(?:{PART}|\([a-h\u0900-\u097f]\)|[1-9]\d?\.)\s"
-NEXT_PART = re.compile(rf"\s+(?={PART}\s+[^\s\u0900-\u097f])")
-REMARK = re.compile(r"\s*\(\s*[\u0900-\u097f][\u0900-\u097f\s?!,]*\)\s*$")
-HINDI = re.compile(r"[\u0900-\u097f]+(?:\s+[\u0900-\u097f]+)*")
+STARTS_ITEM = rf"(?:{PART}|\([a-h\u0900-\u0d7f]\)|[1-9]\d?\.)\s"
+NEXT_PART = re.compile(rf"\s+(?={PART}\s+[^\s\u0900-\u0d7f])")
+REMARK = re.compile(r"\s*\(\s*[\u0900-\u0d7f][\u0900-\u0d7f\s?!,]*\)\s*$")
+INDIAN_WORDS = re.compile(r"[\u0900-\u0d7f]+(?:\s+[\u0900-\u0d7f]+)*")
 SPLIT_DECIMAL = re.compile(r"([-+=(/×−–]\s*\d+)\.\s+(?=\d)")
 # b/2a means b over 2a, but 25/4x² means 25/4 times x².
 LETTER_OVER = re.compile(r"(?<=[A-Za-z)²³])\s*/\s*(\d+[a-z][²³]?)(?![A-Za-z(^])")
@@ -87,7 +92,8 @@ STARTS_WITH_RELATION = re.compile(
     r"[$\s]*(?:[=>≤≥≠≈]|<(?![a-z/])|\\(?:leq?|geq?|neq?|sim|approx)\b)"
 )
 JOINING_WORD = re.compile(
-    r"\s*(?:\\q?quad)?\s*\\text\{\s*(या|और|अथवा|तथा|एवं)\s*\}\s*(?:\\q?quad)?\s*"
+    r"\s*(?:\\q?quad)?\s*\\text\{\s*(या|और|अथवा|तथा|एवं|किंवा|आणि|व|বা|অথবা|এবং|ও"
+    r"|లేదా|మరియు|அல்லது|மற்றும்)\s*\}\s*(?:\\q?quad)?\s*"
 )
 # √(6)x and √10: what the root covers, with at most one bracket inside another.
 ROOT = re.compile(r"√\s*(?:\(((?:[^()]|\([^()]*\))+)\)|(\d+(?:\.\d+)?))")
@@ -193,7 +199,7 @@ def _joined(parts: list[Part]) -> Line:
 
 
 def _formula_line(text: str) -> Line:
-    """A line Sarvam calls a formula, where Hindi words belong to the equation."""
+    """A line Sarvam calls a formula, where Indian words belong to the equation."""
     is_marked = "$" in text or r"\(" in text or r"\[" in text
     if is_marked or not MATHS_SIGN.search(text) or PART_INSIDE.search(_trim(text)):
         return split_line(text)
@@ -201,7 +207,7 @@ def _formula_line(text: str) -> Line:
         return _joined([*_formula_line(text[: remark.start()]), Prose(remark[0])])
     core = _trim(text)
     start = text.index(core)
-    named = HINDI.sub(lambda m: rf"\text{{{m[0]}}}", core)
+    named = INDIAN_WORDS.sub(lambda m: rf"\text{{{m[0]}}}", core)
     rest = Prose(text[start + len(core) :].strip(" ."))
     return _joined([Prose(text[:start]), *_marked(named), rest])
 
@@ -360,7 +366,9 @@ def read_document(blocks: list[dict]) -> list[Block]:
     return [
         block
         for raw in ordered
-        for block in read_block(raw.get("layout_tag") or "", raw.get("text") or "")
+        for block in read_block(
+            raw.get("layout_tag") or "", (raw.get("text") or "").translate(DIGITS)
+        )
     ]
 
 

@@ -9,8 +9,8 @@ from latex2mathml.converter import convert
 
 from har_kitaab.document import to_latex
 from har_kitaab.equation import ParseError, parse
+from har_kitaab.languages import LANGUAGES, WORDINGS
 from har_kitaab.speech import speak
-from har_kitaab.wording import WORDINGS
 
 LIST = Path(__file__).resolve().parents[1] / "data" / "school_maths.json"
 CHAPTERS = json.loads(LIST.read_text(encoding="utf-8"))
@@ -122,7 +122,9 @@ def test_pure_hindi_uses_no_english_letters():
     ],
 )
 def test_new_forms_are_spoken_in_each_style(latex, hinglish, hindi, english):
-    for style, expected in zip(STYLES, (hinglish, hindi, english), strict=True):
+    for style, expected in zip(
+        LANGUAGES["hi"].styles, (hinglish, hindi, english), strict=True
+    ):
         assert expected is None or say(latex, style) == expected
 
 

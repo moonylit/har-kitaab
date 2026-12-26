@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="{{language}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
@@ -46,49 +46,38 @@ math { font-size: 1.5rem; }
 {{top}}
 <h1>{{title}}</h1>
 <section aria-labelledby="help-title">
-<h2 id="help-title">कैसे सुनें</h2>
+<h2 id="help-title">{{help title}}</h2>
 <ul>
-<li>बाकी पन्ना स्क्रीन रीडर से हमेशा की तरह पढ़ें</li>
-<li>फ़ोन पर: समीकरण पर टैप करें, या TalkBack में दो बार टैप करें। फिर नीचे के बटन दबाएँ</li>
-<li>टैब: अगले समीकरण पर जाएँ</li>
-<li>नीचे तीर: समीकरण के अंदर जाएँ, जैसे भिन्न के ऊपर, नीचे, मूल या घात में</li>
-<li>ऊपर तीर: बाहर आएँ</li>
-<li>दायाँ तीर: अगला हिस्सा</li>
-<li>बायाँ तीर: पिछला हिस्सा</li>
-<li>स्पेस: फिर से सुनें</li>
-<li>B, या फ़ोन पर “क्या बदला” बटन: पिछले समीकरण से सिर्फ़ फ़र्क़ सुनें</li>
-<li>एंटर, या फ़ोन पर “सवाल पूछें” बटन: किसी हिस्से के बारे में पूछें, जैसे “दूसरा denominator बोलो”, “x की power क्या है” या “हर धीरे बोलो”</li>
+{{help}}
 </ul>
-<h2 id="styles-title">समीकरण किस तरह बोलें</h2>
+<h2 id="styles-title">{{styles title}}</h2>
 <div id="styles" role="group" aria-labelledby="styles-title">
-<button type="button" data-style="hinglish" aria-pressed="true">हिंग्लिश</button>
-<button type="button" data-style="hindi" aria-pressed="false">शुद्ध हिंदी</button>
-<button type="button" data-style="english" aria-pressed="false">अंग्रेज़ी</button>
+{{styles}}
 </div>
-<h2 id="voices-title">कौन सी आवाज़ बोले</h2>
-<p id="voices-note">कोई बटन चालू न हो, तो आपका स्क्रीन रीडर समीकरण पढ़ता है।</p>
+<h2 id="voices-title">{{voices title}}</h2>
+<p id="voices-note">{{voices note}}</p>
 <div id="voices" role="group" aria-labelledby="voices-title" aria-describedby="voices-note">
-<button id="voice" type="button" aria-pressed="false" hidden>रिकॉर्ड की हुई आवाज़ में सुनें</button>
-<button id="phone-voice" type="button" aria-pressed="false" hidden>इसी फ़ोन या कंप्यूटर की आवाज़ में सुनें</button>
+<button id="voice" type="button" aria-pressed="false" hidden>{{recorded voice}}</button>
+<button id="phone-voice" type="button" aria-pressed="false" hidden>{{own voice}}</button>
 </div>
-<p id="no-voice" hidden>इस फ़ोन या कंप्यूटर में इस भाषा की अपनी आवाज़ नहीं है।</p>
+<p id="no-voice" hidden>{{no voice}}</p>
 </section>
 {{body}}
-<div id="controls" role="group" aria-label="समीकरण के बटन" hidden>
-<button type="button" data-key="ArrowDown">अंदर जाएँ</button>
-<button type="button" data-key="ArrowUp">बाहर आएँ</button>
-<button type="button" data-key="ArrowLeft">पिछला</button>
-<button type="button" data-key="ArrowRight">अगला</button>
-<button type="button" data-key=" ">फिर सुनें</button>
-<button type="button" id="change" data-key="KeyB">क्या बदला</button>
-<button type="button" id="ask-open" aria-expanded="false" aria-controls="ask">सवाल पूछें</button>
+<div id="controls" role="group" aria-label="{{controls}}" hidden>
+<button type="button" data-key="ArrowDown">{{go in}}</button>
+<button type="button" data-key="ArrowUp">{{come out}}</button>
+<button type="button" data-key="ArrowLeft">{{back}}</button>
+<button type="button" data-key="ArrowRight">{{next}}</button>
+<button type="button" data-key=" ">{{again}}</button>
+<button type="button" id="change" data-key="KeyB">{{change}}</button>
+<button type="button" id="ask-open" aria-expanded="false" aria-controls="ask">{{ask}}</button>
 <form id="ask" hidden>
 <p id="ask-note"></p>
-<button type="button" id="mic" aria-describedby="ask-note" hidden>बोलकर पूछें</button>
+<button type="button" id="mic" aria-describedby="ask-note" hidden>{{start talking}}</button>
 <p id="heard"></p>
-<label for="question">सवाल लिखें, जैसे: denominator फिर से बोलो</label>
+<label for="question">{{question}}</label>
 <input id="question" type="text" autocomplete="off" enterkeyhint="send" maxlength="200">
-<button type="submit">पूछें</button>
+<button type="submit">{{send}}</button>
 </form>
 </div>
 {{foot}}
@@ -117,6 +106,7 @@ const question = document.getElementById("question");
 const askNote = document.getElementById("ask-note");
 const mic = document.getElementById("mic");
 const heard = document.getElementById("heard");
+const LANGUAGE = document.documentElement.lang;
 const styles = [...document.querySelectorAll("#styles button")];
 const STYLE_KEY = "har-kitaab-style";
 const trees = new Map(equations.map((element) => [element, JSON.parse(element.dataset.parts)]));
@@ -134,8 +124,8 @@ const isOn = (button) => button.getAttribute("aria-pressed") === "true";
 // The page itself says the text, so the screen reader must not say it too.
 const pageSays = (text) => isOn(phoneVoice) || Boolean(isOn(voice) && AUDIO[text]);
 const treeOf = (element) => trees.get(element)[style];
-// An English voice cannot say Hindi words, so a line with any of them stays Hindi.
-const languageOf = (text) => style === "english" && !/[\u0900-\u097f]/.test(text) ? "en-IN" : "hi";
+// An English voice cannot say Hindi words, so a line with any of them keeps its language.
+const languageOf = (text) => style === "english" && !/[\u0900-\u0d7f]/.test(text) ? "en-IN" : LANGUAGE;
 
 function quiet() {
   player.pause();
@@ -250,7 +240,7 @@ function readChoices() {
     const around = places.get(current).at(choices[index].slice(0, -1)).text;
     return `${index + 1}: ${text}${isClear ? "" : ` (${around})`}`;
   });
-  say(`${ASKING.found.replace("{count}", lines.length)} ${lines.join("। ")}। ${ASKING.pickOne}`);
+  say(`${ASKING.found.replace("{count}", lines.length)} ${lines.join(`${ASKING.stop} `)}${ASKING.stop} ${ASKING.pickOne}`);
 }
 
 // Answers from the open equation; false if the words were not understood.
@@ -265,7 +255,7 @@ function ask(text) {
   }
   const asked = understand(text);
   if (!asked) {
-    say(`“${text.trim()}” ${ASKING.notUnderstood} ${Object.values(names).join(", ")}।`);
+    say(`“${text.trim()}” ${ASKING.notUnderstood} ${Object.values(names).join(", ")}${ASKING.stop}`);
     return false;
   }
   const { parts, move, slow, change, letter, order } = asked;
@@ -374,7 +364,7 @@ function label() {
     // If the page says it, the label is short so the equation is not heard twice.
     const { text } = treeOf(element);
     element.lang = languageOf(text);
-    element.setAttribute("aria-roledescription", element.lang === "hi" ? "समीकरण" : "equation");
+    element.setAttribute("aria-roledescription", element.lang === LANGUAGE ? "{{equation}}" : "equation");
     element.setAttribute("aria-label", pageSays(text) ? `${number + 1}` : text);
   });
 }
@@ -390,7 +380,7 @@ function useStyle(chosen) {
 function offerVoices() {
   // Offered only when every equation is recorded, so the voice does not keep changing.
   voice.hidden = !equations.length || !equations.every((element) => AUDIO[treeOf(element).text]);
-  const own = ownVoice(style === "english" ? "en" : "hi");
+  const own = ownVoice(style === "english" ? "en" : LANGUAGE);
   phoneVoice.hidden = !equations.length || !own;
   noVoice.hidden = !equations.length || Boolean(own);
   [voice, phoneVoice].forEach((button) => {

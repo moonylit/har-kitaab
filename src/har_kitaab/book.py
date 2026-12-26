@@ -78,11 +78,13 @@ def unread(pictures: list[Path], results: Path) -> dict[Path, Path]:
     return {f: p for f, p in folders.items() if not reader.is_complete(f)}
 
 
-def read_book(client: SarvamAI, pictures: list[Path], results: Path) -> None:
+def read_book(
+    client: SarvamAI, pictures: list[Path], results: Path, language: str = "hi-IN"
+) -> None:
     """Read the pages that are left. If one fails, the others are still saved."""
     with ThreadPoolExecutor(PAGES_AT_ONCE) as pool:
         jobs = [
-            pool.submit(reader.read_pages, client, [picture], folder)
+            pool.submit(reader.read_pages, client, [picture], folder, language)
             for folder, picture in unread(pictures, results).items()
         ]
     for job in jobs:

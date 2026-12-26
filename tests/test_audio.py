@@ -34,6 +34,20 @@ def test_same_line_is_paid_for_only_once(client, voice, tmp_path):
     assert [request["text"] for request in voice.requests] == ["एक", "दो", "तीन"]
 
 
+def test_the_same_words_in_another_language_are_another_recording(
+    client, voice, tmp_path
+):
+    make_audio(client, ["x"], tmp_path)
+
+    assert missing_texts(["x"], tmp_path, "ta-IN") == ["x"]
+    assert make_audio(client, ["x"], tmp_path, "ta-IN") == 1
+    assert [request["language_code"] for request in voice.requests] == [
+        "hi-IN",
+        "ta-IN",
+    ]
+    assert saved_audio(["x"], tmp_path, "ta-IN") != saved_audio(["x"], tmp_path)
+
+
 def test_audio_is_saved_decoded_and_linked_for_the_page(client, tmp_path):
     folder = tmp_path / "audio"
     make_audio(client, ["एक"], folder)
