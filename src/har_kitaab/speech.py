@@ -33,7 +33,8 @@ from har_kitaab.equation import (
     Text,
     is_value_and_condition,
 )
-from har_kitaab.wording import WORDINGS, Wording
+from har_kitaab.languages import WORDINGS
+from har_kitaab.wording import Wording
 
 FUNCTION_LETTERS = set("fghpqP")
 INVERSE = Row((Op("-"), Num("1")))

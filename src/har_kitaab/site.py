@@ -10,8 +10,8 @@ from PIL import Image, ImageDraw
 
 from har_kitaab.audio import missing_texts, saved_audio
 from har_kitaab.document import Block, equations_in
+from har_kitaab.languages import LANGUAGES
 from har_kitaab.reader_page import reader_page, spoken_texts
-from har_kitaab.wording import WORDINGS
 
 FILES = Path(__file__).with_name("site_files")
 ICON_SIZES = (192, 512)
@@ -64,7 +64,7 @@ def _icon(size: int) -> Image.Image:
 
 def _copy_audio(blocks: list[Block], audio: Path, folder: Path) -> dict[str, str]:
     """The voice of a style goes along only if all its lines are recorded."""
-    lines = [spoken_texts(blocks, style) for style in WORDINGS]
+    lines = [spoken_texts(blocks, style) for style in LANGUAGES["hi"].styles]
     recorded = [t for texts in lines if not missing_texts(texts, audio) for t in texts]
     if not recorded:
         return {}

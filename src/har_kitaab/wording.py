@@ -756,6 +756,3 @@ ENGLISH = Wording(
         "sum": "sum",
     },
 )
-
-# The first one is the default.
-WORDINGS = {"hinglish": HINGLISH, "hindi": HINDI, "english": ENGLISH}

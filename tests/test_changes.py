@@ -9,7 +9,7 @@ import pytest
 from har_kitaab.changes import what_changed
 from har_kitaab.document import to_latex
 from har_kitaab.equation import parse
-from har_kitaab.wording import WORDINGS
+from har_kitaab.languages import WORDINGS
 
 # The line before, the line after, and what is said.
 CHANGES = [

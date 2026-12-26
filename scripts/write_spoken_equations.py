@@ -6,9 +6,9 @@ from pathlib import Path
 
 from har_kitaab.document import to_latex
 from har_kitaab.equation import parse
+from har_kitaab.languages import WORDINGS
 from har_kitaab.pages import load_key
 from har_kitaab.speech import speak
-from har_kitaab.wording import WORDINGS
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"

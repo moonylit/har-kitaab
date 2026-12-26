@@ -11,98 +11,15 @@ from latex2mathml.converter import convert
 from har_kitaab.changes import what_changed
 from har_kitaab.document import Block, Cell, Equation, Line, equations_in
 from har_kitaab.equation import Node, ParseError, Relation, Sym, parse
+from har_kitaab.languages import LANGUAGES
+from har_kitaab.languages.base import Language
 from har_kitaab.parts import parts, place_name
 from har_kitaab.speech import speak
-from har_kitaab.wording import WORDINGS
 
 TEMPLATE = Path(__file__).with_name("reader_page.html")
 QUESTIONS = Path(__file__).with_name("questions.js")
 MICROPHONE = Path(__file__).with_name("microphone.js")
-DEFAULT_STYLE = next(iter(WORDINGS))
-UNREADABLE = "यह समीकरण पढ़ा नहीं जा सका"
-EMPTY_PAGE = "इस पन्ने पर कुछ पढ़ा नहीं जा सका।"
-MACHINE_DESCRIPTION = "यहाँ एक चित्र है। आगे का वर्णन मशीन ने लिखा है और ग़लत हो सकता है:"
-IMAGE = "यहाँ एक चित्र है, जिसका वर्णन नहीं है।"
-MESSAGES = {
-    "nothingInside": "इसके अंदर और कुछ नहीं है",
-    "atWhole": "आप पूरे समीकरण पर हैं",
-    "lastEquation": "यह आख़िरी समीकरण है",
-    "firstEquation": "यह पहला समीकरण है",
-    "lastPart": "यह आख़िरी हिस्सा है",
-    "firstPart": "यह पहला हिस्सा है",
-}
-
-
-# Not in MESSAGES, because these lines are never recorded.
-ASKING = {
-    "unreadable": UNREADABLE,
-    "notUnderstood": "समझ नहीं आया। आप पूछ सकते हैं:",
-    "noSuchPart": "इस समीकरण में {name} नहीं है।",
-    "noSuchPlace": "ऐसा हिस्सा इस समीकरण में नहीं है।",
-    "fewer": "इस समीकरण में {name} सिर्फ़ {count} है।",
-    "found": "{count} हिस्से मिले।",
-    "pickOne": "नंबर बताइए।",
-    "noSlowVoice": "यहाँ धीमी आवाज़ नहीं है। स्क्रीन रीडर की रफ़्तार कम करके सुनें।",
-    "voiceNote": "माइक सिर्फ़ यह बटन दबाने पर चालू होता है। बीप के बाद बोलें, फिर बटन "
-    "दोबारा दबाएँ। आपकी आवाज़ का यह छोटा टुकड़ा शब्द पहचानने के लिए Sarvam कंपनी को जाता "
-    "है। हम उसे सहेजते नहीं।",
-    "voiceOff": "बोलकर सवाल पूछना यहाँ बंद है। नीचे लिखकर पूछें।",
-    "startTalking": "बोलकर पूछें",
-    "doneTalking": "बोल लिया, भेजें",
-    "wait": "रुकिए, सवाल पहचाना जा रहा है।",
-    "heard": "सुना गया:",
-    "previousUnreadable": "पिछला समीकरण पढ़ा नहीं जा सका, इसलिए बदलाव नहीं बता सकते।",
-    "nothingHeard": "कुछ सुनाई नहीं दिया। बीप के बाद बोलें।",
-    "notSent": "सवाल पहचाना नहीं जा सका। फिर कोशिश करें या लिखकर पूछें।",
-    "noMicrophone": "माइक नहीं खुला। ब्राउज़र में इजाज़त दें या लिखकर पूछें।",
-    "names": {
-        "hinglish": {
-            "again": "फिर से",
-            "slow": "धीरे",
-            "numerator": "numerator",
-            "denominator": "denominator",
-            "above": "ऊपर का हिस्सा",
-            "below": "नीचे का हिस्सा",
-            "root": "root",
-            "power": "power",
-            "left": "left side",
-            "right": "right side",
-            "next": "अगला",
-            "back": "पिछला",
-            "change": "क्या बदला",
-        },
-        "hindi": {
-            "again": "फिर से",
-            "slow": "धीरे",
-            "numerator": "अंश",
-            "denominator": "हर",
-            "above": "ऊपर का हिस्सा",
-            "below": "नीचे का हिस्सा",
-            "root": "मूल",
-            "power": "घात",
-            "left": "बायाँ पक्ष",
-            "right": "दायाँ पक्ष",
-            "next": "अगला",
-            "back": "पिछला",
-            "change": "क्या बदला",
-        },
-        "english": {
-            "again": "again",
-            "slow": "slower",
-            "numerator": "numerator",
-            "denominator": "denominator",
-            "above": "top",
-            "below": "bottom",
-            "root": "root",
-            "power": "power",
-            "left": "left side",
-            "right": "right side",
-            "next": "next",
-            "back": "back",
-            "change": "what changed",
-        },
-    },
-}
+HINDI_PAGE = LANGUAGES["hi"]
 
 
 def _part_tree(place: str, node: Node, whole: Node, style: str) -> dict:
@@ -116,11 +33,11 @@ def _part_tree(place: str, node: Node, whole: Node, style: str) -> dict:
     }
 
 
-def equation_tree(latex: str, style: str) -> dict:
+def equation_tree(latex: str, style: str, language: Language = HINDI_PAGE) -> dict:
     """What is said for the equation and for every part inside it."""
     whole = _tree_or_none(latex)
     if whole is None:
-        return {"place": "", "text": UNREADABLE, "parts": []}
+        return {"place": "", "text": language.asking["unreadable"], "parts": []}
     return _with_changes(_part_tree("", whole, whole, style), whole, style)
 
 
@@ -137,11 +54,13 @@ def _with_changes(tree: dict, whole: Node, style: str) -> dict:
     return tree | {"parts": [first, *later]}
 
 
-def changes_from_previous(equations: list[str]) -> list[dict[str, str]]:
+def changes_from_previous(
+    equations: list[str], language: Language
+) -> list[dict[str, str]]:
     """What changed since the equation before, for each one after the first."""
     trees = [_tree_or_none(latex) for latex in equations]
     return [
-        {style: _change(before, after, style) for style in WORDINGS}
+        {style: _change(before, after, style, language) for style in language.styles}
         for before, after in pairwise(trees)
     ]
 
@@ -153,11 +72,13 @@ def _tree_or_none(latex: str) -> Node | None:
         return None
 
 
-def _change(before: Node | None, after: Node | None, style: str) -> str:
+def _change(
+    before: Node | None, after: Node | None, style: str, language: Language
+) -> str:
     if after is None:
-        return UNREADABLE
+        return language.asking["unreadable"]
     if before is None:
-        return ASKING["previousUnreadable"]
+        return language.asking["previousUnreadable"]
     return what_changed(before, after, style)
 
 
@@ -166,50 +87,53 @@ def _tree_texts(tree: dict) -> list[str]:
     return [tree["text"], *inner]
 
 
-def spoken_texts(blocks: list[Block], style: str) -> list[str]:
+def spoken_texts(
+    blocks: list[Block], style: str, language: Language = HINDI_PAGE
+) -> list[str]:
     """Every line the equations on a page can say in one style, each once."""
-    trees = [equation_tree(latex, style) for latex in equations_in(blocks)]
+    trees = [equation_tree(latex, style, language) for latex in equations_in(blocks)]
     said = [text for tree in trees for text in _tree_texts(tree)]
-    return list(dict.fromkeys([*said, *MESSAGES.values()]))
+    return list(dict.fromkeys([*said, *language.messages.values()]))
 
 
 def _script_json(value: dict | list | str) -> str:
     return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c")
 
 
-def _equation_html(latex: str) -> str:
-    trees = {style: equation_tree(latex, style) for style in WORDINGS}
-    text = trees[DEFAULT_STYLE]["text"]
+def _equation_html(latex: str, language: Language) -> str:
+    trees = {style: equation_tree(latex, style, language) for style in language.styles}
+    text = next(iter(trees.values()))["text"]
     data = html.escape(json.dumps(trees, ensure_ascii=False))
-    picture = (
-        f"<code>{html.escape(latex)}</code>" if text == UNREADABLE else convert(latex)
-    )
+    is_readable = text != language.asking["unreadable"]
+    picture = convert(latex) if is_readable else f"<code>{html.escape(latex)}</code>"
     return (
         '<span class="equation" tabindex="0" role="application" '
-        f'aria-roledescription="समीकरण" aria-label="{html.escape(text)}" '
+        f'aria-roledescription="{language.page["equation"]}" '
+        f'aria-label="{html.escape(text)}" '
         f'data-parts="{data}"><span aria-hidden="true">{picture}</span></span>'
     )
 
 
-def _line_html(line: Line) -> str:
+def _line_html(line: Line, language: Language) -> str:
     return "".join(
-        _equation_html(part.latex)
+        _equation_html(part.latex, language)
         if isinstance(part, Equation)
         else html.escape(part.text)
         for part in line
     )
 
 
-def _image_html(block: Block) -> str:
+def _image_html(block: Block, language: Language) -> str:
     if not block.lines:
-        return f"<p>{IMAGE}</p>"
-    text = _line_html(block.lines[0])
-    # Marked as English, so a screen reader does not say it in its Hindi voice.
-    language = "" if re.search(r"[\u0900-\u097f]", text) else ' lang="en"'
-    return f"<p>{MACHINE_DESCRIPTION} <span{language}>{text}</span></p>"
+        return f"<p>{language.page['image']}</p>"
+    text = _line_html(block.lines[0], language)
+    # Marked as English, so a screen reader does not say it in the voice of the page.
+    english = "" if re.search(r"[\u0900-\u097f]", text) else ' lang="en"'
+    warning = language.page["machine description"]
+    return f"<p>{warning} <span{english}>{text}</span></p>"
 
 
-def _cell_html(cell: Cell) -> str:
+def _cell_html(cell: Cell, language: Language) -> str:
     """A screen reader says the names of the row and column with each cell."""
     tag = "th" if cell.head else "td"
     is_wide = cell.head == "col" and cell.columns > 1
@@ -218,11 +142,11 @@ def _cell_html(cell: Cell) -> str:
     named = f' scope="{scope}"' if scope else ""
     columns = f' colspan="{cell.columns}"' if cell.columns > 1 else ""
     rows = f' rowspan="{cell.rows}"' if cell.rows > 1 else ""
-    return f"<{tag}{named}{columns}{rows}>{_line_html(cell.line)}</{tag}>"
+    return f"<{tag}{named}{columns}{rows}>{_line_html(cell.line, language)}</{tag}>"
 
 
-def _block_html(block: Block, heading: str) -> str:
-    lines = [_line_html(line) for line in block.lines]
+def _block_html(block: Block, heading: str, language: Language) -> str:
+    lines = [_line_html(line, language) for line in block.lines]
     match block.kind:
         case "heading":
             return "".join(f"<{heading}>{line}</{heading}>" for line in lines)
@@ -230,32 +154,56 @@ def _block_html(block: Block, heading: str) -> str:
             return "<ul>" + "".join(f"<li>{line}</li>" for line in lines) + "</ul>"
         case "table":
             rows = "".join(
-                f"<tr>{''.join(map(_cell_html, row))}</tr>" for row in block.rows
+                f"<tr>{''.join(_cell_html(cell, language) for cell in row)}</tr>"
+                for row in block.rows
             )
             return f'<div class="table"><table>{rows}</table></div>'
         case "image":
-            return _image_html(block)
+            return _image_html(block, language)
     return "".join(f"<p>{line}</p>" for line in lines)
 
 
-def _page_html(blocks: list[Block], heading: str) -> str:
+def _page_html(blocks: list[Block], heading: str, language: Language) -> str:
     if not blocks:
-        return f"<p>{EMPTY_PAGE}</p>"
-    return "\n".join(_block_html(block, heading) for block in blocks)
+        return f"<p>{language.page['empty page']}</p>"
+    return "\n".join(_block_html(block, heading, language) for block in blocks)
 
 
-def _book_html(pages: list[list[Block]]) -> str:
+def _book_html(pages: list[list[Block]], language: Language) -> str:
     """A single page needs no page headings and no list of pages."""
+    name = language.page["page"]
     if len(pages) == 1:
-        return f'<article aria-label="पन्ना">\n{_page_html(pages[0], "h2")}\n</article>'
+        body = _page_html(pages[0], "h2", language)
+        return f'<article aria-label="{name}">\n{body}\n</article>'
     numbered = list(enumerate(pages, 1))
-    links = "".join(f'<li><a href="#p{n}">पन्ना {n}</a></li>' for n, _ in numbered)
+    links = "".join(f'<li><a href="#p{n}">{name} {n}</a></li>' for n, _ in numbered)
     articles = [
-        f'<article aria-labelledby="p{n}">\n<h2 id="p{n}" tabindex="-1">पन्ना {n}</h2>\n'
-        f"{_page_html(blocks, 'h3')}\n</article>"
+        f'<article aria-labelledby="p{n}">\n<h2 id="p{n}" tabindex="-1">{name} {n}</h2>\n'
+        f"{_page_html(blocks, 'h3', language)}\n</article>"
         for n, blocks in numbered
     ]
-    return "\n".join([f'<nav aria-label="पन्ने"><ul>{links}</ul></nav>', *articles])
+    nav = f'<nav aria-label="{language.page["pages"]}"><ul>{links}</ul></nav>'
+    return "\n".join([nav, *articles])
+
+
+def _with_texts(template: str, language: Language) -> str:
+    """Fills in the language, the help, the buttons of the styles and all other texts."""
+    helps = "\n".join(f"<li>{line}</li>" for line in language.help)
+    styles = "\n".join(
+        f'<button type="button" data-style="{style}" aria-pressed="false">{name}</button>'
+        for style, name in language.styles.items()
+    )
+    filled = (
+        template.replace("{{language}}", language.code)
+        .replace("{{help}}", helps)
+        .replace("{{styles}}", styles)
+        .replace("{{start talking}}", language.asking["startTalking"])
+        .replace("{{messages}}", _script_json(language.messages))
+        .replace("{{asking}}", _script_json(language.asking))
+    )
+    for name, text in language.page.items():
+        filled = filled.replace(f"{{{{{name}}}}}", text)
+    return filled
 
 
 def reader_page(
@@ -266,13 +214,14 @@ def reader_page(
     top: str = "",
     foot: str = "",
     ask_at: str = "",
+    language: Language = HINDI_PAGE,
 ) -> str:
     """audio maps a spoken line to its sound file; other lines stay with the reader.
 
     head, top and foot are ready HTML that a website adds around the page. ask_at is the
     address for spoken questions; without it questions can only be typed.
     """
-    template = TEMPLATE.read_text(encoding="utf-8")
+    template = _with_texts(TEMPLATE.read_text(encoding="utf-8"), language)
     equations = equations_in([block for blocks in pages for block in blocks])
     return (
         template.replace("{{title}}", html.escape(title))
@@ -282,9 +231,9 @@ def reader_page(
         .replace("{{questions}}", QUESTIONS.read_text(encoding="utf-8"))
         .replace("{{microphone}}", MICROPHONE.read_text(encoding="utf-8"))
         .replace("{{askAt}}", _script_json(ask_at))
-        .replace("{{messages}}", _script_json(MESSAGES))
-        .replace("{{asking}}", _script_json(ASKING))
-        .replace("{{changes}}", _script_json(changes_from_previous(equations)))
+        .replace(
+            "{{changes}}", _script_json(changes_from_previous(equations, language))
+        )
         .replace("{{audio}}", _script_json(audio or {}))
-        .replace("{{body}}", _book_html(pages))
+        .replace("{{body}}", _book_html(pages, language))
     )

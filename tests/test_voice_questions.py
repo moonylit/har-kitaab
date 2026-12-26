@@ -7,9 +7,11 @@ from browser import run_in_browser
 from test_question_server import FakeSarvam
 
 from har_kitaab.document import read_document
+from har_kitaab.languages.hindi import HINDI_PAGE
 from har_kitaab.questions import QuestionDesk
-from har_kitaab.reader_page import ASKING, reader_page
+from har_kitaab.reader_page import reader_page
 
+ASKING = HINDI_PAGE.asking
 BLOCKS = read_document(
     [
         {"layout_tag": "formula", "text": r"$$x=\frac{1}{2}$$"},

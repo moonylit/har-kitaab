@@ -11,8 +11,8 @@ from pathlib import Path
 from har_kitaab import book, reader
 from har_kitaab.audio import cost_in_rupees, make_audio, missing_texts, saved_audio
 from har_kitaab.document import Block, read_document
+from har_kitaab.languages import LANGUAGES
 from har_kitaab.reader_page import reader_page, spoken_texts
-from har_kitaab.wording import WORDINGS
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
@@ -97,7 +97,9 @@ def main() -> None:
     OUTPUT.mkdir(exist_ok=True)
     for name, pages in books.items():
         path = OUTPUT / f"reader_{name}.html"
-        texts = [text for style in WORDINGS for text in texts_of(pages, style)]
+        texts = [
+            text for style in LANGUAGES["hi"].styles for text in texts_of(pages, style)
+        ]
         page = reader_page(name, pages, saved_audio(texts, AUDIO))
         path.write_text(page, encoding="utf-8")
         print(f"Wrote {path.relative_to(ROOT)}")

@@ -21,8 +21,8 @@ from har_kitaab.equation import (
     Sym,
     is_value_and_condition,
 )
+from har_kitaab.languages import WORDINGS
 from har_kitaab.speech import speak
-from har_kitaab.wording import WORDINGS
 
 
 def terms_of(items: tuple[Node, ...]) -> list[tuple[Node, ...]]:

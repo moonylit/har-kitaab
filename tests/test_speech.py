@@ -9,9 +9,9 @@ from har_kitaab.equation import (
     SYMBOLS,
     parse,
 )
+from har_kitaab.languages import WORDINGS
 from har_kitaab.pages import load_key
 from har_kitaab.speech import speak
-from har_kitaab.wording import WORDINGS
 
 KEY = load_key(Path(__file__).resolve().parents[1] / "data" / "key.json")
 STYLES = list(WORDINGS)
