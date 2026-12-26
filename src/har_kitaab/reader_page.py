@@ -11,7 +11,7 @@ from latex2mathml.converter import convert
 from har_kitaab.changes import what_changed
 from har_kitaab.document import Block, Cell, Equation, Line, equations_in
 from har_kitaab.equation import Node, ParseError, Relation, Sym, parse
-from har_kitaab.languages import LANGUAGES
+from har_kitaab.languages import LANGUAGES, WORDINGS
 from har_kitaab.languages.base import Language
 from har_kitaab.parts import parts, place_name
 from har_kitaab.speech import speak
@@ -20,6 +20,8 @@ TEMPLATE = Path(__file__).with_name("reader_page.html")
 QUESTIONS = Path(__file__).with_name("questions.js")
 MICROPHONE = Path(__file__).with_name("microphone.js")
 HINDI_PAGE = LANGUAGES["hi"]
+# Letters whose power can be asked for by name.
+ASKED_LETTERS = (*"xyznmabcdpqr", "theta", "alpha", "beta")
 
 
 def _part_tree(place: str, node: Node, whole: Node, style: str) -> dict:
@@ -186,6 +188,18 @@ def _book_html(pages: list[list[Block]], language: Language) -> str:
     return "\n".join([nav, *articles])
 
 
+def _own_words(language: Language) -> dict:
+    """What a question can use besides the Hindi and English words of questions.js."""
+    wording = WORDINGS[next(iter(language.styles))]
+    said = wording.names | wording.letters
+    return {
+        "ask": language.words.ask,
+        "letters": {name: said[name] for name in ASKED_LETTERS},
+        "orders": language.words.orders,
+        "numbers": language.words.numbers,
+    }
+
+
 def _with_texts(template: str, language: Language) -> str:
     """Fills in the language, the help, the buttons of the styles and all other texts."""
     helps = "\n".join(f"<li>{line}</li>" for line in language.help)
@@ -230,6 +244,7 @@ def reader_page(
         .replace("{{foot}}", foot)
         .replace("{{questions}}", QUESTIONS.read_text(encoding="utf-8"))
         .replace("{{microphone}}", MICROPHONE.read_text(encoding="utf-8"))
+        .replace("{{words}}", _script_json(_own_words(language)))
         .replace("{{askAt}}", _script_json(ask_at))
         .replace(
             "{{changes}}", _script_json(changes_from_previous(equations, language))

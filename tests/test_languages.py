@@ -1,0 +1,196 @@
+"""Every language has every text, sounds right by its own rules and answers questions."""
+
+import json
+import re
+import string
+from dataclasses import fields
+
+import pytest
+from browser import run_in_browser
+
+from har_kitaab.document import read_document
+from har_kitaab.equation import parse
+from har_kitaab.languages import LANGUAGES, WORDINGS
+from har_kitaab.languages.base import ENGLISH_PARTS
+from har_kitaab.reader_page import reader_page
+from har_kitaab.speech import speak
+from har_kitaab.wording import HINDI
+
+HINDI_PAGE = LANGUAGES["hi"]
+NEW = {code: language for code, language in LANGUAGES.items() if code != "hi"}
+SCRIPTS = {
+    "mr": "\u0900-\u097f",
+    "bn": "\u0980-\u09ff\u0964",
+    "te": "\u0c00-\u0c7f",
+    "ta": "\u0b80-\u0bff",
+}
+
+
+def slots(text):
+    return sorted(name for _, name, _, _ in string.Formatter().parse(text) if name)
+
+
+@pytest.mark.parametrize("code", NEW)
+def test_a_page_has_every_text_with_the_same_slots(code):
+    language = NEW[code]
+
+    assert len(language.help) == len(HINDI_PAGE.help)
+    for kind in ("page", "messages", "asking"):
+        ours, hindi = getattr(language, kind), getattr(HINDI_PAGE, kind)
+        assert ours.keys() == hindi.keys()
+        for name, text in ours.items():
+            assert name == "names" or slots(text) == slots(hindi[name]), name
+    assert language.asking["names"].keys() == language.styles.keys()
+    for names in language.asking["names"].values():
+        assert names.keys() == ENGLISH_PARTS.keys()
+
+
+@pytest.mark.parametrize("style", WORDINGS)
+def test_every_wording_fills_the_same_slots(style):
+    for field in fields(HINDI):
+        hindi, ours = getattr(HINDI, field.name), getattr(WORDINGS[style], field.name)
+        if field.name == "comparisons" or isinstance(hindi, bool):
+            continue
+        pairs = [(hindi, ours)] if isinstance(hindi, str) else []
+        if isinstance(hindi, dict) and field.name != "letters":
+            pairs = [(hindi[name], ours[name]) for name in hindi]
+        for theirs, text in pairs:
+            assert slots(text) == slots(theirs), (field.name, text)
+
+
+@pytest.mark.parametrize("code", NEW)
+def test_only_the_script_of_the_language_is_used(code):
+    """A letter of another script would be silent, or spelled out, in this voice."""
+    language, words = NEW[code], WORDINGS[next(iter(NEW[code].styles))]
+    texts = [*language.help, *language.page.values(), *language.messages.values()]
+    texts += [text for text in language.asking.values() if isinstance(text, str)]
+    texts += [*words.names.values(), *words.texts.values(), *words.forms.values()]
+    texts += [*language.words.ask.values(), *language.words.orders]
+    foreign = re.compile(rf"[^\x00-\x7f“”\u200c\u200d{SCRIPTS[code]}]")
+
+    assert [text for text in texts if foreign.search(text)] == []
+
+
+@pytest.mark.parametrize(
+    ("style", "fraction", "root", "square"),
+    [
+        (
+            "marathi",
+            "एक्स अधिक 1 छेद 2",
+            "वर्गमूळ सुरू, बी चा वर्ग उणे 4 ए सी, वर्गमूळ संपले",
+            "कंस सुरू, एक्स अधिक 1, कंस संपला, संपूर्ण चा वर्ग",
+        ),
+        (
+            "bengali",
+            "এক্স প্লাস 1 বাই 2",
+            "বর্গমূল শুরু, বি এর বর্গ মাইনাস 4 এ সি, বর্গমূল শেষ",
+            "বন্ধনী শুরু, এক্স প্লাস 1, বন্ধনী শেষ, পুরো রাশি এর বর্গ",
+        ),
+        (
+            "telugu",
+            "ఎక్స్ ప్లస్ 1 బై 2",
+            "వర్గమూలం ప్రారంభం, బి వర్గం మైనస్ 4 ఎ సి, వర్గమూలం ముగింపు",
+            "బ్రాకెట్ ప్రారంభం, ఎక్స్ ప్లస్ 1, బ్రాకెట్ ముగింపు, మొత్తం వర్గం",
+        ),
+        (
+            "tamil",
+            "x கூட்டல் 1 கீழ் 2",
+            "வர்க்கமூலம் தொடக்கம், b வர்க்கம் கழித்தல் 4 A c, வர்க்கமூலம் முடிவு",
+            "அடைப்பு தொடக்கம், x கூட்டல் 1, அடைப்பு முடிவு, முழுவதன் வர்க்கம்",
+        ),
+    ],
+)
+def test_equations_are_spoken_in_the_language(style, fraction, root, square):
+    assert speak(parse(r"x+\frac{1}{2}"), style) == fraction
+    assert speak(parse(r"\sqrt{b^2-4ac}"), style) == root
+    assert speak(parse("(x+1)^2"), style) == square
+
+
+# The first equation is x = y³/2 and the second one is √(z+1) = 5.
+QUESTIONS = {
+    "mr": [
+        ("छेद पुन्हा सांगा", "खाली: 2"),
+        ("x चा घात", "या समीकरणात"),
+        ("y चा घात", "घात: 3"),
+        ("डावी बाजू", "डावी बाजू: एक्स"),
+        ("मुळात काय आहे", "मुळाच्या आत: झेड अधिक 1"),
+        ("काय बदलले", "पूर्ण ओळ बदलली"),
+        ("छेद नको", "“छेद नको” समजले नाही"),
+    ],
+    "bn": [
+        ("হর আবার বলো", "নিচে: 2"),
+        ("এক্স এর ঘাত", "এমন অংশ"),
+        ("y এর ঘাত", "ঘাত: 3"),
+        ("বাঁ দিক", "বাঁ দিক: এক্স"),
+        ("মূলের ভিতরে কী আছে", "মূলের ভিতরে: জেড প্লাস 1"),
+        ("কী বদলেছে", "পুরো লাইন বদলেছে"),
+        ("হর নয়", "“হর নয়” বোঝা যায়নি"),
+    ],
+    "te": [
+        ("హారం మళ్ళీ చెప్పు", "కింద: 2"),
+        ("ఎక్స్ ఘాతం", "అలాంటి భాగం"),
+        ("y ఘాతం", "ఘాతం: 3"),
+        ("ఎడమ వైపు", "ఎడమ వైపు: ఎక్స్"),
+        ("మూలం లోపల ఏముంది", "మూలం లోపల: జెడ్ ప్లస్ 1"),
+        ("ఏమి మారింది", "పంక్తి మొత్తం మారింది"),
+        ("హారం వద్దు", "“హారం వద్దు” అర్థం కాలేదు"),
+    ],
+    "ta": [
+        ("பகுதி எண் மீண்டும் சொல்", "கீழே: 2"),
+        ("x அடுக்கு", "அப்படி ஒரு பகுதி"),
+        ("y அடுக்கு", "அடுக்கு: 3"),
+        ("இடப்பக்கம்", "இடப்பக்கம்: x"),
+        ("மூலத்தின் உள்ளே என்ன", "மூலத்தின் உள்ளே: z கூட்டல் 1"),
+        ("என்ன மாறியது", "முழு வரியும் மாறியது"),
+        ("பகுதி எண் வேண்டாம்", "“பகுதி எண் வேண்டாம்” புரியவில்லை"),
+    ],
+}
+# Which equation each question above is about.
+ABOUT = [0, 0, 0, 0, 1, 1, 0]
+SCRIPT = """<script>
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+async function run() {
+  const answers = [];
+  for (const [index, text] of CASES) {
+    equations[index].click();
+    question.value = text;
+    askForm.requestSubmit();
+    await wait(80);
+    answers.push(spoken.textContent);
+  }
+  const lang = [spoken.lang, equations[0].lang];
+  useStyle("english");
+  equations[0].click();
+  await wait(80);
+  return {answers, lang, english: [spoken.textContent, spoken.lang],
+    title: document.getElementById("help-title").textContent,
+    styles: styles.map((button) => button.textContent)};
+}
+run().catch((error) => ({error: String(error)})).then((result) =>
+  fetch("/result", {method: "POST", body: JSON.stringify(result)}));
+</script>"""
+
+
+@pytest.mark.parametrize("code", NEW)
+def test_a_page_answers_questions_in_its_language(code, tmp_path):
+    language = NEW[code]
+    texts = [r"$$x=\frac{y^3}{2}$$", r"$$\sqrt{z+1}=5$$"]
+    blocks = read_document([{"layout_tag": "formula", "text": t} for t in texts])
+    asked = [text for text, _ in QUESTIONS[code]]
+    script = SCRIPT.replace(
+        "CASES", json.dumps(list(zip(ABOUT, asked, strict=True)), ensure_ascii=False)
+    )
+    page = reader_page("x", [blocks], language=language)
+    assert "{{" not in page
+
+    seen = run_in_browser(
+        tmp_path, page.replace("</body>", script + "</body>"), tmp_path / "profile"
+    )
+
+    for answer, (text, start) in zip(seen["answers"], QUESTIONS[code], strict=True):
+        assert start in answer, text
+    assert seen["lang"] == [code, code]
+    said, spoken_in = seen["english"]
+    assert (said, spoken_in) == ("x is equal to y cubed over 2", "en-IN")
+    assert seen["title"] == language.page["help title"]
+    assert seen["styles"] == list(language.styles.values())

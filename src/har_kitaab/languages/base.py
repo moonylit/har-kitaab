@@ -24,7 +24,6 @@ class QuestionWords:
     """Words of this language, on top of the Hindi and English ones in questions.js."""
 
     ask: dict[str, str] = field(default_factory=dict)
-    letters: dict[str, str] = field(default_factory=dict)
     orders: tuple[str, ...] = ()
     numbers: tuple[str, ...] = ()
 
