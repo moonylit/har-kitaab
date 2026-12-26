@@ -1,0 +1,10 @@
+[
+  {"number": 1, "latex": "x^2-5x+6=0"},
+  {"number": 2, "latex": "(x-2)(x-3)=0"},
+  {"number": 3, "latex": "2x+3=11"},
+  {"number": 4, "latex": "2x=11-3"},
+  {"number": 5, "latex": "x=\\frac{8}{2}"},
+  {"number": 6, "latex": "x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}"},
+  {"number": 7, "latex": "\\sin^2\\theta+\\cos^2\\theta=1"},
+  {"number": 8, "latex": "A=\\pi r^2"}
+]

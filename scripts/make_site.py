@@ -10,10 +10,10 @@ from functools import partial
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
-from har_kitaab import reader
+from har_kitaab import book, reader
 from har_kitaab.document import read_document
 from har_kitaab.questions import QuestionDesk, SiteWithQuestions, cost_in_rupees
-from har_kitaab.site import build_site
+from har_kitaab.site import SITE_PAGES, build_site
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "results" / "raw"
@@ -56,6 +56,14 @@ def main() -> None:
         for name, blocks in reader.page_blocks(RAW).items()
         if name.endswith("_clean")
     }
+    for page in SITE_PAGES:
+        if page.language != "hi":
+            picture = ROOT / "data" / "language_pages" / f"{page.name}.png"
+            folder = book.raw_folder(picture, ROOT / "results")
+            if not reader.is_complete(folder):
+                sys.exit("Run scripts/run_language_test.py first.")
+            [blocks] = reader.page_blocks(folder).values()
+            readings[page.name] = read_document(blocks)
     build_site(readings, ROOT / "output" / "audio", SITE)
     print(f"Wrote {SITE.relative_to(ROOT)}")
     if options.serve:

@@ -17,3 +17,8 @@ The text copied from the PDFs is in `results/text_layer/`, as it came out.
 ## p4, p5: our own
 
 We wrote these two pages ourselves for this project. They are not copied from any book.
+
+## Marathi, Bengali, Telugu and Tamil pages: our own
+
+The four pages in `data/language_pages/` were also written for this project and are not copied
+from any book.
