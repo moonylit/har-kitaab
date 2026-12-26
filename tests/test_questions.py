@@ -167,6 +167,8 @@ window.addEventListener("focus", (event) => {
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const spokenSlowly = [];
 let phoneVoices = [];
+const realVoices = window.speechSynthesis;
+const voicesChanged = () => realVoices.dispatchEvent(new Event("voiceschanged"));
 Object.defineProperty(window, "speechSynthesis", {value: {
   cancel() {}, getVoices: () => phoneVoices,
   speak: (line) => spokenSlowly.push([line.text, line.lang, line.rate]),
@@ -196,7 +198,7 @@ async function run() {
   result.slow = await typed("denominator dheere bolo");
   result.slowIsLive = spoken.getAttribute("aria-live");
   await typed("phir se");
-  result.spokenSlowly = spokenSlowly;
+  result.spokenSlowly = [...spokenSlowly];
   const rates = [];
   HTMLMediaElement.prototype.play = function () {
     rates.push(this.playbackRate);
@@ -208,6 +210,32 @@ async function run() {
   await typed("phir se");
   voice.click();
   result.rates = rates;
+  const buttons = () => [voice, phoneVoice].map((button) => button.getAttribute("aria-pressed"));
+  const saidOnPhone = async (act) => {
+    spokenSlowly.length = 0;
+    await act();
+    return [...spokenSlowly];
+  };
+  phoneVoices = [{lang: "hi-IN", localService: false}];
+  voicesChanged();
+  result.noPhoneVoice = [phoneVoice.hidden, noVoice.hidden];
+  phoneVoices = [{lang: "hi-IN", localService: true}];
+  voicesChanged();
+  result.phoneVoice = [phoneVoice.hidden, noVoice.hidden];
+  phoneVoice.click();
+  equations[0].click();
+  result.onPhone = await saidOnPhone(() => typed("denominator"));
+  result.onPhoneIsLive = spoken.getAttribute("aria-live");
+  result.phoneLabel = equations[0].getAttribute("aria-label");
+  result.changeOnPhone = await saidOnPhone(() => typed("kya badla"));
+  voice.click();
+  result.onlyRecorded = buttons();
+  result.unrecorded = await saidOnPhone(() => typed("root"));
+  phoneVoice.click();
+  result.onlyPhone = buttons();
+  useStyle("english");
+  result.noEnglishVoice = [phoneVoice.hidden, buttons()[1]];
+  useStyle("hinglish");
   useStyle("hindi");
   equations[0].click();
   result.hindi = [await typed("root"), await typed("denominator"), await typed("kuch bhi")];
@@ -280,6 +308,25 @@ def test_slower_without_a_voice_on_the_phone_says_so(asked):
 
 def test_slower_slows_only_one_recorded_line(asked):
     assert asked["rates"] == [1, 0.6, 1]
+
+
+def test_the_phone_voice_is_offered_only_if_it_is_on_the_phone(asked):
+    assert asked["noPhoneVoice"] == [True, False]
+    assert asked["phoneVoice"] == [False, True]
+    assert asked["noEnglishVoice"] == [True, "false"]
+
+
+def test_the_phone_voice_says_every_line_instead_of_the_screen_reader(asked):
+    assert asked["onPhone"] == [["नीचे: two", "hi-IN", 1]]
+    assert asked["onPhoneIsLive"] == "off"
+    assert asked["phoneLabel"] == "1"
+    assert asked["changeOnPhone"] == [["यह पहला समीकरण है", "hi-IN", 1]]
+
+
+def test_only_one_voice_is_on_and_the_phone_fills_what_is_not_recorded(asked):
+    assert asked["onlyRecorded"] == ["true", "false"]
+    assert asked["unrecorded"] == [["इस समीकरण में root नहीं है।", "hi-IN", 1]]
+    assert asked["onlyPhone"] == ["false", "true"]
 
 
 def test_question_box_opens_with_enter_and_closes_with_escape(asked):

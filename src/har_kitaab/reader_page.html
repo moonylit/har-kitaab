@@ -16,8 +16,8 @@ article { border-top: 2px solid #111; margin-top: 2rem; }
 nav ul { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; padding: 0; list-style: none; }
 nav a { display: inline-block; padding: .25rem 0; }
 [hidden] { display: none !important; }
-#styles { display: flex; flex-wrap: wrap; gap: .5rem; }
-#styles button, #voice { min-height: 48px; }
+#styles, #voices { display: flex; flex-wrap: wrap; gap: .5rem; }
+#styles button, #voices button { min-height: 48px; }
 a:focus-visible { outline: 4px solid #0b57d0; outline-offset: 2px; }
 button { font: inherit; padding: .5rem 1rem; }
 button[aria-pressed="true"] { color: #fff; background: #0b57d0; }
@@ -65,7 +65,13 @@ math { font-size: 1.5rem; }
 <button type="button" data-style="hindi" aria-pressed="false">शुद्ध हिंदी</button>
 <button type="button" data-style="english" aria-pressed="false">अंग्रेज़ी</button>
 </div>
-<p><button id="voice" type="button" aria-pressed="false" hidden>रिकॉर्ड की हुई आवाज़ में सुनें</button></p>
+<h2 id="voices-title">कौन सी आवाज़ बोले</h2>
+<p id="voices-note">कोई बटन चालू न हो, तो आपका स्क्रीन रीडर समीकरण पढ़ता है।</p>
+<div id="voices" role="group" aria-labelledby="voices-title" aria-describedby="voices-note">
+<button id="voice" type="button" aria-pressed="false" hidden>रिकॉर्ड की हुई आवाज़ में सुनें</button>
+<button id="phone-voice" type="button" aria-pressed="false" hidden>इसी फ़ोन या कंप्यूटर की आवाज़ में सुनें</button>
+</div>
+<p id="no-voice" hidden>इस फ़ोन या कंप्यूटर में इस भाषा की अपनी आवाज़ नहीं है।</p>
 </section>
 {{body}}
 <div id="controls" role="group" aria-label="समीकरण के बटन" hidden>
@@ -101,6 +107,8 @@ const ASK_AT = {{askAt}};
 const CHANGES = {{changes}};
 const AUDIO = {{audio}};
 const voice = document.getElementById("voice");
+const phoneVoice = document.getElementById("phone-voice");
+const noVoice = document.getElementById("no-voice");
 const player = new Audio();
 const controls = document.getElementById("controls");
 const askOpen = document.getElementById("ask-open");
@@ -122,7 +130,9 @@ let choices = [];
 
 {{questions}}
 
-const voiceIsOn = () => voice.getAttribute("aria-pressed") === "true";
+const isOn = (button) => button.getAttribute("aria-pressed") === "true";
+// The page itself says the text, so the screen reader must not say it too.
+const pageSays = (text) => isOn(phoneVoice) || Boolean(isOn(voice) && AUDIO[text]);
 const treeOf = (element) => trees.get(element)[style];
 // An English voice cannot say Hindi words, so a line with any of them stays Hindi.
 const languageOf = (text) => style === "english" && !/[\u0900-\u097f]/.test(text) ? "en-IN" : "hi";
@@ -140,13 +150,13 @@ function show(text) {
   spoken.textContent = text;
 }
 
-// Only one voice speaks: the recorded one, the slow one or the screen reader.
+// Only one voice speaks: the recorded one, the one on the phone or the screen reader.
 function say(text) {
   quiet();
   const slow = slowly;
   slowly = false;
-  if (!voiceIsOn() || !AUDIO[text]) {
-    if (slow) saySlowly(text);
+  if (!isOn(voice) || !AUDIO[text]) {
+    if (slow || isOn(voice) || isOn(phoneVoice)) sayOnPhone(text, slow);
     else announce(text);
     return;
   }
@@ -159,19 +169,20 @@ function say(text) {
   });
 }
 
-// A page cannot slow down a screen reader, so the phone's own voice speaks. A voice
-// that is not on the phone would send the text to a company, so it is not used.
-function saySlowly(text) {
-  const language = languageOf(text);
-  const own = window.speechSynthesis?.getVoices()
-    .find((one) => one.localService && one.lang.startsWith(language.slice(0, 2)));
+// A voice that is not on the phone would send the text to a company, so it is not used.
+const ownVoice = (language) => window.speechSynthesis?.getVoices()
+  .find((one) => one.localService && one.lang.startsWith(language.slice(0, 2)));
+
+// Slow lines always come here, because a page cannot slow down a screen reader.
+function sayOnPhone(text, slow) {
+  const own = ownVoice(languageOf(text));
   if (!own) {
-    announce(`${ASKING.noSlowVoice} ${text}`);
+    announce(slow ? `${ASKING.noSlowVoice} ${text}` : text);
     return;
   }
   show(text);
   const line = new SpeechSynthesisUtterance(text);
-  Object.assign(line, { voice: own, lang: own.lang, rate: SLOW_RATE });
+  Object.assign(line, { voice: own, lang: own.lang, rate: slow ? SLOW_RATE : 1 });
   line.onerror = (event) => {
     if (!["canceled", "interrupted"].includes(event.error)) announce(text);
   };
@@ -336,7 +347,7 @@ equations.forEach((element, number) => {
     path = [];
     choices = [];
     const { text } = treeOf(element);
-    if (slowly || (voiceIsOn() && AUDIO[text])) {
+    if (slowly || pageSays(text)) {
       say(text);
       return;
     }
@@ -360,25 +371,35 @@ equations.forEach((element, number) => {
 
 function label() {
   equations.forEach((element, number) => {
-    // With the voice on, the label is short so the equation is not heard twice.
+    // If the page says it, the label is short so the equation is not heard twice.
     const { text } = treeOf(element);
-    const short = voiceIsOn() && AUDIO[text];
     element.lang = languageOf(text);
     element.setAttribute("aria-roledescription", element.lang === "hi" ? "समीकरण" : "equation");
-    element.setAttribute("aria-label", short ? `${number + 1}` : text);
+    element.setAttribute("aria-label", pageSays(text) ? `${number + 1}` : text);
   });
 }
 
 function useStyle(chosen) {
   style = chosen;
   styles.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.style === style)));
-  // Shown only when every equation is recorded, so the voice does not keep changing.
-  voice.hidden = !equations.length || !equations.every((element) => AUDIO[treeOf(element).text]);
-  if (voice.hidden) voice.setAttribute("aria-pressed", "false");
   quiet();
   spoken.textContent = "";
+  offerVoices();
+}
+
+function offerVoices() {
+  // Offered only when every equation is recorded, so the voice does not keep changing.
+  voice.hidden = !equations.length || !equations.every((element) => AUDIO[treeOf(element).text]);
+  const own = ownVoice(style === "english" ? "en" : "hi");
+  phoneVoice.hidden = !equations.length || !own;
+  noVoice.hidden = !equations.length || Boolean(own);
+  [voice, phoneVoice].forEach((button) => {
+    if (button.hidden) button.setAttribute("aria-pressed", "false");
+  });
   label();
 }
+// A browser may find its voices only after the page has opened.
+window.speechSynthesis?.addEventListener?.("voiceschanged", offerVoices);
 
 // A browser may refuse to remember the choice. Then it only lasts for this page.
 function remembered() {
@@ -392,11 +413,12 @@ styles.forEach((button) => button.addEventListener("click", () => {
   useStyle(button.dataset.style);
   remember();
 }));
-voice.addEventListener("click", () => {
-  voice.setAttribute("aria-pressed", String(!voiceIsOn()));
+[voice, phoneVoice].forEach((chosen, index, both) => chosen.addEventListener("click", () => {
+  chosen.setAttribute("aria-pressed", String(!isOn(chosen)));
+  both[1 - index].setAttribute("aria-pressed", "false");
   quiet();
   label();
-});
+}));
 const last = remembered();
 useStyle(styles.some((button) => button.dataset.style === last) ? last : style);
 </script>
