@@ -127,7 +127,7 @@ and left move between parts, and space repeats. An equation that can't be read s
 Sarvam's descriptions of pictures carry a warning, because one we checked was wrong.
 
 Add `--voice` for Sarvam's voice on the equations in Hinglish, or `--voice hindi` for pure
-Hindi. It shows the cost and asks first. The voice button only appears in a style that is
+Hindi. It shows the cost and asks first. The button for it only appears in a style that is
 recorded. The same page and the same line are never paid for twice, and audio is not kept in this repo.
 
 **Tried on one real chapter:** chapter 4 of the NCERT Class 10 maths book in Hindi, 12 pages
@@ -148,6 +148,17 @@ Tap an equation, or tap twice with TalkBack, and big buttons appear to go in, co
 back, go on and repeat. The site can be added to the home screen, and a page that was opened
 once also opens without internet. p1 to p3 are from TESS-India (CC BY-SA 3.0), with credit
 on each page. No other book can end up on the site.
+
+**Who speaks is the student's choice**, for each way of saying an equation:
+
+- nothing switched on: the screen reader reads, as on any page
+- the voice of the phone or computer itself: free, says every line, also without internet
+- Sarvam's recorded voice: only where all equations of the page are recorded, which so far is
+  p4 in pure Hindi. Lines that are not recorded, such as "क्या बदला", come from the phone.
+
+Only one of them speaks at a time. A browser voice that would send the text to a company is
+not used. Many Windows computers have no Hindi voice of their own; the page then says so, and
+without a recording or a screen reader it stays silent.
 
 The tests run it in a real browser at phone size, also with big text and without a network.
 **Not tried yet:** TalkBack and a real phone. The site is not online yet.
