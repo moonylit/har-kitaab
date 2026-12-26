@@ -15,7 +15,7 @@ from sumjho import audio, book, reader
 from sumjho.document import Block, read_document
 from sumjho.languages import LANGUAGES
 from sumjho.questions import QuestionDesk, SiteWithQuestions, cost_in_rupees
-from sumjho.reader_page import spoken_texts
+from sumjho.reader_page import reading_texts, spoken_texts
 from sumjho.site import SITE_PAGES, build_site
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,8 +41,11 @@ def make_voices(readings: dict[str, list[Block]]) -> None:
     needed: dict[str, list[str]] = {}
     for page in SITE_PAGES:
         language = LANGUAGES[page.language]
-        texts = spoken_texts(readings[page.name], next(iter(language.styles)), language)
-        needed.setdefault(language.sarvam_code, []).extend(texts)
+        blocks, style = readings[page.name], next(iter(language.styles))
+        needed.setdefault(language.sarvam_code, []).extend(
+            spoken_texts(blocks, style, language)
+            + reading_texts(page.title, [blocks], style, language)
+        )
     needed = {code: audio.missing_texts(t, AUDIO, code) for code, t in needed.items()}
     lines = [text for texts in needed.values() for text in texts]
     if not lines:

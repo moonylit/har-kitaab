@@ -1,7 +1,8 @@
 # Sumjho
 
 **Maths you can hear.** Sumjho takes a scanned maths book and turns it into a book a blind
-student can listen to, with every equation spoken. It started with Hindi and also has Marathi,
+student can listen to: one button reads the whole page aloud, words and equations together,
+and every equation opens part by part. It started with Hindi and also has Marathi,
 Bengali, Telugu and Tamil.
 
 The name is "sum" + "samjho" (understand).
@@ -95,7 +96,7 @@ three styles, and the page remembers the choice:
 | Pure Hindi | एक्स का वर्ग धन 5 एक्स बराबर 0 |
 | English | x squared plus 5 x is equal to 0 |
 
-Only the equations change. The rest of the page stays in Hindi, and so do Hindi words inside
+Only the equations change. The words of the page stay in Hindi, and so do Hindi words inside
 an equation, such as लम्ब and कर्ण. The 50 test equations are written out in all three styles
 in `results/spoken_equations.md`. **No person has checked the wording yet.**
 
@@ -155,7 +156,7 @@ Tab goes to an equation. Down goes into a fraction, root or power, up comes back
 and left move between parts, and space repeats. An equation that can't be read says so.
 Sarvam's descriptions of pictures carry a warning, because one we checked was wrong.
 
-Add `--voice` for Sarvam's voice on the equations in Hinglish, or `--voice hindi` for pure
+Add `--voice` for Sarvam's voice on the whole page in Hinglish, or `--voice hindi` for pure
 Hindi. It shows the cost and asks first. Its button is there in every style and
 switches to the recorded one. The same page and the same line are never paid for twice, and
 audio is not kept in this repo.
@@ -168,6 +169,25 @@ book may do worse. Claude compared the pages; no person has checked them yet. Th
 not kept in this repo.
 
 **Not tried yet:** photos from a real phone, a screen reader, and listening by blind readers.
+
+## The page reads itself
+
+One button, "पूरा पन्ना सुनें या रोकें", reads the page from the title to the end: headings,
+sentences with the equations inside them, lists, tables row by row, and descriptions of
+pictures. So a student does not need a second app for the words between the equations.
+
+- The same button stops it, and then it goes on from the line where it stopped.
+- Other buttons go one line back or on, or open the equation heard last, part by part.
+  Reading then goes on from that equation.
+- It uses Sarvam's recordings if every line of the page has one, or else the voice of the
+  phone. With neither, the button is not shown.
+- Nothing starts by itself. While the page reads, the focus stays on the button and nothing is
+  announced, so a screen reader should stay silent. **This has not been tried with a real
+  screen reader.**
+- The credit and the instructions of our own page are not read, only the book's page.
+
+**The sentences are not recorded yet**, only the equations. The nine pages of the website need
+184 more lines, for about 32 rupees + GST.
 
 ## The website
 
@@ -185,7 +205,7 @@ on each page. No other book can end up on the site.
 
 - nothing switched on: the screen reader reads, as on any page
 - the voice of the phone or computer itself: free, says every line, also without internet
-- Sarvam's recorded voice: only where all equations of the page are recorded. That is every
+- Sarvam's recorded voice, for equations: only where all equations of the page are recorded. That is every
   page in the first style of its language (Hinglish, Marathi, Bengali, Telugu, Tamil), and p4
   in pure Hindi too. Lines that are not recorded, such as "क्या बदला" and the answers that
   name what is missing, come from the phone.

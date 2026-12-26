@@ -1,0 +1,304 @@
+"""The page reads itself from the title to the end, words and equations together."""
+
+import json
+
+import pytest
+from browser import run_in_browser
+
+from sumjho.audio import audio_name
+from sumjho.document import read_document
+from sumjho.languages import LANGUAGES
+from sumjho.reader_page import reader_page, reading_texts, spoken_texts
+from sumjho.site import SITE_PAGES, build_site
+
+TITLE = "परीक्षा"
+END = LANGUAGES["hi"].page["page end"]
+TABLE = (
+    "<table><tr><th>x</th><th>y</th></tr>"
+    "<tr><td>1</td><td>$z^2 = 4$</td></tr><tr><td></td><td></td></tr></table>"
+)
+BLOCKS = [
+    {"layout_tag": "section-title", "text": "भाग 1"},
+    {
+        "layout_tag": "paragraph",
+        "text": "यदि $x^2 = 4$, तो x क्या है? 2.5 नहीं। <b> देखो.",
+    },
+    {"layout_tag": "formula", "text": r"$$x=\frac{1}{2}$$"},
+    {"layout_tag": "table", "text": TABLE},
+]
+HALF = "x बराबर है one upon two"
+LINES = [
+    TITLE,
+    "भाग 1",
+    "यदि x square बराबर है four, तो x क्या है?",
+    "2.5 नहीं।",
+    "<b> देखो.",
+    HALF,
+    "x, y",
+    "x: 1, y: z square बराबर है four",
+    END,
+]
+
+
+def texts(blocks, title=TITLE, style="hinglish", code="hi"):
+    return reading_texts(title, [read_document(blocks)], style, LANGUAGES[code])
+
+
+def test_every_line_is_read_in_the_order_of_the_page():
+    assert texts(BLOCKS) == LINES
+
+
+def test_equations_inside_a_sentence_follow_the_style():
+    assert texts(BLOCKS, style="hindi")[2] == "यदि एक्स का वर्ग बराबर 4, तो x क्या है?"
+    assert "x squared is equal to 4" in texts(BLOCKS, style="english")[2]
+
+
+def test_a_line_that_is_only_an_equation_uses_its_own_recording():
+    assert HALF in spoken_texts(read_document(BLOCKS), "hinglish")
+
+
+def test_a_title_that_is_also_the_first_line_is_read_once():
+    assert texts(BLOCKS, title="भाग 1")[:2] == ["भाग 1", LINES[2]]
+
+
+def test_a_row_of_a_table_with_wide_cells_is_read_without_names():
+    wide = '<table><tr><th colspan="2">x</th></tr><tr><td>1</td><td>2</td></tr></table>'
+
+    assert texts([{"layout_tag": "table", "text": wide}])[1:-1] == ["x", "1, 2"]
+
+
+def test_pictures_and_empty_pages_are_read_too():
+    words = LANGUAGES["hi"].page
+    pictures = [
+        {"layout_tag": "image", "text": "A circle"},
+        {"layout_tag": "image", "text": ""},
+    ]
+
+    assert texts(pictures)[1:-1] == [
+        words["machine description"],
+        "A circle",
+        words["image"],
+    ]
+    assert texts([])[1:-1] == [words["empty page"]]
+
+
+@pytest.mark.parametrize("code", LANGUAGES)
+def test_the_end_of_the_page_is_said_in_its_language(code):
+    [_, line, end] = texts(
+        BLOCKS[2:3], code=code, style=next(iter(LANGUAGES[code].styles))
+    )
+
+    assert line
+    assert end == LANGUAGES[code].page["page end"]
+
+
+@pytest.mark.parametrize("missing", [None, "भाग 1", HALF])
+def test_the_site_takes_the_recordings_of_a_page_only_if_none_is_missing(
+    missing, tmp_path
+):
+    blocks = read_document(BLOCKS)
+    audio = tmp_path / "audio"
+    audio.mkdir()
+    page = SITE_PAGES[0]
+    for text in {*spoken_texts(blocks, "hinglish"), *texts(BLOCKS, title=page.title)}:
+        if text != missing:
+            (audio / audio_name(text)).write_bytes(b"sound")
+
+    build_site({p.name: blocks for p in SITE_PAGES}, audio, tmp_path / "out")
+
+    site = (tmp_path / "out" / "p1" / "index.html").read_text(encoding="utf-8")
+    links = json.loads(site.partition("const AUDIO = ")[2].partition(";\n")[0])
+    assert ("भाग 1" in links) == (missing is None)
+    # A missing sentence does not take the equations away.
+    assert (HALF in links) == (missing != HALF)
+
+
+SCRIPT = """<script>
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+window.addEventListener("focus", (event) => {
+  if (event.isTrusted) event.stopImmediatePropagation();
+}, true);
+const played = [];
+let hold = false;
+let fail = false;
+// Without this the browser would look for the made-up files and report an error.
+Object.defineProperty(player, "src", {writable: true, value: ""});
+HTMLMediaElement.prototype.play = function () {
+  const text = Object.keys(AUDIO).find((one) => this.src.endsWith(AUDIO[one]));
+  played.push(text);
+  if (fail) return Promise.reject(new Error("no sound"));
+  if (!hold) setTimeout(() => this.onended(), 5);
+  return Promise.resolve();
+};
+const press = (id) => document.getElementById(id).click();
+const take = () => played.splice(0);
+const finish = async (count) => {
+  for (let n = 0; n < 200 && played.length < count; n++) await wait(50);
+  await wait(400);
+  return take();
+};
+async function run() {
+  const result = {hidden: reader.hidden, helpHidden: document.querySelector("#help li").hidden};
+  result.buttons = [...reader.querySelectorAll("button")]
+    .map((button) => [button.offsetHeight, button.scrollWidth <= button.clientWidth]);
+  SCENARIO
+  return result;
+}
+run().catch((error) => ({error: String(error.stack)})).then((result) =>
+  fetch("/result", {method: "POST", body: JSON.stringify(result)}));
+</script>"""
+
+RECORDED = """
+  const announced = [];
+  new MutationObserver(() => announced.push([spoken.textContent, spoken.getAttribute("aria-live")]))
+    .observe(spoken, {childList: true});
+  document.getElementById("read").focus();
+  press("read");
+  result.whole = await finish(LINE_COUNT);
+  result.announced = announced.filter(([text, live]) => text && live !== "off");
+  result.focus = document.activeElement.id;
+  result.marked = document.querySelectorAll(".read").length;
+
+  hold = true;
+  press("read");
+  press("line-next");
+  press("line-next");
+  result.moved = take();
+  result.markedLine = document.querySelector(".read").textContent;
+  press("read");
+  player.onended();
+  await wait(400);
+  result.paused = [isReading, take()];
+  press("read");
+  press("line-back");
+  result.again = take();
+
+  press("open-equation");
+  result.opened = [take(), current === equations[0], controls.hidden, isReading];
+  press("line-next");
+  result.closes = [controls.hidden, take()];
+  equations[1].click();
+  result.tapStops = [take(), isReading];
+  hold = false;
+  press("read");
+  result.fromTap = await finish(4);
+  for (let n = 0; n < 20; n++) press("line-next");
+  result.lastLine = take().at(-1);
+  useStyle("hindi");
+  hold = true;
+  press("read");
+  result.style = [style, take()];
+  fail = true;
+  press("line-back");
+  await wait(150);
+  result.failed = [isReading, spoken.textContent, spoken.getAttribute("aria-live")];
+  let times = 0;
+  announce = () => { times += 1; };
+  equations[0].click();
+  await wait(50);
+  player.onerror();
+  result.failedTap = times;
+"""
+
+
+def page_with(audio, title=TITLE, pages=None):
+    pages = pages or [read_document(BLOCKS)]
+    return reader_page(title, pages, audio)
+
+
+def try_page(page, scenario, folder):
+    script = SCRIPT.replace("SCENARIO", scenario)
+    html = page.replace("</body>", script + "</body>")
+    return run_in_browser(folder, html, folder / "profile")
+
+
+@pytest.fixture(scope="module")
+def read(tmp_path_factory):
+    every = [*LINES, *spoken_texts(read_document(BLOCKS), "hinglish")]
+    audio = {text: f"audio/{n}.mp3" for n, text in enumerate(dict.fromkeys(every))}
+    scenario = RECORDED.replace("LINE_COUNT", str(len(LINES)))
+    return try_page(page_with(audio), scenario, tmp_path_factory.mktemp("read"))
+
+
+def test_one_button_reads_the_whole_page_in_order(read):
+    assert not read["hidden"] and not read["helpHidden"]
+    assert read["whole"] == LINES
+
+
+def test_nothing_is_said_to_a_screen_reader_while_the_page_reads(read):
+    assert read["announced"] == []
+    assert read["focus"] == "read"
+    assert read["marked"] == 0
+
+
+def test_lines_can_be_skipped_paused_and_playedagain(read):
+    assert read["moved"] == LINES[:3]
+    assert read["markedLine"].startswith("यदि")
+    assert read["paused"] == [False, []]
+    assert read["again"] == [LINES[2], LINES[1]]
+
+
+def test_the_equation_playedlast_opens_and_reading_goes_on_from_there(read):
+    said, is_first, is_hidden, is_reading = read["opened"]
+    assert said[-1] == "x square बराबर है four"
+    assert (is_first, is_hidden, is_reading) == (True, False, False)
+    assert read["closes"][0]
+    assert read["tapStops"] == [[HALF], False]
+
+
+def test_reading_goes_on_from_the_tapped_equation(read):
+    assert read["fromTap"] == LINES[5:]
+
+
+def test_the_last_line_is_the_end(read):
+    assert read["lastLine"] == END
+
+
+def test_a_style_without_recordings_changes_to_the_recorded_one(read):
+    assert read["style"] == ["hinglish", [END]]
+
+
+def test_a_line_without_sound_is_left_to_the_screen_reader(read):
+    assert read["failed"] == [False, LINES[-2], "assertive"]
+    assert read["failedTap"] == 1
+
+
+def test_the_buttons_are_big_and_their_words_fit(read):
+    for height, fits in read["buttons"]:
+        assert height >= 48 and fits
+
+
+PHONE_VOICE = """
+  window.speechSynthesis.getVoices = () => [{localService: true, lang: "hi-IN"}];
+  window.SpeechSynthesisUtterance = function (text) { this.text = text; };
+  window.speechSynthesis.speak = (line) => {
+    played.push(line.text);
+    setTimeout(() => line.onend(), 5);
+  };
+  offerVoices();
+  result.offered = !reader.hidden;
+  const nav = document.querySelector("nav a[href='#p2']");
+  if (nav) nav.click();
+  press("read");
+  result.whole = await finish(COUNT);
+"""
+
+
+def test_without_recordings_the_phone_reads_the_page(tmp_path):
+    scenario = PHONE_VOICE.replace("COUNT", str(len(LINES)))
+
+    seen = try_page(page_with({}), scenario, tmp_path)
+
+    assert seen["hidden"] and seen["helpHidden"]
+    assert seen["offered"]
+    assert seen["whole"] == LINES
+
+
+def test_a_link_to_a_page_also_moves_the_reading_there(tmp_path):
+    pages = [read_document(BLOCKS), read_document(BLOCKS[:1])]
+
+    seen = try_page(
+        page_with({}, pages=pages), PHONE_VOICE.replace("COUNT", "3"), tmp_path
+    )
+
+    assert seen["whole"] == ["पन्ना 2", "भाग 1", END]

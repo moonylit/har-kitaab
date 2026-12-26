@@ -1,7 +1,7 @@
 """Turn a PDF or page pictures into one reader page in output/.
 
 Without files it uses the scans of the reading test, which are already paid for.
-With --voice it also makes Sarvam's voice for the equations. It asks before paying.
+With --voice it also makes Sarvam's voice for the whole page. It asks before paying.
 """
 
 import argparse
@@ -13,7 +13,7 @@ from sumjho.audio import cost_in_rupees, make_audio, missing_texts, saved_audio
 from sumjho.document import Block, read_document
 from sumjho.languages import LANGUAGES, WORDINGS
 from sumjho.languages.base import Language
-from sumjho.reader_page import reader_page, spoken_texts
+from sumjho.reader_page import reader_page, reading_texts, spoken_texts
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
@@ -53,15 +53,20 @@ def reading_test_scans() -> dict[str, list[list[Block]]]:
     }
 
 
-def texts_of(pages: list[list[Block]], style: str, language: Language) -> list[str]:
+def texts_of(
+    name: str, pages: list[list[Block]], style: str, language: Language
+) -> list[str]:
     blocks = [block for page in pages for block in page]
-    return spoken_texts(blocks, style, language)
+    return [
+        *spoken_texts(blocks, style, language),
+        *reading_texts(name, pages, style, language),
+    ]
 
 
 def add_voice(
     books: dict[str, list[list[Block]]], style: str, language: Language
 ) -> None:
-    texts = [t for pages in books.values() for t in texts_of(pages, style, language)]
+    texts = [t for book in books.items() for t in texts_of(*book, style, language)]
     needed = missing_texts(texts, AUDIO, language.sarvam_code)
     if not needed:
         print("All the audio is already saved. Nothing to pay.")
@@ -114,7 +119,7 @@ def main() -> None:
     OUTPUT.mkdir(exist_ok=True)
     for name, pages in books.items():
         path = OUTPUT / f"reader_{name}.html"
-        texts = [t for s in language.styles for t in texts_of(pages, s, language)]
+        texts = [t for s in language.styles for t in texts_of(name, pages, s, language)]
         audio = saved_audio(texts, AUDIO, language.sarvam_code)
         page = reader_page(name, pages, audio, language=language)
         path.write_text(page, encoding="utf-8")

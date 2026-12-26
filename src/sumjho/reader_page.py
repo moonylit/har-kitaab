@@ -1,4 +1,4 @@
-"""An accessible page of equations that can be explored part by part."""
+"""An accessible page that reads itself aloud and opens its equations part by part."""
 
 import html
 import json
@@ -9,7 +9,7 @@ from pathlib import Path
 from latex2mathml.converter import convert
 
 from sumjho.changes import what_changed
-from sumjho.document import Block, Cell, Equation, Line, equations_in
+from sumjho.document import Block, Cell, Equation, Line, Prose, equations_in
 from sumjho.equation import Node, ParseError, Relation, Sym, parse
 from sumjho.languages import LANGUAGES, WORDINGS
 from sumjho.languages.base import Language
@@ -22,6 +22,8 @@ MICROPHONE = Path(__file__).with_name("microphone.js")
 HINDI_PAGE = LANGUAGES["hi"]
 # Letters whose power can be asked for by name.
 ASKED_LETTERS = (*"xyznmabcdpqr", "theta", "alpha", "beta")
+SENTENCE_END = re.compile(r"(?<=[।?!])(?=\s)|(?<=[^\d\s]\.)(?=\s)")
+SAID = re.compile(r'data-said="([^"]*)"')
 
 
 def _part_tree(place: str, node: Node, whole: Node, style: str) -> dict:
@@ -98,6 +100,20 @@ def spoken_texts(
     return list(dict.fromkeys([*said, *language.messages.values()]))
 
 
+def reading_texts(
+    title: str, pages: list[list[Block]], style: str, language: Language = HINDI_PAGE
+) -> list[str]:
+    """Every line of the page read aloud from top to bottom, in one style."""
+    return [
+        said[style] for said in _said_in("".join(_read_aloud(title, pages, language)))
+    ]
+
+
+def _said_in(page: str) -> list[dict[str, str]]:
+    # Taken from the page itself, so a recording never differs from what it asks for.
+    return [json.loads(html.unescape(said)) for said in SAID.findall(page)]
+
+
 def _script_json(value: dict | list | str) -> str:
     return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c")
 
@@ -125,13 +141,59 @@ def _line_html(line: Line, language: Language) -> str:
     )
 
 
+def _sentences(line: Line) -> list[Line]:
+    """Short pieces, so after a pause little is heard twice."""
+    found: list[Line] = [()]
+    for part in line:
+        if isinstance(part, Equation):
+            found[-1] += (part,)
+            continue
+        first, *later = SENTENCE_END.split(part.text)
+        found[-1] += (Prose(first),)
+        found += [(Prose(text),) for text in later]
+    return found
+
+
+def _line_text(line: Line, style: str, language: Language) -> str:
+    text = "".join(
+        f" {equation_tree(part.latex, style, language)['text']} "
+        if isinstance(part, Equation)
+        else part.text
+        for part in line
+    )
+    return re.sub(r"\s+([,;:।?!.)])", r"\1", " ".join(text.split()))
+
+
+def _said(texts: dict[str, str], inside: str, tag: str = "span") -> str:
+    """Marks a line that is read aloud, with its words in every style."""
+    if not any(texts.values()):
+        return inside
+    data = html.escape(json.dumps(texts, ensure_ascii=False))
+    return f'<{tag} data-said="{data}">{inside}</{tag}>'
+
+
+def _own_line(text: str, language: Language) -> str:
+    return _said(dict.fromkeys(language.styles, text), html.escape(text))
+
+
+def _sentences_html(line: Line, language: Language) -> str:
+    return "".join(
+        _said(
+            {style: _line_text(piece, style, language) for style in language.styles},
+            _line_html(piece, language),
+        )
+        for piece in _sentences(line)
+    )
+
+
 def _image_html(block: Block, language: Language) -> str:
     if not block.lines:
-        return f"<p>{language.page['image']}</p>"
-    text = _line_html(block.lines[0], language)
+        return f"<p>{_own_line(language.page['image'], language)}</p>"
+    text = _sentences_html(block.lines[0], language)
     # Marked as English, so a screen reader does not say it in the voice of the page.
-    english = "" if re.search(r"[\u0900-\u0d7f]", text) else ' lang="en"'
-    warning = language.page["machine description"]
+    described = _line_text(block.lines[0], next(iter(language.styles)), language)
+    english = "" if re.search(r"[\u0900-\u0d7f]", described) else ' lang="en"'
+    warning = _own_line(language.page["machine description"], language)
     return f"<p>{warning} <span{english}>{text}</span></p>"
 
 
@@ -147,19 +209,45 @@ def _cell_html(cell: Cell, language: Language) -> str:
     return f"<{tag}{named}{columns}{rows}>{_line_html(cell.line, language)}</{tag}>"
 
 
+def _table_html(rows: tuple[tuple[Cell, ...], ...], language: Language) -> str:
+    """Each row is one line, and its cells are said with the names of their columns."""
+    is_plain = all(cell.columns == cell.rows == 1 for row in rows for cell in row)
+    # shortcut: no names if any cell is wide or tall, until such a table must be heard.
+    names = rows[0] if is_plain and all(cell.head == "col" for cell in rows[0]) else ()
+
+    def row_text(row: tuple[Cell, ...], style: str) -> str:
+        texts = [_line_text(cell.line, style, language) for cell in row]
+        heads = [_line_text(name.line, style, language) for name in names]
+        return ", ".join(
+            f"{heads[n]}: {text}"
+            if n < len(heads) and heads[n] and row[n].head != "col"
+            else text
+            for n, text in enumerate(texts)
+            if text
+        )
+
+    said = "".join(
+        _said(
+            {style: row_text(row, style) for style in language.styles},
+            "".join(_cell_html(cell, language) for cell in row),
+            "tr",
+        )
+        if any(cell.line for cell in row)
+        else f"<tr>{''.join(_cell_html(cell, language) for cell in row)}</tr>"
+        for row in rows
+    )
+    return f'<div class="table"><table>{said}</table></div>'
+
+
 def _block_html(block: Block, heading: str, language: Language) -> str:
-    lines = [_line_html(line, language) for line in block.lines]
+    lines = [_sentences_html(line, language) for line in block.lines]
     match block.kind:
         case "heading":
             return "".join(f"<{heading}>{line}</{heading}>" for line in lines)
         case "list":
             return "<ul>" + "".join(f"<li>{line}</li>" for line in lines) + "</ul>"
         case "table":
-            rows = "".join(
-                f"<tr>{''.join(_cell_html(cell, language) for cell in row)}</tr>"
-                for row in block.rows
-            )
-            return f'<div class="table"><table>{rows}</table></div>'
+            return _table_html(block.rows, language)
         case "image":
             return _image_html(block, language)
     return "".join(f"<p>{line}</p>" for line in lines)
@@ -167,7 +255,7 @@ def _block_html(block: Block, heading: str, language: Language) -> str:
 
 def _page_html(blocks: list[Block], heading: str, language: Language) -> str:
     if not blocks:
-        return f"<p>{language.page['empty page']}</p>"
+        return f"<p>{_own_line(language.page['empty page'], language)}</p>"
     return "\n".join(_block_html(block, heading, language) for block in blocks)
 
 
@@ -180,12 +268,26 @@ def _book_html(pages: list[list[Block]], language: Language) -> str:
     numbered = list(enumerate(pages, 1))
     links = "".join(f'<li><a href="#p{n}">{name} {n}</a></li>' for n, _ in numbered)
     articles = [
-        f'<article aria-labelledby="p{n}">\n<h2 id="p{n}" tabindex="-1">{name} {n}</h2>\n'
+        f'<article aria-labelledby="p{n}">\n<h2 id="p{n}" tabindex="-1">'
+        f"{_own_line(f'{name} {n}', language)}</h2>\n"
         f"{_page_html(blocks, 'h3', language)}\n</article>"
         for n, blocks in numbered
     ]
     nav = f'<nav aria-label="{language.page["pages"]}"><ul>{links}</ul></nav>'
     return "\n".join([nav, *articles])
+
+
+def _read_aloud(
+    title: str, pages: list[list[Block]], language: Language
+) -> tuple[str, str]:
+    """The heading and the body, ending with a line that says the page is over."""
+    body = _book_html(pages, language)
+    first = next(iter(_said_in(body)), {})
+    # Many pages start with their own title, which is then heard only once.
+    is_repeated = title in first.values()
+    heading = html.escape(title) if is_repeated else _own_line(title, language)
+    end = _own_line(language.page["page end"], language)
+    return heading, f"{body}\n<p>{end}</p>"
 
 
 def _own_words(language: Language) -> dict:
@@ -237,8 +339,10 @@ def reader_page(
     """
     template = _with_texts(TEMPLATE.read_text(encoding="utf-8"), language)
     equations = equations_in([block for blocks in pages for block in blocks])
+    heading, body = _read_aloud(title, pages, language)
     return (
         template.replace("{{title}}", html.escape(title))
+        .replace("{{heading}}", heading)
         .replace("{{head}}", head)
         .replace("{{top}}", top)
         .replace("{{foot}}", foot)
@@ -250,5 +354,5 @@ def reader_page(
             "{{changes}}", _script_json(changes_from_previous(equations, language))
         )
         .replace("{{audio}}", _script_json(audio or {}))
-        .replace("{{body}}", _book_html(pages, language))
+        .replace("{{body}}", body)
     )

@@ -11,8 +11,7 @@ from PIL import Image, ImageDraw
 from sumjho.audio import missing_texts, saved_audio
 from sumjho.document import Block, equations_in
 from sumjho.languages import LANGUAGES
-from sumjho.languages.base import Language
-from sumjho.reader_page import reader_page, spoken_texts
+from sumjho.reader_page import reader_page, reading_texts, spoken_texts
 
 FILES = Path(__file__).with_name("site_files")
 ICON_SIZES = (192, 512)
@@ -69,10 +68,18 @@ def _icon(size: int) -> Image.Image:
 
 
 def _copy_audio(
-    blocks: list[Block], language: Language, audio: Path, folder: Path
+    page: SitePage, blocks: list[Block], audio: Path, folder: Path
 ) -> dict[str, str]:
-    """The voice of a style goes along only if all its lines are recorded."""
-    lines = [spoken_texts(blocks, style, language) for style in language.styles]
+    """Of each style, the equations or the whole page go along only if fully recorded."""
+    language = LANGUAGES[page.language]
+    lines = [
+        texts
+        for style in language.styles
+        for texts in (
+            spoken_texts(blocks, style, language),
+            reading_texts(page.title, [blocks], style, language),
+        )
+    ]
     code = language.sarvam_code
     recorded = [
         t for texts in lines if not missing_texts(texts, audio, code) for t in texts
@@ -145,7 +152,7 @@ def build_site(readings: dict[str, list[Block]], audio: Path, folder: Path) -> N
         text = reader_page(
             page.title,
             [blocks],
-            _copy_audio(blocks, language, audio, folder),
+            _copy_audio(page, blocks, audio, folder),
             head=HEAD,
             top=home,
             foot=_credit(page),

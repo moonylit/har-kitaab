@@ -125,10 +125,10 @@ def test_page_keeps_headings_prose_tables_and_equations_in_order():
     )
 
     order = [
-        "<h2>भाग 1</h2>",
-        "<p>यदि ",
-        "x square बराबर है four",
-        "है &lt;b&gt;</p>",
+        ">भाग 1</span></h2>",
+        ">यदि ",
+        'aria-label="x square बराबर है four"',
+        "है &lt;b&gt;</span></p>",
         "<td>29</td>",
     ]
     positions = [page.index(piece) for piece in order]
@@ -142,7 +142,7 @@ def test_book_has_a_heading_and_a_link_for_every_page():
 
     links = re.findall(r'<a href="#(\w+)">', page)
     assert links == re.findall(r'<h2 id="(\w+)"', page) == ["p1", "p2"]
-    assert "<h3>भाग 1</h3>" in page
+    assert re.search(r"<h3><span [^>]*>भाग 1</span></h3>", page)
     assert HINDI_PAGE.page["empty page"] in page
 
 
@@ -286,6 +286,6 @@ def test_machine_written_picture_descriptions_carry_a_warning():
 
     page = reader_page("परीक्षा", [blocks])
 
-    assert page.count(HINDI_PAGE.page["machine description"]) == 2
-    assert '<span lang="en">A circle</span>' in page
-    assert "<span>एक वृत्त</span>" in page
+    assert page.count(f">{HINDI_PAGE.page['machine description']}</span>") == 2
+    assert re.search(r'<span lang="en"><span [^>]*>A circle</span></span>', page)
+    assert re.search(r"<span><span [^>]*>एक वृत्त</span></span>", page)
