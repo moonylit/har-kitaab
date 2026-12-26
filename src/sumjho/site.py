@@ -3,15 +3,17 @@
 import html
 import json
 import shutil
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from sumjho.audio import missing_texts, saved_audio
+from sumjho.audio import audio_name
 from sumjho.document import Block, equations_in
 from sumjho.languages import LANGUAGES
+from sumjho.languages.base import Language
 from sumjho.reader_page import reader_page, reading_texts, spoken_texts
+from sumjho.translation import Translations
 
 FILES = Path(__file__).with_name("site_files")
 ICON_SIZES = (192, 512)
@@ -47,13 +49,18 @@ SITE_PAGES = (
 def _credit(page: SitePage) -> str:
     if page.source is None:
         text = LANGUAGES[page.language].page["our page"]
-        return f"<footer><p>{text}</p></footer>"
+        return f'<footer><p data-ui="our page">{text}</p></footer>'
     return (
-        f'<footer><p>मूल पन्ना: <a href="{html.escape(page.source)}">TESS-India</a>, '
+        f'<footer><p data-for="own">मूल पन्ना: <a href="{html.escape(page.source)}">TESS-India</a>, '
         "The Open University के नेतृत्व में और UK aid के सहयोग से। लाइसेंस: "
         '<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>। '
         "हमने पन्ने को मशीन से पढ़कर सुनने लायक बनाया है। यह बदला हुआ पन्ना भी इसी "
-        "लाइसेंस में है।</p></footer>"
+        "लाइसेंस में है।</p>"
+        f'<p data-for="english" hidden>Original page: <a href="{html.escape(page.source)}">'
+        "TESS-India</a>, led by The Open University and funded by UK aid. Licence: "
+        '<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. '
+        "A machine read and changed this page so that it can be heard. The changed page has "
+        "the same licence.</p></footer>"
     )
 
 
@@ -67,28 +74,25 @@ def _icon(size: int) -> Image.Image:
     return icon
 
 
+def language_of(page: SitePage, translations: dict[str, Translations]) -> Language:
+    known = translations.get(page.language, {})
+    return replace(LANGUAGES[page.language], translations=known)
+
+
 def _copy_audio(
-    page: SitePage, blocks: list[Block], audio: Path, folder: Path
+    page: SitePage, blocks: list[Block], language: Language, audio: Path, folder: Path
 ) -> dict[str, str]:
     """Of each style, the equations or the whole page go along only if fully recorded."""
-    language = LANGUAGES[page.language]
-    lines = [
-        texts
-        for style in language.styles
+    names: dict[str, str] = {}
+    for style in language.styles:
         for texts in (
             spoken_texts(blocks, style, language),
             reading_texts(page.title, [blocks], style, language),
-        )
-    ]
-    code = language.sarvam_code
-    recorded = [
-        t for texts in lines if not missing_texts(texts, audio, code) for t in texts
-    ]
-    if not recorded:
-        return {}
-    links = saved_audio(recorded, audio, code)
+        ):
+            files = {t: audio_name(t, language.voice_code(t, style)) for t in texts}
+            if all((audio / name).exists() for name in files.values()):
+                names |= files
     (folder / "audio").mkdir(exist_ok=True)
-    names = {text: Path(link).name for text, link in links.items()}
     for name in names.values():
         shutil.copyfile(audio / name, folder / "audio" / name)
     return {text: f"../audio/{name}" for text, name in names.items()}
@@ -137,24 +141,32 @@ def _home(readings: dict[str, list[Block]]) -> str:
     return template.replace("{{pages}}", "\n".join(groups))
 
 
-def build_site(readings: dict[str, list[Block]], audio: Path, folder: Path) -> None:
-    """readings has the blocks of exactly the pages in SITE_PAGES."""
+def build_site(
+    readings: dict[str, list[Block]],
+    audio: Path,
+    folder: Path,
+    translations: dict[str, Translations] | None = None,
+) -> None:
+    """readings has the blocks of exactly the pages in SITE_PAGES.
+
+    translations has the words of the pages in their other styles, for each language.
+    """
     names = {page.name for page in SITE_PAGES}
     if wrong := sorted(names ^ readings.keys()):
         raise ValueError(f"missing, or not allowed on the site: {', '.join(wrong)}")
     folder.mkdir(parents=True, exist_ok=True)
     for page in SITE_PAGES:
-        blocks, language = readings[page.name], LANGUAGES[page.language]
-        home = f'<p><a href="../">{language.page["all pages"]}</a></p>'
+        blocks, language = readings[page.name], language_of(page, translations or {})
+        link = f'<a href="../" data-ui="all pages">{language.page["all pages"]}</a>'
         voice = (
             "../question" if language.code == "hi" else f"../question/{language.code}"
         )
         text = reader_page(
             page.title,
             [blocks],
-            _copy_audio(page, blocks, audio, folder),
+            _copy_audio(page, blocks, language, audio, folder),
             head=HEAD,
-            top=home,
+            top=f"<p>{link}</p>",
             foot=_credit(page),
             ask_at=voice,
             language=language,

@@ -96,9 +96,26 @@ three styles, and the page remembers the choice:
 | Pure Hindi | एक्स का वर्ग धन 5 एक्स बराबर 0 |
 | English | x squared plus 5 x is equal to 0 |
 
-Only the equations change. The words of the page stay in Hindi, and so do Hindi words inside
-an equation, such as लम्ब and कर्ण. The 50 test equations are written out in all three styles
+The words of the page change too, once they are translated (see below). Hindi words inside an
+equation, such as लम्ब and कर्ण, stay in Hindi. The 50 test equations are written out in all three styles
 in `results/spoken_equations.md`. **No person has checked the wording yet.**
+
+## The whole page in Hindi, Hinglish or English
+
+The same three buttons change the words of the book, and our own buttons and help. "शुद्ध
+हिंदी" is always the book as it is printed. A book in another language has its own words and
+English.
+
+- `--translate`, for `make_site.py` and `make_reader_page.py`, sends the sentences to Sarvam's
+  translation. It shows the cost and asks first, and no sentence is paid for twice.
+- Equations are never translated. Each one is replaced by a mark such as {1} and put back
+  afterwards. If a mark is lost or doubled, the sentence stays as the book has it.
+- Hinglish is made from the English translation.
+- A page in translated words says that a machine translated them and that they can be wrong.
+- The words for the website are kept in `data/translations/`, where a person can correct them.
+
+**Not run yet:** the pages of the website are not translated, so only the equations, buttons and
+help change on them for now.
 
 ## Books in Marathi, Bengali, Telugu and Tamil
 

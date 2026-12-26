@@ -1,24 +1,31 @@
 """Turn a PDF or page pictures into one reader page in output/.
 
 Without files it uses the scans of the reading test, which are already paid for.
-With --voice it also makes Sarvam's voice for the whole page. It asks before paying.
+With --translate the words of the book also change with the style, and with --voice
+Sarvam's voice says the whole page. Both show the cost and ask first.
 """
 
 import argparse
 import sys
+from dataclasses import replace
 from pathlib import Path
 
-from sumjho import book, reader
-from sumjho.audio import cost_in_rupees, make_audio, missing_texts, saved_audio
+from sumjho import audio, book, reader, translation
 from sumjho.document import Block, read_document
 from sumjho.languages import LANGUAGES, WORDINGS
 from sumjho.languages.base import Language
-from sumjho.reader_page import reader_page, reading_texts, spoken_texts
+from sumjho.reader_page import (
+    reader_page,
+    reading_texts,
+    spoken_texts,
+    words_to_translate,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
 OUTPUT = ROOT / "output"
 AUDIO = OUTPUT / "audio"
+TRANSLATIONS = OUTPUT / "translations"
 RUPEES_PER_PAGE = 0.5
 
 
@@ -67,17 +74,32 @@ def add_voice(
     books: dict[str, list[list[Block]]], style: str, language: Language
 ) -> None:
     texts = [t for book in books.items() for t in texts_of(*book, style, language)]
-    needed = missing_texts(texts, AUDIO, language.sarvam_code)
+    needed = audio.missing_texts(texts, AUDIO, language.sarvam_code)
     if not needed:
         print("All the audio is already saved. Nothing to pay.")
         return
     client = reader.sarvam_client(ROOT / ".env")
-    cost = cost_in_rupees(needed)
+    cost = audio.cost_in_rupees(needed)
     reader.ask_to_pay(
         f"Make {len(needed)} lines of audio for about {cost:.2f} rupees + GST?"
     )
-    made = make_audio(client, needed, AUDIO, language.sarvam_code)
+    made = audio.make_audio(client, needed, AUDIO, language.sarvam_code)
     print(f"Made {made} audio files.")
+
+
+def translate(books: dict[str, list[list[Block]]], language: Language) -> None:
+    words = [
+        w for name, pages in books.items() for w in words_to_translate(name, pages)
+    ]
+    file, styles = TRANSLATIONS / f"{language.code}.json", list(language.styles)
+    cost = translation.cost_in_rupees(words, translation.load(file), styles)
+    if not cost:
+        print("All the words are already translated. Nothing to pay.")
+        return
+    client = reader.sarvam_client(ROOT / ".env")
+    reader.ask_to_pay(f"Translate the words for about {cost:.2f} rupees + GST?")
+    lost = translation.translate(client, words, language.sarvam_code, styles, file)
+    print(f"{len(lost)} sentences lost an equation and stay as printed.")
 
 
 def main() -> None:
@@ -97,6 +119,9 @@ def main() -> None:
         help="add Sarvam's voice in this style, or in the first one of the language",
     )
     parser.add_argument(
+        "--translate", action="store_true", help="translate the words of the book"
+    )
+    parser.add_argument(
         "--dark-ok", action="store_true", help="send pages that look too dark"
     )
     options = parser.parse_args()
@@ -112,6 +137,10 @@ def main() -> None:
             if files
             else reading_test_scans()
         )
+        if options.translate:
+            translate(books, language)
+        saved = translation.load(TRANSLATIONS / f"{language.code}.json")
+        language = replace(language, translations=saved)
         if style:
             add_voice(books, style, language)
     except reader.ReadingError as error:
@@ -120,8 +149,8 @@ def main() -> None:
     for name, pages in books.items():
         path = OUTPUT / f"reader_{name}.html"
         texts = [t for s in language.styles for t in texts_of(name, pages, s, language)]
-        audio = saved_audio(texts, AUDIO, language.sarvam_code)
-        page = reader_page(name, pages, audio, language=language)
+        sounds = audio.saved_audio(texts, AUDIO, language.sarvam_code)
+        page = reader_page(name, pages, sounds, language=language)
         path.write_text(page, encoding="utf-8")
         print(f"Wrote {path.relative_to(ROOT)}")
 

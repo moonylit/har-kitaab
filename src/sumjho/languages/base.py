@@ -1,22 +1,11 @@
 """What a language needs: how its equations sound and every text on its pages."""
 
+import re
 from dataclasses import dataclass, field
 
-ENGLISH_PARTS = {
-    "again": "again",
-    "slow": "slower",
-    "numerator": "numerator",
-    "denominator": "denominator",
-    "above": "top",
-    "below": "bottom",
-    "root": "root",
-    "power": "power",
-    "left": "left side",
-    "right": "right side",
-    "next": "next",
-    "back": "back",
-    "change": "what changed",
-}
+from sumjho.languages.english import ENGLISH_PARTS, ENGLISH_TEXTS, Texts
+
+__all__ = ["ENGLISH_PARTS", "Language", "QuestionWords"]
 
 
 @dataclass(frozen=True)
@@ -44,6 +33,18 @@ class Language:
     # Patterns in the words of a book that are said in another way than they are printed.
     read_as: tuple[tuple[str, str], ...] = ()
 
+    # For each style, the words of the book in it. Without them the page stays as printed.
+    translations: dict[str, dict[str, str]] = field(default_factory=dict)
+
     @property
     def sarvam_code(self) -> str:
         return f"{self.code}-IN"
+
+    def texts(self, style: str) -> "Texts | Language":
+        """The help, buttons and messages of the page while this style is chosen."""
+        return ENGLISH_TEXTS if style == "english" else self
+
+    def voice_code(self, text: str, style: str) -> str:
+        """An English voice cannot say words of the book that are not translated."""
+        is_english = style == "english" and not re.search(r"[\u0900-\u0d7f]", text)
+        return "en-IN" if is_english else self.sarvam_code

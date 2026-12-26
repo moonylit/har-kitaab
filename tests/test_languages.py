@@ -31,6 +31,18 @@ def slots(text):
 
 
 @pytest.mark.parametrize("code", NEW)
+def test_english_has_every_text_with_the_same_slots(code):
+    english = NEW[code].texts("english")
+
+    assert len(english.help) == len(HINDI_PAGE.help)
+    for kind in ("page", "messages", "asking"):
+        ours, hindi = getattr(english, kind), getattr(HINDI_PAGE, kind)
+        assert ours.keys() == hindi.keys()
+        for name, text in ours.items():
+            assert name == "names" or slots(text) == slots(hindi[name]), name
+
+
+@pytest.mark.parametrize("code", NEW)
 def test_a_page_has_every_text_with_the_same_slots(code):
     language = NEW[code]
 
@@ -159,11 +171,13 @@ async function run() {
     answers.push(spoken.textContent);
   }
   const lang = [spoken.lang, equations[0].lang];
+  const helpTitle = () => document.getElementById("help-title").textContent;
+  const title = helpTitle();
   useStyle("english");
   equations[0].click();
   await wait(80);
   return {answers, lang, english: [spoken.textContent, spoken.lang],
-    title: document.getElementById("help-title").textContent,
+    title, englishTitle: helpTitle(),
     styles: styles.map((button) => button.textContent)};
 }
 run().catch((error) => ({error: String(error)})).then((result) =>
@@ -193,4 +207,5 @@ def test_a_page_answers_questions_in_its_language(code, tmp_path):
     said, spoken_in = seen["english"]
     assert (said, spoken_in) == ("x is equal to y cubed over 2", "en-IN")
     assert seen["title"] == language.page["help title"]
+    assert seen["englishTitle"] == "How to listen"
     assert seen["styles"] == list(language.styles.values())
