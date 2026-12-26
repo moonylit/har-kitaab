@@ -123,8 +123,8 @@ has two styles, the language's own words and English.
   Tamil 8 of 8, Telugu 6 of 8. In Telugu Sarvam lost `sin` and `cos` in one equation and the
   fraction line in another. The page says that these two can't be read. The pictures are clean
   pages made by a script, not scans, and one page in each language is a very small test.
-- Sarvam's voice and spoken questions have not been tried in these languages, and neither
-  has a real book.
+- Sarvam's voice is recorded for these four pages. Spoken questions have not been tried in
+  these languages, and neither has a real book.
 
 ## School maths from class 6 to 12
 
@@ -185,8 +185,14 @@ on each page. No other book can end up on the site.
 
 - nothing switched on: the screen reader reads, as on any page
 - the voice of the phone or computer itself: free, says every line, also without internet
-- Sarvam's recorded voice: only where all equations of the page are recorded, which so far is
-  p4 in pure Hindi. Lines that are not recorded, such as "क्या बदला", come from the phone.
+- Sarvam's recorded voice: only where all equations of the page are recorded. That is every
+  page in the first style of its language (Hinglish, Marathi, Bengali, Telugu, Tamil), and p4
+  in pure Hindi too. Lines that are not recorded, such as "क्या बदला" and the answers that
+  name what is missing, come from the phone.
+
+`python scripts/make_site.py --voice` makes these recordings. It shows the cost and asks
+first. The last 634 of these lines cost about 53 rupees + GST on 2026-12-26. **No person
+has checked how they sound yet.**
 
 A page with recordings opens in the recorded style, and a tap on an equation plays it at once.
 Moving over an equation with a screen reader still reads it in the screen reader's own voice.
