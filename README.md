@@ -114,8 +114,13 @@ English.
 - A page in translated words says that a machine translated them and that they can be wrong.
 - The words for the website are kept in `data/translations/`, where a person can correct them.
 
-**Not run yet:** the pages of the website are not translated, so only the equations, buttons and
-help change on them for now.
+**Do not trust the translation of maths without checking it.** The nine pages of the website were
+translated on 26 December 2026. No sentence lost an equation, but of the 161 English sentences
+82 were corrected afterwards, and in about 40 of them the maths itself was wrong. "Real only when
+the number is not negative" had become "only when it is negative", and similar triangles had
+become isosceles and congruent ones. Of the 109 Hinglish sentences 54 were corrected. An AI
+assistant made these corrections; no teacher or speaker of the languages has checked them yet.
+A new book gets the translation without any such check.
 
 ## Books in Marathi, Bengali, Telugu and Tamil
 

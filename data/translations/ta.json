@@ -1,0 +1,17 @@
+{
+ "english": {
+  "சமன்பாடுகளின் மீள்பார்வை": "Revision of equations",
+  "இருபடிச் சமன்பாடு": "Quadratic equation",
+  "இந்த இருபடிச் சமன்பாட்டைக் காரணிப்படுத்தித் தீர்க்கலாம்.": "This quadratic equation can be solved by factorising.",
+  "இரண்டு காரணிகளின் பெருக்கற்பலன் பூச்சியம் என்றால், அவற்றில் ஒன்று பூச்சியம் ஆகும்.": "If the product of two factors is zero, then one of them is zero.",
+  "நேரியல் சமன்பாடு": "Linear equation",
+  "இந்தச் சமன்பாட்டில் x இன் மதிப்பைக் கண்டுபிடிக்க வேண்டும்.": "We need to find the value of x in this equation.",
+  "இரு பக்கங்களிலிருந்தும் ஒரே எண்ணைக் கழித்தால் சமன்பாடு மாறாது.": "Subtracting the same number from both sides does not change the equation.",
+  "கடைசியாக இரு பக்கங்களையும் x இன் கெழுவால் வகுக்கிறோம்.": "Finally, we divide both sides by the coefficient of x.",
+  "நீங்களே செய்யுங்கள்: {1} எனில் x என்ன?": "Do it yourself: If {1}, what is x?",
+  "சூத்திரங்கள்": "Formulas",
+  "எந்த இருபடிச் சமன்பாட்டின் மூலங்களும் இந்தச் சூத்திரத்தால் கிடைக்கும்.": "The roots of any quadratic equation are given by this formula.",
+  "எந்தக் கோணத்துக்கும் இந்தச் சூத்திரம் உண்மை.": "The formula is true for all angles.",
+  "வட்டத்தின் பரப்பளவை அதன் ஆரத்திலிருந்து கண்டுபிடிக்கிறோம்.": "We find the area of a circle by its radius."
+ }
+}

@@ -1,6 +1,7 @@
 """The words of a page change with its style, and its equations stay the same."""
 
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -15,6 +16,7 @@ from sumjho.translation import (
     can_be_translated,
     cost_in_rupees,
     in_other_words,
+    keeps_equations,
     load,
     translate,
     words_of,
@@ -267,3 +269,15 @@ def test_the_open_equation_stays_open_in_every_style(seen):
 
 def test_an_english_voice_is_enough_for_a_page_in_english(seen):
     assert seen["offered"] == [True, False, False]
+
+
+def test_the_saved_translations_of_the_website_keep_every_equation():
+    # A person can correct these files by hand and lose a mark such as {1}.
+    files = sorted((Path(__file__).parents[1] / "data" / "translations").glob("*.json"))
+    assert [file.stem for file in files] == ["bn", "hi", "mr", "ta", "te"]
+    for file in files:
+        for words in load(file).values():
+            lost = [
+                text for text, new in words.items() if not keeps_equations(text, new)
+            ]
+            assert lost == [], file.name

@@ -1,0 +1,17 @@
+{
+ "english": {
+  "সমীকরণের পুনরালোচনা": "Revision of equations",
+  "দ্বিঘাত সমীকরণ": "Quadratic equation",
+  "এই দ্বিঘাত সমীকরণ উৎপাদকে বিশ্লেষণ করে সমাধান করা যায়।": "This quadratic equation can be solved by factorization.",
+  "দুটি উৎপাদকের গুণফল শূন্য হলে তাদের একটি শূন্য হয়।": "If the product of two factors is zero, then one of them is zero.",
+  "রৈখিক সমীকরণ": "Linear equation",
+  "এই সমীকরণে x এর মান বের করতে হবে।": "We need to find the value of x in this equation.",
+  "দুই দিক থেকে একই সংখ্যা বিয়োগ করলে সমীকরণ বদলায় না।": "Subtracting the same number from both sides of the equation does not change the equation.",
+  "শেষে দুই দিককে x এর সহগ দিয়ে ভাগ করা হয়।": "Finally, both sides are divided by the coefficient of x.",
+  "নিজে করো: যদি {1} হয়, তবে x কত?": "Do it yourself: If {1}, what is x?",
+  "সূত্র": "Formulas",
+  "যে কোনো দ্বিঘাত সমীকরণের বীজ এই সূত্র দিয়ে পাওয়া যায়।": "The roots of any quadratic equation can be found using this formula.",
+  "যে কোনো কোণের জন্য এই সূত্র সত্য।": "This formula is true for any angle.",
+  "বৃত্তের ক্ষেত্রফল তার ব্যাসার্ধ থেকে বের করা হয়।": "The area of a circle is calculated from its radius."
+ }
+}
