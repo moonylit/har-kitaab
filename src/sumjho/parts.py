@@ -1,6 +1,6 @@
 """The parts inside an equation, and what each place is called."""
 
-from har_kitaab.equation import (
+from sumjho.equation import (
     Above,
     Bars,
     Big,
@@ -21,8 +21,8 @@ from har_kitaab.equation import (
     Sym,
     is_value_and_condition,
 )
-from har_kitaab.languages import WORDINGS
-from har_kitaab.speech import speak
+from sumjho.languages import WORDINGS
+from sumjho.speech import speak
 
 
 def terms_of(items: tuple[Node, ...]) -> list[tuple[Node, ...]]:

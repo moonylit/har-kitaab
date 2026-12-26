@@ -1,7 +1,7 @@
 """Bengali: the words of its maths and the texts of its pages. Not checked by a speaker."""
 
-from har_kitaab.languages.base import ENGLISH_PARTS, Language, QuestionWords
-from har_kitaab.wording import Wording
+from sumjho.languages.base import ENGLISH_PARTS, Language, QuestionWords
+from sumjho.wording import Wording
 
 BENGALI = Wording(
     letters={
@@ -315,8 +315,8 @@ BENGALI_PAGE = Language(
         "empty page": "এই পাতায় কিছু পড়া যায়নি।",
         "machine description": "এখানে একটি ছবি আছে। পরের বর্ণনা মেশিনের লেখা এবং ভুল হতে পারে:",
         "image": "এখানে একটি ছবি আছে, যার বর্ণনা নেই।",
-        "all pages": "হর কিতাব: সব পাতা",
-        "our page": "এই পাতা হর কিতাব লিখেছে। বাংলা শব্দগুলি এখনও কেউ যাচাই করেননি।",
+        "all pages": "Sumjho: সব পাতা",
+        "our page": "এই পাতা Sumjho লিখেছে। বাংলা শব্দগুলি এখনও কেউ যাচাই করেননি।",
     },
     messages={
         "nothingInside": "এর ভিতরে আর কিছু নেই",

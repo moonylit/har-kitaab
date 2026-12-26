@@ -11,7 +11,7 @@ import httpx
 import pytest
 from sarvamai.core.api_error import ApiError
 
-from har_kitaab.questions import (
+from sumjho.questions import (
     ADDRESS,
     MAX_BYTES,
     QuestionDesk,

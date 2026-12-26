@@ -5,9 +5,9 @@ import json
 import pytest
 from browser import run_in_browser
 
-from har_kitaab.document import read_document
-from har_kitaab.languages.hindi import HINDI_PAGE, UNREADABLE
-from har_kitaab.reader_page import reader_page, spoken_texts
+from sumjho.document import read_document
+from sumjho.languages.hindi import HINDI_PAGE, UNREADABLE
+from sumjho.reader_page import reader_page, spoken_texts
 
 EQUATIONS = {
     "half": r"x=\frac{1}{2}",

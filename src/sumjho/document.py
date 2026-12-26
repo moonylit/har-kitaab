@@ -4,9 +4,9 @@ import re
 from dataclasses import dataclass, replace
 from html.parser import HTMLParser
 
-from har_kitaab.equation import Node, Num, ParseError, Sym, parse
-from har_kitaab.notation import plain_form
-from har_kitaab.tokens import BARE_FUNCTIONS
+from sumjho.equation import Node, Num, ParseError, Sym, parse
+from sumjho.notation import plain_form
+from sumjho.tokens import BARE_FUNCTIONS
 
 # Books may print the digits of their own script: Hindi, Bengali, Telugu and Tamil.
 DIGITS = str.maketrans(

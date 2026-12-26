@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "har-kitaab"
+name = "sumjho"
 version = "0.0.1"
 description = "Turns scanned Hindi maths books into books a blind student can read."
 readme = "README.md"
@@ -27,4 +27,4 @@ testpaths = ["tests"]
 extend-select = ["I", "B", "UP"]
 
 [tool.setuptools.package-data]
-har_kitaab = ["*.html", "*.js", "site_files/*"]
+sumjho = ["*.html", "*.js", "site_files/*"]

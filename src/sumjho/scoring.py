@@ -9,8 +9,8 @@ from pathlib import Path
 
 from latex2mathml.converter import convert
 
-from har_kitaab.equation import Node, ParseError, parse
-from har_kitaab.notation import plain_form
+from sumjho.equation import Node, ParseError, parse
+from sumjho.notation import plain_form
 
 KINDS = ("clean", "scan")
 OUR_PAGES = ("p4", "p5")

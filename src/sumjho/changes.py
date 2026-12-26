@@ -5,7 +5,7 @@ Only what is different is said, and nothing about why it changed.
 
 from dataclasses import dataclass, replace
 
-from har_kitaab.equation import (
+from sumjho.equation import (
     LEADERS,
     SIGNS_THAT_CAN_LEAD,
     Above,
@@ -19,9 +19,9 @@ from har_kitaab.equation import (
     Row,
     Script,
 )
-from har_kitaab.languages import WORDINGS
-from har_kitaab.parts import parts, place_name, terms_of
-from har_kitaab.speech import speak
+from sumjho.languages import WORDINGS
+from sumjho.parts import parts, place_name, terms_of
+from sumjho.speech import speak
 
 # A longer part is not repeated, because the student has just heard it.
 MOST_WORDS_REPEATED = 4

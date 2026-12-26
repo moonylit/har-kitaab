@@ -1,6 +1,6 @@
 import pytest
 
-from har_kitaab.document import (
+from sumjho.document import (
     Block,
     Cell,
     Equation,
@@ -10,7 +10,7 @@ from har_kitaab.document import (
     read_document,
     split_line,
 )
-from har_kitaab.equation import parse
+from sumjho.equation import parse
 
 
 def found(text):

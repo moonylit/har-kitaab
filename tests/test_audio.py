@@ -3,8 +3,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from har_kitaab.audio import cost_in_rupees, make_audio, missing_texts, saved_audio
-from har_kitaab.reader import ReadingError
+from sumjho.audio import cost_in_rupees, make_audio, missing_texts, saved_audio
+from sumjho.reader import ReadingError
 
 
 class FakeVoice:

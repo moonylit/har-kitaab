@@ -8,12 +8,12 @@ import argparse
 import sys
 from pathlib import Path
 
-from har_kitaab import book, reader
-from har_kitaab.audio import cost_in_rupees, make_audio, missing_texts, saved_audio
-from har_kitaab.document import Block, read_document
-from har_kitaab.languages import LANGUAGES, WORDINGS
-from har_kitaab.languages.base import Language
-from har_kitaab.reader_page import reader_page, spoken_texts
+from sumjho import book, reader
+from sumjho.audio import cost_in_rupees, make_audio, missing_texts, saved_audio
+from sumjho.document import Block, read_document
+from sumjho.languages import LANGUAGES, WORDINGS
+from sumjho.languages.base import Language
+from sumjho.reader_page import reader_page, spoken_texts
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"

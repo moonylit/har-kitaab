@@ -7,7 +7,7 @@ the start and end are said. A power or subscript without an end is one item long
 import re
 from dataclasses import fields, is_dataclass
 
-from har_kitaab.equation import (
+from sumjho.equation import (
     PREFIX_SYMBOLS,
     Above,
     Bars,
@@ -33,8 +33,8 @@ from har_kitaab.equation import (
     Text,
     is_value_and_condition,
 )
-from har_kitaab.languages import WORDINGS
-from har_kitaab.wording import Wording
+from sumjho.languages import WORDINGS
+from sumjho.wording import Wording
 
 FUNCTION_LETTERS = set("fghpqP")
 INVERSE = Row((Op("-"), Num("1")))

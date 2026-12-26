@@ -1,7 +1,7 @@
 """Telugu: the words of its maths and the texts of its pages. Not checked by a speaker."""
 
-from har_kitaab.languages.base import ENGLISH_PARTS, Language, QuestionWords
-from har_kitaab.wording import Wording
+from sumjho.languages.base import ENGLISH_PARTS, Language, QuestionWords
+from sumjho.wording import Wording
 
 TELUGU = Wording(
     letters={
@@ -315,8 +315,8 @@ TELUGU_PAGE = Language(
         "empty page": "ఈ పేజీలో ఏమీ చదవలేకపోయాం.",
         "machine description": "ఇక్కడ ఒక చిత్రం ఉంది. తర్వాతి వివరణ యంత్రం రాసింది, తప్పు కావచ్చు:",
         "image": "ఇక్కడ ఒక చిత్రం ఉంది, దానికి వివరణ లేదు.",
-        "all pages": "హర్ కితాబ్: అన్ని పేజీలు",
-        "our page": "ఈ పేజీని హర్ కితాబ్ రాసింది. తెలుగు పదాలను ఇంకా ఎవరూ సరిచూడలేదు.",
+        "all pages": "Sumjho: అన్ని పేజీలు",
+        "our page": "ఈ పేజీని Sumjho రాసింది. తెలుగు పదాలను ఇంకా ఎవరూ సరిచూడలేదు.",
     },
     messages={
         "nothingInside": "దీని లోపల ఇంకేమీ లేదు",

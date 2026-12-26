@@ -1,6 +1,6 @@
 """The texts of a page in Hindi. Its three speaking styles are in wording.py."""
 
-from har_kitaab.languages.base import ENGLISH_PARTS, Language
+from sumjho.languages.base import ENGLISH_PARTS, Language
 
 UNREADABLE = "यह समीकरण पढ़ा नहीं जा सका"
 
@@ -47,8 +47,8 @@ HINDI_PAGE = Language(
         "empty page": "इस पन्ने पर कुछ पढ़ा नहीं जा सका।",
         "machine description": "यहाँ एक चित्र है। आगे का वर्णन मशीन ने लिखा है और ग़लत हो सकता है:",
         "image": "यहाँ एक चित्र है, जिसका वर्णन नहीं है।",
-        "all pages": "हर किताब: सभी पन्ने",
-        "our page": "यह पन्ना हर किताब ने लिखा है।",
+        "all pages": "Sumjho: सभी पन्ने",
+        "our page": "यह पन्ना Sumjho ने लिखा है।",
     },
     messages={
         "nothingInside": "इसके अंदर और कुछ नहीं है",

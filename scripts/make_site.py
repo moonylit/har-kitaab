@@ -10,10 +10,10 @@ from functools import partial
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
-from har_kitaab import book, reader
-from har_kitaab.document import read_document
-from har_kitaab.questions import QuestionDesk, SiteWithQuestions, cost_in_rupees
-from har_kitaab.site import SITE_PAGES, build_site
+from sumjho import book, reader
+from sumjho.document import read_document
+from sumjho.questions import QuestionDesk, SiteWithQuestions, cost_in_rupees
+from sumjho.site import SITE_PAGES, build_site
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "results" / "raw"

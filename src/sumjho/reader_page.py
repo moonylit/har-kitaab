@@ -8,13 +8,13 @@ from pathlib import Path
 
 from latex2mathml.converter import convert
 
-from har_kitaab.changes import what_changed
-from har_kitaab.document import Block, Cell, Equation, Line, equations_in
-from har_kitaab.equation import Node, ParseError, Relation, Sym, parse
-from har_kitaab.languages import LANGUAGES, WORDINGS
-from har_kitaab.languages.base import Language
-from har_kitaab.parts import parts, place_name
-from har_kitaab.speech import speak
+from sumjho.changes import what_changed
+from sumjho.document import Block, Cell, Equation, Line, equations_in
+from sumjho.equation import Node, ParseError, Relation, Sym, parse
+from sumjho.languages import LANGUAGES, WORDINGS
+from sumjho.languages.base import Language
+from sumjho.parts import parts, place_name
+from sumjho.speech import speak
 
 TEMPLATE = Path(__file__).with_name("reader_page.html")
 QUESTIONS = Path(__file__).with_name("questions.js")

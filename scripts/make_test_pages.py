@@ -4,8 +4,8 @@ from pathlib import Path
 
 from PIL import Image
 
-from har_kitaab.languages import LANGUAGES
-from har_kitaab.pages import (
+from sumjho.languages import LANGUAGES
+from sumjho.pages import (
     DPI,
     check_page_html,
     fill_equations,
@@ -14,8 +14,8 @@ from har_kitaab.pages import (
     save_scan,
     screenshot_html,
 )
-from har_kitaab.photos import PHOTOS, make_photo
-from har_kitaab.scoring import key_is_confirmed
+from sumjho.photos import PHOTOS, make_photo
+from sumjho.scoring import key_is_confirmed
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"

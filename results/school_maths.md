@@ -4,7 +4,7 @@ Our own equations, written for each chapter; none is copied from a book. They sh
 which kinds of equation have words, not how well a real chapter reads.
 
 Not checked by a person yet. Read each line aloud and note what sounds wrong.
-The words are in `src/har_kitaab/wording.py`. Fix them there, then run
+The words are in `src/sumjho/wording.py`. Fix them there, then run
 `python scripts/write_spoken_equations.py`, which writes this file again.
 
 ## Class 6: Patterns in Mathematics

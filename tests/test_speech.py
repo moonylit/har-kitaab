@@ -2,16 +2,16 @@ from pathlib import Path
 
 import pytest
 
-from har_kitaab.equation import (
+from sumjho.equation import (
     FUNCTIONS,
     JOINERS,
     OPERATORS,
     SYMBOLS,
     parse,
 )
-from har_kitaab.languages import LANGUAGES, WORDINGS
-from har_kitaab.pages import load_key
-from har_kitaab.speech import speak
+from sumjho.languages import LANGUAGES, WORDINGS
+from sumjho.pages import load_key
+from sumjho.speech import speak
 
 KEY = load_key(Path(__file__).resolve().parents[1] / "data" / "key.json")
 STYLES = list(WORDINGS)

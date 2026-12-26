@@ -3,11 +3,11 @@ import json
 import pytest
 from browser import run_in_browser
 
-from har_kitaab.audio import audio_name
-from har_kitaab.document import read_document
-from har_kitaab.languages import LANGUAGES
-from har_kitaab.reader_page import spoken_texts
-from har_kitaab.site import SITE_PAGES, build_site
+from sumjho.audio import audio_name
+from sumjho.document import read_document
+from sumjho.languages import LANGUAGES
+from sumjho.reader_page import spoken_texts
+from sumjho.site import SITE_PAGES, build_site
 
 WIDE = "<table><tr>" + "<td>लंबा शब्द</td>" * 12 + "</tr></table>"
 
@@ -281,6 +281,6 @@ def test_spoken_text_does_not_cover_a_phone_with_big_text(phone):
 def test_opened_pages_and_their_voice_work_without_a_network(phone):
     assert phone["pageSaved"] and phone["homeSaved"] and phone["soundSaved"]
     assert phone["offlinePage"] == 3
-    assert phone["offlineHome"] == "हर किताब"
+    assert phone["offlineHome"] == "Sumjho"
     assert phone["offlineSound"] == [206, "234"]
     assert phone["neverOpened"] == 0

@@ -1,10 +1,12 @@
-# Har Kitaab
+# Sumjho
 
-Har Kitaab is being built to take a scanned Hindi maths book
-and turn it into a book a blind student can read,
-with every equation spoken in natural Hindi.
+**Maths you can hear.** Sumjho takes a scanned maths book and turns it into a book a blind
+student can listen to, with every equation spoken. It started with Hindi and also has Marathi,
+Bengali, Telugu and Tamil.
 
-**Who it's for:** blind students who study maths in Hindi.
+The name is "sum" + "samjho" (understand).
+
+**Who it's for:** blind students who study maths in Indian languages.
 
 **Status: just started**
 

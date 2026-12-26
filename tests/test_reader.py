@@ -7,7 +7,7 @@ from sarvamai.doc_ai.types.doc_ai_get_results_response import (
     DocAiGetResultsResponse_Digitise,
 )
 
-from har_kitaab import reader
+from sumjho import reader
 
 RESULTS = DocAiGetResultsResponse_Digitise(
     job_id="job-1",

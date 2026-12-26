@@ -1,8 +1,8 @@
 import pytest
 from PIL import Image
 
-from har_kitaab import book, reader
-from har_kitaab.photos import PHOTOS, make_photo, paper_light
+from sumjho import book, reader
+from sumjho.photos import PHOTOS, make_photo, paper_light
 
 LIGHTS = {"straight": True, "tilted": True, "low light": False}
 

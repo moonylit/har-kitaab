@@ -3,9 +3,9 @@
 import sys
 from pathlib import Path
 
-from har_kitaab import book, reader, scoring
-from har_kitaab.languages import LANGUAGES
-from har_kitaab.pages import load_key
+from sumjho import book, reader, scoring
+from sumjho.languages import LANGUAGES
+from sumjho.pages import load_key
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"

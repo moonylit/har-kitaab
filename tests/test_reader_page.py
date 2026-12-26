@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from har_kitaab.document import equations_in, read_document, to_latex
-from har_kitaab.equation import parse
-from har_kitaab.languages import WORDINGS
-from har_kitaab.languages.hindi import HINDI_PAGE, UNREADABLE
-from har_kitaab.pages import find_edge
-from har_kitaab.reader_page import (
+from sumjho.document import equations_in, read_document, to_latex
+from sumjho.equation import parse
+from sumjho.languages import WORDINGS
+from sumjho.languages.hindi import HINDI_PAGE, UNREADABLE
+from sumjho.pages import find_edge
+from sumjho.reader_page import (
     changes_from_previous,
     equation_tree,
     reader_page,

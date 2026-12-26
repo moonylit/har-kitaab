@@ -1,7 +1,7 @@
 """Tamil: the words of its maths and the texts of its pages. Not checked by a speaker."""
 
-from har_kitaab.languages.base import ENGLISH_PARTS, Language, QuestionWords
-from har_kitaab.wording import ENGLISH_LETTERS, Wording
+from sumjho.languages.base import ENGLISH_PARTS, Language, QuestionWords
+from sumjho.wording import ENGLISH_LETTERS, Wording
 
 TAMIL = Wording(
     # Tamil script writes b and p, and d and t, the same way, so letters stay in English.
@@ -290,8 +290,8 @@ TAMIL_PAGE = Language(
         "empty page": "இந்தப் பக்கத்தில் எதையும் படிக்க முடியவில்லை.",
         "machine description": "இங்கே ஒரு படம் உள்ளது. அடுத்த விளக்கத்தை இயந்திரம் எழுதியது, அது தவறாக இருக்கலாம்:",
         "image": "இங்கே ஒரு படம் உள்ளது, அதற்கு விளக்கம் இல்லை.",
-        "all pages": "ஹர் கிதாப்: எல்லாப் பக்கங்களும்",
-        "our page": "இந்தப் பக்கத்தை ஹர் கிதாப் எழுதியது. தமிழ்ச் சொற்களை இன்னும் யாரும் சரிபார்க்கவில்லை.",
+        "all pages": "Sumjho: எல்லாப் பக்கங்களும்",
+        "our page": "இந்தப் பக்கத்தை Sumjho எழுதியது. தமிழ்ச் சொற்களை இன்னும் யாரும் சரிபார்க்கவில்லை.",
     },
     messages={
         "nothingInside": "இதன் உள்ளே வேறு எதுவும் இல்லை",

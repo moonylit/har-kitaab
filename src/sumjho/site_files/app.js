@@ -3,7 +3,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   const worker = new URL("sw.js", document.currentScript.src);
   const keep = async (addresses) => {
     await navigator.serviceWorker.ready;
-    const cache = await caches.open("har-kitaab");
+    const cache = await caches.open("sumjho");
     await cache.addAll(addresses);
   };
   // Without a saved copy the page still works online, so a failure only gets logged.
