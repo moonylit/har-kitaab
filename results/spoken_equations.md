@@ -171,9 +171,9 @@ The words are in `src/sumjho/wording.py`. Fix them there, then run
 ## p5
 
 1. `\sin\theta=\frac{\text{लम्ब}}{\text{कर्ण}}`
-   - hinglish: साइन थीटा बराबर है लम्ब upon कर्ण
+   - hinglish: साइन थीटा बराबर है perpendicular upon hypotenuse
    - hindi: साइन थीटा बराबर लम्ब बटा कर्ण
-   - english: sine theta is equal to लम्ब over कर्ण
+   - english: sine theta is equal to perpendicular over hypotenuse
 2. `\tan\theta=\frac{\sin\theta}{\cos\theta}`
    - hinglish: टैन थीटा बराबर है साइन थीटा upon कॉस थीटा
    - hindi: टैन थीटा बराबर साइन थीटा बटा कॉस थीटा

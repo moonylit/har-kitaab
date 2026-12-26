@@ -103,7 +103,7 @@ const LINE_GAP_MS = 300;
 const SLOW_RATE = 0.6;
 // Our own texts in the language of the book and in English, and the ones in use now.
 const TEXTS = {{texts}};
-const textsOf = (name) => name === "english" ? TEXTS.english : TEXTS.own;
+const textsOf = (name) => TEXTS[name] ?? TEXTS.own;
 let MESSAGES = TEXTS.own.messages;
 let ASKING = TEXTS.own.asking;
 // The styles in which the words of the book are translated.
@@ -501,7 +501,7 @@ function label() {
     // If the page says it, the label is short so the equation is not heard twice.
     const { text } = treeOf(element);
     element.lang = languageOf(text);
-    element.setAttribute("aria-roledescription", textsOf(element.lang === LANGUAGE ? "" : "english").page.equation);
+    element.setAttribute("aria-roledescription", textsOf(element.lang !== LANGUAGE ? "english" : style === "english" ? "own" : style).page.equation);
     element.setAttribute("aria-label", pageSays(text) ? `${number + 1}` : text);
   });
 }

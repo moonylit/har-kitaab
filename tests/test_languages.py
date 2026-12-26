@@ -42,6 +42,34 @@ def test_english_has_every_text_with_the_same_slots(code):
             assert name == "names" or slots(text) == slots(hindi[name]), name
 
 
+def test_a_page_in_hinglish_says_equation_and_not_samikaran():
+    texts = HINDI_PAGE.texts("hinglish")
+    ours = [*texts.help, *texts.page.values(), *texts.messages.values()]
+    ours += [text for text in texts.asking.values() if isinstance(text, str)]
+
+    assert [text for text in ours if "समीकरण" in text] == []
+    assert len(texts.help) == len(HINDI_PAGE.help)
+    for kind in ("page", "messages", "asking"):
+        hinglish, hindi = getattr(texts, kind), getattr(HINDI_PAGE, kind)
+        assert hinglish.keys() == hindi.keys()
+        for name, text in hinglish.items():
+            assert name == "names" or slots(text) == slots(hindi[name]), name
+
+
+@pytest.mark.parametrize(
+    ("style", "said"),
+    [
+        ("hinglish", "साइन थीटा बराबर है perpendicular upon hypotenuse"),
+        ("hindi", "साइन थीटा बराबर लम्ब बटा कर्ण"),
+        ("english", "sine theta is equal to perpendicular over hypotenuse"),
+    ],
+)
+def test_the_sides_of_a_triangle_are_said_in_the_words_of_the_style(style, said):
+    ratio = parse(r"\sin\theta=\frac{\text{लम्ब}}{\text{कर्ण}}")
+
+    assert speak(ratio, style) == said
+
+
 @pytest.mark.parametrize("code", NEW)
 def test_a_page_has_every_text_with_the_same_slots(code):
     language = NEW[code]

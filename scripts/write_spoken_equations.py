@@ -6,7 +6,7 @@ from pathlib import Path
 
 from sumjho.document import to_latex
 from sumjho.equation import parse
-from sumjho.languages import WORDINGS
+from sumjho.languages import LANGUAGES
 from sumjho.pages import load_key
 from sumjho.speech import speak
 
@@ -22,7 +22,9 @@ HOW_TO_CORRECT = [
 
 def spoken(number: int, latex: str) -> list[str]:
     equation = parse(to_latex(latex))
-    lines = [f"   - {style}: {speak(equation, style)}" for style in WORDINGS]
+    lines = [
+        f"   - {style}: {speak(equation, style)}" for style in LANGUAGES["hi"].styles
+    ]
     return [f"{number}. `{latex}`", *lines]
 
 

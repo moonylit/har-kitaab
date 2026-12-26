@@ -1,6 +1,9 @@
 """The texts of a page in Hindi. Its three speaking styles are in wording.py."""
 
+from dataclasses import replace
+
 from sumjho.languages.base import ENGLISH_PARTS, Language
+from sumjho.languages.hinglish import hinglish_texts
 
 UNREADABLE = "यह समीकरण पढ़ा नहीं जा सका"
 CLASSES = {"VI": 6, "VII": 7, "VIII": 8, "IX": 9, "X": 10, "XI": 11, "XII": 12}
@@ -17,7 +20,7 @@ READ_AS = (
     *((rf"कक्षा {roman}(?=\s)", f"कक्षा {n}") for roman, n in CLASSES.items()),
 )
 
-HINDI_PAGE = Language(
+HINDI = Language(
     code="hi",
     read_as=READ_AS,
     name="हिंदी",
@@ -53,7 +56,7 @@ HINDI_PAGE = Language(
         "line next": "अगली लाइन",
         "open equation": "समीकरण खोलें",
         "book page": "पेज नंबर",
-        "page end": "पन्ना ख़त्म।",
+        "page end": "यह पन्ना यहाँ ख़त्म हुआ।",
         "translated": "ये शब्द मशीन ने बदले हैं और ग़लत हो सकते हैं। किताब के अपने शब्द “शुद्ध हिंदी” में हैं।",
         "controls": "समीकरण के बटन",
         "go in": "अंदर जाएँ",
@@ -69,7 +72,7 @@ HINDI_PAGE = Language(
         "page": "पन्ना",
         "pages": "पन्ने",
         "empty page": "इस पन्ने पर कुछ पढ़ा नहीं जा सका।",
-        "machine description": "चित्र है। मशीन का वर्णन, ग़लत हो सकता है:",
+        "machine description": "यहाँ एक चित्र है। मशीन ने इसके बारे में यह लिखा है, जो ग़लत हो सकता है:",
         "image": "यहाँ एक चित्र है, जिसका वर्णन नहीं है।",
         "all pages": "Sumjho: सभी पन्ने",
         "our page": "यह पन्ना Sumjho ने लिखा है।",
@@ -139,3 +142,5 @@ HINDI_PAGE = Language(
         },
     },
 )
+
+HINDI_PAGE = replace(HINDI, style_texts={"hinglish": hinglish_texts(HINDI)})

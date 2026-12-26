@@ -1,6 +1,6 @@
 """The words of the three speaking styles. The grammar around them is in speech.py."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 HINDI_LETTERS = {
     "a": "ए",
@@ -269,7 +269,17 @@ class Wording:
     after: dict[str, str]
     above: dict[str, str]
     texts: dict[str, str]
+    # Hindi words inside the equations of a book, in a style that says them otherwise.
+    hindi_words: dict[str, str] = field(default_factory=dict)
 
+
+# The sides of a right-angled triangle, which Hindi books write inside equations.
+SIDES = {
+    "लम्ब": "perpendicular",
+    "लंब": "perpendicular",
+    "कर्ण": "hypotenuse",
+    "आधार": "base",
+}
 
 HINDI = Wording(
     letters=HINDI_LETTERS,
@@ -441,6 +451,7 @@ HINDI = Wording(
     },
 )
 HINGLISH = Wording(
+    hindi_words=SIDES,
     letters=ENGLISH_LETTERS,
     names=HINGLISH_NAMES,
     capital="capital",
@@ -601,6 +612,7 @@ HINGLISH = Wording(
     },
 )
 ENGLISH = Wording(
+    hindi_words=SIDES,
     letters=ENGLISH_LETTERS,
     names=ENGLISH_NAMES,
     capital="capital",

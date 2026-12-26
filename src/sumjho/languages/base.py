@@ -35,6 +35,8 @@ class Language:
 
     # For each style, the words of the book in it. Without them the page stays as printed.
     translations: dict[str, dict[str, str]] = field(default_factory=dict)
+    # Our own texts in another style of this language, such as Hinglish.
+    style_texts: dict[str, Texts] = field(default_factory=dict)
 
     @property
     def sarvam_code(self) -> str:
@@ -42,7 +44,9 @@ class Language:
 
     def texts(self, style: str) -> "Texts | Language":
         """The help, buttons and messages of the page while this style is chosen."""
-        return ENGLISH_TEXTS if style == "english" else self
+        return (
+            ENGLISH_TEXTS if style == "english" else self.style_texts.get(style, self)
+        )
 
     def voice_code(self, text: str, style: str) -> str:
         """An English voice cannot say words of the book that are not translated."""

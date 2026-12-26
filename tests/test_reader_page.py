@@ -9,7 +9,8 @@ import pytest
 from sumjho.document import equations_in, read_document, to_latex
 from sumjho.equation import parse
 from sumjho.languages import WORDINGS
-from sumjho.languages.hindi import HINDI_PAGE, UNREADABLE
+from sumjho.languages.hindi import HINDI_PAGE
+from sumjho.languages.hinglish import ASKING
 from sumjho.pages import find_edge
 from sumjho.reader_page import (
     changes_from_previous,
@@ -149,7 +150,7 @@ def test_book_has_a_heading_and_a_link_for_every_page():
 def test_unreadable_equation_says_so_and_is_still_shown():
     page = reader_page("परीक्षा", [formulas(r"\iint x < 1")])
 
-    assert f'aria-label="{UNREADABLE}"' in page
+    assert f'aria-label="{ASKING["unreadable"]}"' in page
     assert r"<code>\iint x &lt; 1</code>" in page
 
 
@@ -181,9 +182,9 @@ KEY_PRESSES = [
     (["ArrowDown", " "], "left side: x"),
     (["ArrowDown", "ArrowLeft"], "यह पहला हिस्सा है"),
     (["ArrowDown", "ArrowDown"], "इसके अंदर और कुछ नहीं है"),
-    (["ArrowUp"], "आप पूरे समीकरण पर हैं"),
+    (["ArrowUp"], "आप पूरी equation पर हैं"),
     (["ArrowRight"], "y square"),
-    (["ArrowRight", "ArrowRight"], "यह आख़िरी समीकरण है"),
+    (["ArrowRight", "ArrowRight"], "यह आख़िरी equation है"),
 ]
 
 # A headless window may get focus late or never, so real focus events are blocked

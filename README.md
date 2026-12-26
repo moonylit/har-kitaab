@@ -96,9 +96,10 @@ three styles, and the page remembers the choice:
 | Pure Hindi | एक्स का वर्ग धन 5 एक्स बराबर 0 |
 | English | x squared plus 5 x is equal to 0 |
 
-The words of the page change too, once they are translated (see below). Hindi words inside an
-equation, such as लम्ब and कर्ण, stay in Hindi. The 50 test equations are written out in all three styles
-in `results/spoken_equations.md`. **No person has checked the wording yet.**
+The words of the page change too, once they are translated (see below). The names of the
+sides of a triangle that Hindi books write inside equations, such as लम्ब, are said in English in
+Hinglish and English. The printed equation does not change. The 50 test equations are written
+out in all three styles in `results/spoken_equations.md`. **No person has checked the wording yet.**
 
 ## The whole page in Hindi, Hinglish or English
 
@@ -110,7 +111,7 @@ English.
   translation. It shows the cost and asks first, and no sentence is paid for twice.
 - Equations are never translated. Each one is replaced by a mark such as {1} and put back
   afterwards. If a mark is lost or doubled, the sentence stays as the book has it.
-- Hinglish is made from the English translation.
+- Hinglish is made from the English translation. Our own buttons and help are in Hinglish too.
 - A page in translated words says that a machine translated them and that they can be wrong.
 - The words for the website are kept in `data/translations/`, where a person can correct them.
 
@@ -118,8 +119,9 @@ English.
 translated on 26 December 2026. No sentence lost an equation, but of the 161 English sentences
 82 were corrected afterwards, and in about 40 of them the maths itself was wrong. "Real only when
 the number is not negative" had become "only when it is negative", and similar triangles had
-become isosceles and congruent ones. Of the 109 Hinglish sentences 54 were corrected. An AI
-assistant made these corrections; no teacher or speaker of the languages has checked them yet.
+become isosceles and congruent ones. The 109 Hinglish sentences sounded translated, so they
+were written again in the words a teacher would use in class. An AI assistant did all this; no
+teacher or speaker of the languages has checked it yet.
 A new book gets the translation without any such check.
 
 ## Books in Marathi, Bengali, Telugu and Tamil
@@ -211,9 +213,9 @@ pictures. So a student does not need a second app for the words between the equa
 - Some things are said as a person would read them, and stay as printed on the screen: 2.5x,
   "सेमी²", "कक्षा IX" and a lone "=".
 
-All nine pages of the website are recorded in the first style of their language: 247 lines,
-about 17 minutes. The sentences were the last 181 of them, for about 32 rupees + GST on
-2026-12-26. **No person has checked how they sound yet.**
+All nine pages of the website are recorded in the first style of their language, and the five
+Hindi pages in pure Hindi too. English comes from the voice of the phone or computer.
+**No person has checked how the recordings sound yet.**
 
 ## The website
 
@@ -232,13 +234,13 @@ on each page. No other book can end up on the site.
 - nothing switched on: the screen reader reads, as on any page
 - the voice of the phone or computer itself: free, says every line, also without internet
 - Sarvam's recorded voice, for equations: only where all equations of the page are recorded. That is every
-  page in the first style of its language (Hinglish, Marathi, Bengali, Telugu, Tamil), and p4
-  in pure Hindi too. Lines that are not recorded, such as "क्या बदला" and the answers that
+  page in the first style of its language (Hinglish, Marathi, Bengali, Telugu, Tamil), and p1 to
+  p5 in pure Hindi too. Lines that are not recorded, such as "क्या बदला" and the answers that
   name what is missing, come from the phone.
 
 `python scripts/make_site.py --voice` makes these recordings. It shows the cost and asks
-first. The last 634 lines of the equations cost about 53 rupees + GST on 2026-12-26. **No person
-has checked how they sound yet.**
+first. The last 388 lines, for the Hinglish sentences and pure Hindi, cost about 56 rupees + GST
+on 2026-12-26.
 
 A page with recordings opens in the recorded style, and a tap on an equation plays it at once.
 Moving over an equation with a screen reader still reads it in the screen reader's own voice.

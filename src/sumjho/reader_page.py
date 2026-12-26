@@ -135,12 +135,13 @@ def _script_json(value: dict | list | str) -> str:
 def _equation_html(latex: str, language: Language) -> str:
     trees = {style: equation_tree(latex, style, language) for style in language.styles}
     text = next(iter(trees.values()))["text"]
+    texts = language.texts(next(iter(trees)))
     data = html.escape(json.dumps(trees, ensure_ascii=False))
-    is_readable = text != language.asking["unreadable"]
+    is_readable = text != texts.asking["unreadable"]
     picture = convert(latex) if is_readable else f"<code>{html.escape(latex)}</code>"
     return (
         '<span class="equation" tabindex="0" role="application" '
-        f'aria-roledescription="{language.page["equation"]}" '
+        f'aria-roledescription="{texts.page["equation"]}" '
         f'aria-label="{html.escape(text)}" '
         f'data-parts="{data}"><span aria-hidden="true">{picture}</span></span>'
     )
@@ -392,7 +393,7 @@ def _label(name: str, text: str) -> str:
 
 
 def _all_texts(language: Language) -> dict:
-    """Our own texts, in the language of the book and in English."""
+    """Our own texts, in the language of the book and in its other styles."""
     return {
         name: {
             "help": texts.help,
@@ -403,6 +404,7 @@ def _all_texts(language: Language) -> dict:
         for name, texts in {
             "own": language,
             "english": language.texts("english"),
+            **language.style_texts,
         }.items()
     }
 
