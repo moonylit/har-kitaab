@@ -1,4 +1,5 @@
 const CACHE = "sumjho";
+const LONGEST_WAIT_MS = 2000;
 const SHELL = ["./", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -14,20 +15,22 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
-// The saved copy comes first, so a slow network never holds up a page. A new copy is
-// fetched behind it for next time. Sound files never change under the same name.
+// The new page comes first, or an update would only be seen the second time. The saved copy
+// answers without a network or on a slow one. Sound files never change under the same name.
 async function answer(event) {
   const cache = await caches.open(CACHE);
   const address = event.request.url.split(/[?#]/)[0];
   const saved = await cache.match(address);
   if (saved && address.endsWith(".mp3")) return part(event.request, saved);
   if (!saved) return fetch(event.request);
-  event.waitUntil(
-    fetch(address)
-      .then((fresh) => fresh.ok && !fresh.redirected && cache.put(address, fresh))
-      .catch(() => {}), // Offline: the saved copy stays.
-  );
-  return saved;
+  const isNew = (fresh) => fresh.ok && !fresh.redirected;
+  const asked = fetch(address, { cache: "no-cache" });
+  const kept = asked.then((fresh) => isNew(fresh) && cache.put(address, fresh.clone()));
+  event.waitUntil(kept.catch(() => {})); // Offline: the saved copy stays.
+  return Promise.race([
+    asked.then((fresh) => (isNew(fresh) ? fresh : saved), () => saved),
+    new Promise((done) => setTimeout(() => done(saved), LONGEST_WAIT_MS)),
+  ]);
 }
 
 // Players ask for a piece of a sound file, and some refuse the whole file instead.

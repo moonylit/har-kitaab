@@ -193,6 +193,11 @@ async function run() {
   const sound = Object.values(frame.contentWindow.eval("AUDIO"))[0];
   const soundUrl = new URL(sound, frame.contentWindow.location).href;
   result.soundSaved = await saved(soundUrl);
+  const cache = await caches.open("sumjho");
+  await cache.put("/p4/", new Response("<p>old</p>", {headers: {"Content-Type": "text/html"}}));
+  page = await load("/p4/");
+  result.afterUpdate = page.querySelectorAll(".equation").length;
+  await until(async () => (await (await cache.match("/p4/")).text()) !== "<p>old</p>");
   await fetch("/offline");
   page = await load("/p4/");
   result.offlinePage = page?.querySelectorAll(".equation").length;
@@ -301,6 +306,10 @@ def test_buttons_are_big_and_nothing_is_cut_off(phone, boxes, fits):
 
 def test_spoken_text_does_not_cover_a_phone_with_big_text(phone):
     assert phone["spokenHeight"] <= 740 / 3
+
+
+def test_a_changed_page_is_shown_at_once_and_not_its_old_copy(phone):
+    assert phone["afterUpdate"] == 3
 
 
 def test_opened_pages_and_their_voice_work_without_a_network(phone):
