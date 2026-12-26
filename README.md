@@ -157,7 +157,8 @@ Sarvam's descriptions of pictures carry a warning, because one we checked was wr
 
 Add `--voice` for Sarvam's voice on the equations in Hinglish, or `--voice hindi` for pure
 Hindi. It shows the cost and asks first. Its button is there in every style and
-switches to the recorded one. The same page and the same line are never paid for twice, and audio is not kept in this repo.
+switches to the recorded one. The same page and the same line are never paid for twice, and
+audio is not kept in this repo.
 
 **Tried on one real chapter:** chapter 4 of the NCERT Class 10 maths book in Hindi, 12 pages
 from the PDF, not from photos. The code finds 209 equations, and they match the book. One
@@ -186,6 +187,10 @@ on each page. No other book can end up on the site.
 - the voice of the phone or computer itself: free, says every line, also without internet
 - Sarvam's recorded voice: only where all equations of the page are recorded, which so far is
   p4 in pure Hindi. Lines that are not recorded, such as "क्या बदला", come from the phone.
+
+A page with recordings opens in the recorded style, and a tap on an equation plays it at once.
+Moving over an equation with a screen reader still reads it in the screen reader's own voice.
+The button turns the recording off.
 
 Only one of them speaks at a time. A browser voice that would send the text to a company is
 not used. Many Windows computers have no Hindi voice of their own; the page then says so, and

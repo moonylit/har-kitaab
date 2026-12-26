@@ -203,6 +203,7 @@ window.addEventListener("focus", (event) => {
     return Promise.resolve();
   };
   const results = [];
+  voice.click(); // Off, so the screen reader says each line.
   for (const keys of SEQUENCES) {
     const seen = [];
     equations[0].focus();

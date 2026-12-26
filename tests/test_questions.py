@@ -185,6 +185,7 @@ const typed = async (text) => {
 };
 async function run() {
   const result = {answers: [], understood: REFUSED.map(understand)};
+  voice.click(); // Off, so the screen reader says each answer.
   for (const [index, questions] of CASES) {
     equations[index].click();
     let answer;

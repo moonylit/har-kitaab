@@ -117,17 +117,23 @@ let current;
 let timer;
 let slowly = false;
 let choices = [];
+let hasChosenVoice = false;
+let turn = 0;
 
 {{questions}}
 
 const isOn = (button) => button.getAttribute("aria-pressed") === "true";
 // The page itself says the text, so the screen reader must not say it too.
-const pageSays = (text) => isOn(phoneVoice) || Boolean(isOn(voice) && AUDIO[text]);
+// Until a voice is chosen the recording only answers a tap or a key, and moving to an
+// equation is left to the screen reader.
+const pageSays = (text) => hasChosenVoice
+  && (isOn(phoneVoice) || Boolean(isOn(voice) && AUDIO[text]));
 const treeOf = (element) => trees.get(element)[style];
 // An English voice cannot say Hindi words, so a line with any of them keeps its language.
 const languageOf = (text) => style === "english" && !/[\u0900-\u0d7f]/.test(text) ? "en-IN" : LANGUAGE;
 
 function quiet() {
+  turn += 1;
   player.pause();
   window.speechSynthesis?.cancel();
   clearTimeout(timer);
@@ -153,9 +159,10 @@ function say(text) {
   show(text);
   player.src = AUDIO[text];
   player.playbackRate = slow ? SLOW_RATE : 1;
-  player.play().catch((error) => {
-    // AbortError only means that the next line has started.
-    if (error.name !== "AbortError") announce(text);
+  const mine = turn;
+  player.play().catch(() => {
+    // A sound file may fail late. By then another line may have started, and that one stays.
+    if (mine === turn) announce(text);
   });
 }
 
@@ -385,7 +392,8 @@ const recorded = styles.map((button) => button.dataset.style).find(isRecorded);
 function offerVoices() {
   // Offered in every style, or a page that opens in another one seems to have no voice.
   voice.hidden = !recorded;
-  if (!isRecorded(style)) voice.setAttribute("aria-pressed", "false");
+  if (!hasChosenVoice) voice.setAttribute("aria-pressed", String(isRecorded(style)));
+  else if (!isRecorded(style)) voice.setAttribute("aria-pressed", "false");
   const own = ownVoice(style === "english" ? "en" : LANGUAGE);
   phoneVoice.hidden = !equations.length || !own;
   noVoice.hidden = !equations.length || Boolean(own);
@@ -411,6 +419,7 @@ styles.forEach((button) => button.addEventListener("click", () => {
 }));
 [voice, phoneVoice].forEach((chosen, index, both) => chosen.addEventListener("click", () => {
   const turnOn = !isOn(chosen);
+  hasChosenVoice = true;
   if (turnOn && chosen === voice && !isRecorded(style)) {
     useStyle(recorded);
     remember();
@@ -421,7 +430,7 @@ styles.forEach((button) => button.addEventListener("click", () => {
   label();
 }));
 const last = remembered();
-useStyle(styles.some((button) => button.dataset.style === last) ? last : style);
+useStyle(styles.some((button) => button.dataset.style === last) ? last : recorded ?? style);
 </script>
 </body>
 </html>

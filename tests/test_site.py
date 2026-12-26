@@ -119,6 +119,15 @@ async function run() {
     .find((button) => button.dataset.style === name).click();
   const voice = page.getElementById("voice");
   const about = (element) => [element.getAttribute("aria-label"), element.lang];
+  const inStyle = () => page.querySelector("#styles [aria-pressed=true]").dataset.style;
+  const played = () => {
+    const { src } = frame.contentWindow.eval("player");
+    return src && new URL(src).pathname.startsWith("/audio/");
+  };
+  result.opens = [inStyle(), voice.getAttribute("aria-pressed"), about(first)[0], played()];
+  first.click();
+  result.firstTap = played();
+  await wait(100); // The made-up sound file is refused a moment later.
   result.styles = {};
   for (const name of ["hinglish", "english", "hindi"]) {
     choose(name);
@@ -129,12 +138,9 @@ async function run() {
   }
   choose("hinglish");
   voice.click();
-  result.voiceOn = [voice.getAttribute("aria-pressed"),
-    page.querySelector("#styles [aria-pressed=true]").dataset.style];
-  first.click();
-  result.plays = new URL(frame.contentWindow.eval("player").src).pathname.startsWith("/audio/");
-  await wait(100); // The made-up sound file is refused a moment later.
+  result.voiceOn = [voice.getAttribute("aria-pressed"), inStyle()];
   voice.click();
+  result.voiceStaysOff = voice.getAttribute("aria-pressed");
   const last = [...page.querySelectorAll(".equation")].at(-1);
   choose("hinglish");
   last.click();
@@ -243,7 +249,13 @@ def test_the_page_switches_between_the_three_styles(phone):
 
 def test_the_recorded_voice_brings_its_own_style(phone):
     assert phone["voiceOn"] == ["true", "hindi"]
-    assert phone["plays"]
+    assert phone["voiceStaysOff"] == "false"
+
+
+def test_the_first_tap_speaks_without_choosing_a_voice(phone):
+    # The label stays whole, so a screen reader can read the equation before the tap.
+    assert phone["opens"] == ["hindi", "true", "एक्स बराबर 1 बटा 2", ""]
+    assert phone["firstTap"]
 
 
 def test_the_recorded_voice_stops_in_a_style_without_one(phone):
