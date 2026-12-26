@@ -86,6 +86,16 @@ def test_run_sends_one_job_and_saves_results_without_links(waits, pictures, tmp_
     assert waits == [5]
 
 
+def test_sarvam_is_told_the_language_of_the_page(waits, pictures, tmp_path):
+    doc_ai = FakeDocAi()
+
+    reader.read_pages(
+        SimpleNamespace(doc_ai=doc_ai), pictures, tmp_path / "raw", "ta-IN"
+    )
+
+    assert doc_ai.parse_calls[0]["language"] == "ta-IN"
+
+
 def test_interrupted_run_continues_without_paying_again(waits, pictures, tmp_path):
     raw = tmp_path / "raw"
     raw.mkdir()

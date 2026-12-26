@@ -128,7 +128,7 @@ def _image_html(block: Block, language: Language) -> str:
         return f"<p>{language.page['image']}</p>"
     text = _line_html(block.lines[0], language)
     # Marked as English, so a screen reader does not say it in the voice of the page.
-    english = "" if re.search(r"[\u0900-\u097f]", text) else ' lang="en"'
+    english = "" if re.search(r"[\u0900-\u0d7f]", text) else ' lang="en"'
     warning = language.page["machine description"]
     return f"<p>{warning} <span{english}>{text}</span></p>"
 

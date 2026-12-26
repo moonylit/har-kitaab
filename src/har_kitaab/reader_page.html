@@ -125,7 +125,7 @@ const isOn = (button) => button.getAttribute("aria-pressed") === "true";
 const pageSays = (text) => isOn(phoneVoice) || Boolean(isOn(voice) && AUDIO[text]);
 const treeOf = (element) => trees.get(element)[style];
 // An English voice cannot say Hindi words, so a line with any of them keeps its language.
-const languageOf = (text) => style === "english" && !/[\u0900-\u097f]/.test(text) ? "en-IN" : LANGUAGE;
+const languageOf = (text) => style === "english" && !/[\u0900-\u0d7f]/.test(text) ? "en-IN" : LANGUAGE;
 
 function quiet() {
   player.pause();

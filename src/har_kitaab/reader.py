@@ -95,7 +95,7 @@ def set_aside(raw_dir: Path) -> None:
         raw_dir.rename(raw_dir.with_name(f"raw-{time.strftime('%Y%m%d-%H%M%S')}"))
 
 
-def _start(client: SarvamAI, pictures: list[Path], raw_dir: Path) -> str:
+def _start(client: SarvamAI, pictures: list[Path], raw_dir: Path, language: str) -> str:
     job = load_job(raw_dir)
     if "job_id" in job:
         return job["job_id"]
@@ -107,7 +107,7 @@ def _start(client: SarvamAI, pictures: list[Path], raw_dir: Path) -> str:
         lambda: client.doc_ai.parse(
             idempotency_key=job["idempotency_key"],
             file=files,
-            language="hi-IN",
+            language=language,
             output_format="md",
             content_type="printed",
             request_options=NO_SDK_RETRIES,
@@ -140,10 +140,12 @@ def _download(url: str, headers: dict[str, str] | None) -> bytes:
         return response.read()
 
 
-def read_pages(client: SarvamAI, pictures: list[Path], raw_dir: Path) -> None:
+def read_pages(
+    client: SarvamAI, pictures: list[Path], raw_dir: Path, language: str = "hi-IN"
+) -> None:
     """Run or continue the job; results.json and results.zip end up in raw_dir."""
     raw_dir.mkdir(parents=True, exist_ok=True)
-    job_id = _start(client, pictures, raw_dir)
+    job_id = _start(client, pictures, raw_dir, language)
     _wait(client, job_id, raw_dir)
     results = call(
         lambda: client.doc_ai.get_results(

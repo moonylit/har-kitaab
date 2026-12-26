@@ -19,7 +19,7 @@ OUR_PAGES_MINIMUM = 17
 
 SEPARATORS = re.compile(
     r"(\\text\{[^{}]*\})"  # Hindi inside an equation stays with it
-    r"|<[^<>]*>|\$+|\\[()\[\]]|\\\\|[\n|*#,;:]|[\u0900-\u097f]+"
+    r"|<[^<>]*>|\$+|\\[()\[\]]|\\\\|[\n|*#,;:]|[\u0900-\u0d7f]+"
 )
 
 
