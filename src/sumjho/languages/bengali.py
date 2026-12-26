@@ -306,6 +306,7 @@ BENGALI_PAGE = Language(
         "line back": "আগের লাইন",
         "line next": "পরের লাইন",
         "open equation": "সমীকরণ খুলুন",
+        "book page": "বইয়ের পাতা নম্বর",
         "page end": "পাতা শেষ।",
         "controls": "সমীকরণের বোতাম",
         "go in": "ভিতরে যান",

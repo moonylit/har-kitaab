@@ -41,6 +41,8 @@ class Language:
     # Never recorded.
     asking: dict[str, str | dict]
     words: QuestionWords = QuestionWords()
+    # Patterns in the words of a book that are said in another way than they are printed.
+    read_as: tuple[tuple[str, str], ...] = ()
 
     @property
     def sarvam_code(self) -> str:

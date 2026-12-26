@@ -3,9 +3,23 @@
 from sumjho.languages.base import ENGLISH_PARTS, Language
 
 UNREADABLE = "यह समीकरण पढ़ा नहीं जा सका"
+CLASSES = {"VI": 6, "VII": 7, "VIII": 8, "IX": 9, "X": 10, "XI": 11, "XII": 12}
+READ_AS = (
+    # Two ways in which old Hindi fonts lose a colon.
+    (r"करनारू(?=\s)", "करना:"),
+    (r"ः(?=\s+\d)|(?<=[ािीेो])ः(?=\s)", ":"),
+    (r"['‘]=['’]", "बराबर"),
+    # Quotes and square brackets are not heard.
+    (r"['‘’\[\]]", ""),
+    ("सेमी²", "वर्ग सेंटीमीटर"),
+    ("सेमी³", "घन सेंटीमीटर"),
+    (r"(?<!\S)सेमी(?=[\s,।])", "सेंटीमीटर"),
+    *((rf"कक्षा {roman}(?=\s)", f"कक्षा {n}") for roman, n in CLASSES.items()),
+)
 
 HINDI_PAGE = Language(
     code="hi",
+    read_as=READ_AS,
     name="हिंदी",
     styles={"hinglish": "हिंग्लिश", "hindi": "शुद्ध हिंदी", "english": "अंग्रेज़ी"},
     help=(
@@ -38,7 +52,8 @@ HINDI_PAGE = Language(
         "line back": "पिछली लाइन",
         "line next": "अगली लाइन",
         "open equation": "समीकरण खोलें",
-        "page end": "पन्ना ख़त्म हुआ।",
+        "book page": "पेज नंबर",
+        "page end": "पन्ना ख़त्म।",
         "controls": "समीकरण के बटन",
         "go in": "अंदर जाएँ",
         "come out": "बाहर आएँ",
@@ -53,7 +68,7 @@ HINDI_PAGE = Language(
         "page": "पन्ना",
         "pages": "पन्ने",
         "empty page": "इस पन्ने पर कुछ पढ़ा नहीं जा सका।",
-        "machine description": "यहाँ एक चित्र है। आगे का वर्णन मशीन ने लिखा है और ग़लत हो सकता है:",
+        "machine description": "चित्र है। मशीन का वर्णन, ग़लत हो सकता है:",
         "image": "यहाँ एक चित्र है, जिसका वर्णन नहीं है।",
         "all pages": "Sumjho: सभी पन्ने",
         "our page": "यह पन्ना Sumjho ने लिखा है।",

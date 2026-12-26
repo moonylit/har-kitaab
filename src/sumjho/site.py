@@ -35,7 +35,7 @@ SITE_PAGES = (
     SitePage("p1", "समीकरण हल करने के नियम", f"{TESS_INDIA}76264"),
     SitePage("p2", "समीकरण बनाना और उसकी कहानी सोचना", f"{TESS_INDIA}76264"),
     SitePage("p3", "बीजगणितीय सर्वसमिकाएँ", f"{TESS_INDIA}76643"),
-    SitePage("p4", "द्विघात समीकरण और बीजगणित की दोहराई"),
+    SitePage("p4", "बीजगणित की दोहराई"),
     SitePage("p5", "त्रिकोणमिति और ज्यामिति की दोहराई"),
     SitePage("mr", "समीकरणांची उजळणी", language="mr"),
     SitePage("bn", "সমীকরণের পুনরালোচনা", language="bn"),

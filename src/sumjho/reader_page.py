@@ -23,6 +23,10 @@ HINDI_PAGE = LANGUAGES["hi"]
 # Letters whose power can be asked for by name.
 ASKED_LETTERS = (*"xyznmabcdpqr", "theta", "alpha", "beta")
 SENTENCE_END = re.compile(r"(?<=[।?!])(?=\s)|(?<=[^\d\s]\.)(?=\s)")
+# A letter in the words, such as x or 2.5x, is said as in an equation.
+LETTER = re.compile(r"(?<![\w.,/])(?:\d+(?:\.\d+)?)?[a-z](?!\w|[./]\w)")
+NUMBER = re.compile(r"\d+(?:\.\d+)?")
+INDIAN = re.compile(r"[\u0900-\u0d7f]")
 SAID = re.compile(r'data-said="([^"]*)"')
 
 
@@ -154,10 +158,20 @@ def _sentences(line: Line) -> list[Line]:
     return found
 
 
+def _said_words(text: str, style: str, language: Language) -> str:
+    for printed, said in language.read_as:
+        text = re.sub(printed, said, text)
+    return LETTER.sub(lambda found: speak(parse(found[0]), style), text)
+
+
 def _line_text(line: Line, style: str, language: Language) -> str:
+    # An English "a" is not a letter of an equation.
+    is_ours = any(isinstance(p, Prose) and INDIAN.search(p.text) for p in line)
     text = "".join(
         f" {equation_tree(part.latex, style, language)['text']} "
         if isinstance(part, Equation)
+        else _said_words(part.text, style, language)
+        if is_ours
         else part.text
         for part in line
     )
@@ -192,7 +206,7 @@ def _image_html(block: Block, language: Language) -> str:
     text = _sentences_html(block.lines[0], language)
     # Marked as English, so a screen reader does not say it in the voice of the page.
     described = _line_text(block.lines[0], next(iter(language.styles)), language)
-    english = "" if re.search(r"[\u0900-\u0d7f]", described) else ' lang="en"'
+    english = "" if INDIAN.search(described) else ' lang="en"'
     warning = _own_line(language.page["machine description"], language)
     return f"<p>{warning} <span{english}>{text}</span></p>"
 
@@ -209,6 +223,21 @@ def _cell_html(cell: Cell, language: Language) -> str:
     return f"<{tag}{named}{columns}{rows}>{_line_html(cell.line, language)}</{tag}>"
 
 
+def _footer_html(line: Line, language: Language) -> str:
+    """Of the foot of a page only the page number is said, not the web address."""
+    words = _line_text(line, next(iter(language.styles)), language).split()
+    numbers = [word for word in words if word.isdecimal()]
+    said = " ".join([language.page["book page"], *numbers]) if numbers else ""
+    return _said(dict.fromkeys(language.styles, said), _line_html(line, language))
+
+
+def _cell_text(cell: Cell, style: str, language: Language) -> str:
+    text = _line_text(cell.line, style, language)
+    # Numbers and equations share a table, so they are said in the same words.
+    is_maths = NUMBER.fullmatch(text) or LETTER.fullmatch(text)
+    return speak(parse(text), style) if is_maths else text
+
+
 def _table_html(rows: tuple[tuple[Cell, ...], ...], language: Language) -> str:
     """Each row is one line, and its cells are said with the names of their columns."""
     is_plain = all(cell.columns == cell.rows == 1 for row in rows for cell in row)
@@ -216,8 +245,8 @@ def _table_html(rows: tuple[tuple[Cell, ...], ...], language: Language) -> str:
     names = rows[0] if is_plain and all(cell.head == "col" for cell in rows[0]) else ()
 
     def row_text(row: tuple[Cell, ...], style: str) -> str:
-        texts = [_line_text(cell.line, style, language) for cell in row]
-        heads = [_line_text(name.line, style, language) for name in names]
+        texts = [_cell_text(cell, style, language) for cell in row]
+        heads = [_cell_text(name, style, language) for name in names]
         return ", ".join(
             f"{heads[n]}: {text}"
             if n < len(heads) and heads[n] and row[n].head != "col"
@@ -250,6 +279,8 @@ def _block_html(block: Block, heading: str, language: Language) -> str:
             return _table_html(block.rows, language)
         case "image":
             return _image_html(block, language)
+        case "footer":
+            return f"<p>{_footer_html(block.lines[0], language)}</p>"
     return "".join(f"<p>{line}</p>" for line in lines)
 
 

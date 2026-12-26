@@ -281,6 +281,7 @@ TAMIL_PAGE = Language(
         "line back": "முந்தைய வரி",
         "line next": "அடுத்த வரி",
         "open equation": "சமன்பாட்டைத் திற",
+        "book page": "புத்தகப் பக்க எண்",
         "page end": "பக்கம் முடிந்தது.",
         "controls": "சமன்பாட்டின் பொத்தான்கள்",
         "go in": "உள்ளே செல்",

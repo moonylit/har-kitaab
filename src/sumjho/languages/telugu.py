@@ -306,6 +306,7 @@ TELUGU_PAGE = Language(
         "line back": "ముందటి పంక్తి",
         "line next": "తర్వాతి పంక్తి",
         "open equation": "సమీకరణం తెరవండి",
+        "book page": "పుస్తకంలో పేజీ నంబర్",
         "page end": "పేజీ ముగిసింది.",
         "controls": "సమీకరణం బటన్లు",
         "go in": "లోపలికి వెళ్ళు",

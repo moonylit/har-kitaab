@@ -279,6 +279,7 @@ MARATHI_PAGE = Language(
         "line back": "मागची ओळ",
         "line next": "पुढची ओळ",
         "open equation": "समीकरण उघडा",
+        "book page": "पुस्तकातील पान क्रमांक",
         "page end": "पान संपले.",
         "controls": "समीकरणाची बटणे",
         "go in": "आत जा",

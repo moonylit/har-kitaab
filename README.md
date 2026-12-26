@@ -9,7 +9,7 @@ The name is "sum" + "samjho" (understand).
 
 **Who it's for:** blind students who study maths in Indian languages.
 
-**Status: just started**
+**Status:** nine pages work on a computer. No blind student has tried it yet.
 
 ## Setup (Windows)
 
@@ -184,10 +184,14 @@ pictures. So a student does not need a second app for the words between the equa
 - Nothing starts by itself. While the page reads, the focus stays on the button and nothing is
   announced, so a screen reader should stay silent. **This has not been tried with a real
   screen reader.**
-- The credit and the instructions of our own page are not read, only the book's page.
+- The credit and the instructions of our own page are not read, only the book's page. Of the
+  foot of a page, the page number is read and the web address is not.
+- Some things are said as a person would read them, and stay as printed on the screen: 2.5x,
+  "सेमी²", "कक्षा IX" and a lone "=".
 
-**The sentences are not recorded yet**, only the equations. The nine pages of the website need
-184 more lines, for about 32 rupees + GST.
+All nine pages of the website are recorded in the first style of their language: 247 lines,
+about 17 minutes. The sentences were the last 181 of them, for about 32 rupees + GST on
+2026-12-26. **No person has checked how they sound yet.**
 
 ## The website
 
@@ -211,7 +215,7 @@ on each page. No other book can end up on the site.
   name what is missing, come from the phone.
 
 `python scripts/make_site.py --voice` makes these recordings. It shows the cost and asks
-first. The last 634 of these lines cost about 53 rupees + GST on 2026-12-26. **No person
+first. The last 634 lines of the equations cost about 53 rupees + GST on 2026-12-26. **No person
 has checked how they sound yet.**
 
 A page with recordings opens in the recorded style, and a tap on an equation plays it at once.

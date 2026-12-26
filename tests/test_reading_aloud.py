@@ -35,7 +35,7 @@ LINES = [
     "<b> देखो.",
     HALF,
     "x, y",
-    "x: 1, y: z square बराबर है four",
+    "x: one, y: z square बराबर है four",
     END,
 ]
 
@@ -49,7 +49,7 @@ def test_every_line_is_read_in_the_order_of_the_page():
 
 
 def test_equations_inside_a_sentence_follow_the_style():
-    assert texts(BLOCKS, style="hindi")[2] == "यदि एक्स का वर्ग बराबर 4, तो x क्या है?"
+    assert texts(BLOCKS, style="hindi")[2] == "यदि एक्स का वर्ग बराबर 4, तो एक्स क्या है?"
     assert "x squared is equal to 4" in texts(BLOCKS, style="english")[2]
 
 
@@ -64,7 +64,58 @@ def test_a_title_that_is_also_the_first_line_is_read_once():
 def test_a_row_of_a_table_with_wide_cells_is_read_without_names():
     wide = '<table><tr><th colspan="2">x</th></tr><tr><td>1</td><td>2</td></tr></table>'
 
-    assert texts([{"layout_tag": "table", "text": wide}])[1:-1] == ["x", "1, 2"]
+    assert texts([{"layout_tag": "table", "text": wide}])[1:-1] == ["x", "one, two"]
+
+
+def paragraph(text, tag="paragraph"):
+    return [{"layout_tag": tag, "text": text}]
+
+
+@pytest.mark.parametrize(
+    ("printed", "said"),
+    [
+        ("तैयार करनारू समीकरण", "तैयार करना: समीकरण"),
+        ("कक्षा IX के पाठः 2.6 में", "कक्षा 9 के पाठ: 2.6 में"),
+        ("वीडियोः प्रगति", "वीडियो: प्रगति"),
+        ("अतः यह प्रायः सही है", "अतः यह प्रायः सही है"),
+        ("इन्हें '=' चिह्न के एक ओर रखें", "इन्हें बराबर चिह्न के एक ओर रखें"),
+        ("'5.5 सेमी लंबाई, 12.5 सेमी² है", "5.5 सेंटीमीटर लंबाई, 12.5 वर्ग सेंटीमीटर है"),
+        ("दूसरी से 3x व 2.5x चुनें", "दूसरी से three x व two point five x चुनें"),
+        ("a का मान", "A का मान"),
+        ("देखें www.a.in", "देखें www.a.in"),
+        ("this is a circle", "this is a circle"),
+    ],
+)
+def test_words_are_said_as_a_person_would_read_them(printed, said):
+    assert texts(paragraph(printed))[1] == said
+
+
+def test_letters_in_a_sentence_are_said_in_the_language():
+    said = texts(paragraph("x ची किंमत काढा"), style="marathi", code="mr")
+
+    assert said[1] == "एक्स ची किंमत काढा"
+
+
+@pytest.mark.parametrize(
+    ("foot", "said"),
+    [
+        ("2 www.TESS-India.edu.in", ["पेज नंबर 2"]),
+        ("www.TESS-India.edu.in", []),
+        ("यह अभ्यास घर पर करें", ["यह अभ्यास घर पर करें"]),
+    ],
+)
+def test_the_foot_of_a_page_says_only_its_number(foot, said):
+    blocks = paragraph(foot, "footer")
+
+    assert texts(blocks)[1:-1] == said
+    assert foot in reader_page(TITLE, [read_document(blocks)])
+
+
+def test_a_header_that_the_next_line_repeats_is_read_once():
+    heading = paragraph("সমীকরণের পুনরালোচনা", "section-title")
+
+    assert texts([*paragraph("সমী", "header"), *heading]) == texts(heading)
+    assert texts([*paragraph("গণিত", "header"), *heading])[1] == "গণিত"
 
 
 def test_pictures_and_empty_pages_are_read_too():
