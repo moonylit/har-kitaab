@@ -77,6 +77,19 @@ def test_a_clip_comes_back_as_words(serve):
     assert request["request_options"]["max_retries"] == 0
 
 
+def test_sarvam_is_told_the_language_of_the_page(serve):
+    sarvam = FakeSarvam()
+    port = serve(QuestionDesk(sarvam, 5))
+
+    for path in (ADDRESS, f"{ADDRESS}/ta", f"{ADDRESS}/xx"):
+        send(port, path=path)
+
+    assert [request["language_code"] for request in sarvam.sent] == ["hi-IN", "ta-IN"]
+    hindi, tamil = (request["keyterms"] for request in sarvam.sent)
+    assert {"denominator", "हर", "क्या बदला"} <= set(hindi)
+    assert {"denominator", "பகுதி எண்"} <= set(tamil)
+
+
 def test_the_page_can_see_whether_voice_questions_are_on(serve):
     on = serve(QuestionDesk(FakeSarvam(), 5))
     off = serve(None)

@@ -12,9 +12,16 @@ import httpx
 from sarvamai import SarvamAI
 from sarvamai.core.api_error import ApiError
 
+from har_kitaab.languages import LANGUAGES
+from har_kitaab.languages.base import Language
 from har_kitaab.reader import ReadingError
 
 ADDRESS = "/question"
+# A page in another language than Hindi asks at its own address, such as /question/mr.
+ADDRESSES = {
+    ADDRESS if code == "hi" else f"{ADDRESS}/{code}": language
+    for code, language in LANGUAGES.items()
+}
 MODEL = "saaras:v4"
 # Price before GST, from Sarvam's pricing page on 2026-12-25. It is billed per second.
 RUPEES_PER_MINUTE = 0.49
@@ -30,7 +37,17 @@ CLIP_NAMES = {
 }
 # Words a listener could easily mistake for others.
 KEYTERMS = ["numerator", "denominator", "root", "power", "left side", "right side"]
-KEYTERMS += ["अंश", "हर", "मूल", "घात", "क्या बदला"]
+PARTS = ("numerator", "denominator", "root", "power", "change")
+
+
+def keyterms(language: Language) -> list[str]:
+    """The English words, and those of the pure style of the language."""
+    names = next(
+        n
+        for style, n in reversed(language.asking["names"].items())
+        if style != "english"
+    )
+    return [*KEYTERMS, *(names[part] for part in PARTS)]
 
 
 def cost_in_rupees(questions: int) -> float:
@@ -38,15 +55,15 @@ def cost_in_rupees(questions: int) -> float:
     return questions * MAX_SECONDS * RUPEES_PER_MINUTE / 60
 
 
-def words_in(client: SarvamAI, clip: bytes, kind: str) -> str:
+def words_in(client: SarvamAI, clip: bytes, kind: str, language: Language) -> str:
     """Tried only once, because the student is waiting and can ask again."""
     try:
         answer = client.speech_to_text.transcribe(
             file=(CLIP_NAMES[kind], clip, kind),
             model=MODEL,
             mode="codemix",
-            language_code="hi-IN",
-            keyterms=KEYTERMS,
+            language_code=language.sarvam_code,
+            keyterms=keyterms(language),
             request_options={"max_retries": 0, "timeout_in_seconds": TIMEOUT_SECONDS},
         )
     except ApiError as error:
@@ -65,12 +82,12 @@ class QuestionDesk:
         self.left = most
         self.lock = threading.Lock()
 
-    def ask(self, clip: bytes, kind: str) -> str:
+    def ask(self, clip: bytes, kind: str, language: Language) -> str:
         with self.lock:
             if self.left < 1:
                 raise ReadingError("No questions are left. Start the server again.")
             self.left -= 1
-        return words_in(self.client, clip, kind)
+        return words_in(self.client, clip, kind, language)
 
 
 class SiteWithQuestions(SimpleHTTPRequestHandler):
@@ -81,7 +98,7 @@ class SiteWithQuestions(SimpleHTTPRequestHandler):
         super().__init__(*args, **options)
 
     def do_GET(self):
-        if self.path == ADDRESS and self.desk:
+        if self.path in ADDRESSES and self.desk:
             self._answer(200, {"on": True, "seconds": MAX_SECONDS})
         else:
             super().do_GET()
@@ -90,7 +107,7 @@ class SiteWithQuestions(SimpleHTTPRequestHandler):
         # Another website, open in the same browser, must not spend the credits.
         if not self._is_from_this_site():
             self._refuse(403, "not from this site")
-        elif self.path != ADDRESS or not self.desk:
+        elif self.path not in ADDRESSES or not self.desk:
             self._refuse(404, "voice questions are off")
         else:
             self._take_question(self.desk)
@@ -105,7 +122,7 @@ class SiteWithQuestions(SimpleHTTPRequestHandler):
         else:
             clip = self.rfile.read(int(size))
             try:
-                self._answer(200, {"text": desk.ask(clip, kind)})
+                self._answer(200, {"text": desk.ask(clip, kind, ADDRESSES[self.path])})
             except ReadingError as error:
                 print(error, file=sys.stderr)
                 self._refuse(502, "the question was not heard")
