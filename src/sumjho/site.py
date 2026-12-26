@@ -8,11 +8,11 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from har_kitaab.audio import missing_texts, saved_audio
-from har_kitaab.document import Block, equations_in
-from har_kitaab.languages import LANGUAGES
-from har_kitaab.languages.base import Language
-from har_kitaab.reader_page import reader_page, spoken_texts
+from sumjho.audio import missing_texts, saved_audio
+from sumjho.document import Block, equations_in
+from sumjho.languages import LANGUAGES
+from sumjho.languages.base import Language
+from sumjho.reader_page import reader_page, spoken_texts
 
 FILES = Path(__file__).with_name("site_files")
 ICON_SIZES = (192, 512)
@@ -98,8 +98,8 @@ def _manifest() -> str:
         for size in ICON_SIZES
     ]
     manifest = {
-        "name": "हर किताब",
-        "short_name": "हर किताब",
+        "name": "Sumjho",
+        "short_name": "Sumjho",
         "lang": "hi",
         "start_url": "./",
         "scope": "./",

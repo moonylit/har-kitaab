@@ -1,7 +1,7 @@
 """Marathi: the words of its maths and the texts of its pages. Not checked by a speaker."""
 
-from har_kitaab.languages.base import ENGLISH_PARTS, Language, QuestionWords
-from har_kitaab.wording import HINDI_LETTERS, Wording
+from sumjho.languages.base import ENGLISH_PARTS, Language, QuestionWords
+from sumjho.wording import HINDI_LETTERS, Wording
 
 MARATHI = Wording(
     letters=HINDI_LETTERS | {"f": "एफ", "v": "व्ही", "z": "झेड"},
@@ -288,8 +288,8 @@ MARATHI_PAGE = Language(
         "empty page": "या पानावर काहीही वाचता आले नाही.",
         "machine description": "येथे एक चित्र आहे. पुढचे वर्णन मशीनने लिहिले आहे आणि ते चुकीचे असू शकते:",
         "image": "येथे एक चित्र आहे, त्याचे वर्णन नाही.",
-        "all pages": "हर किताब: सर्व पाने",
-        "our page": "हे पान हर किताबने लिहिले आहे. मराठी शब्द अजून कोणी तपासलेले नाहीत.",
+        "all pages": "Sumjho: सर्व पाने",
+        "our page": "हे पान Sumjho ने लिहिले आहे. मराठी शब्द अजून कोणी तपासलेले नाहीत.",
     },
     messages={
         "nothingInside": "याच्या आत आणखी काही नाही",

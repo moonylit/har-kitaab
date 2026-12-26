@@ -1,6 +1,6 @@
 import pytest
 
-from har_kitaab.scoring import (
+from sumjho.scoring import (
     key_hash,
     key_is_confirmed,
     load_marks,

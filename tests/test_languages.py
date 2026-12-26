@@ -8,13 +8,13 @@ from dataclasses import fields
 import pytest
 from browser import run_in_browser
 
-from har_kitaab.document import read_document
-from har_kitaab.equation import parse
-from har_kitaab.languages import LANGUAGES, WORDINGS
-from har_kitaab.languages.base import ENGLISH_PARTS
-from har_kitaab.reader_page import reader_page
-from har_kitaab.speech import speak
-from har_kitaab.wording import HINDI
+from sumjho.document import read_document
+from sumjho.equation import parse
+from sumjho.languages import LANGUAGES, WORDINGS
+from sumjho.languages.base import ENGLISH_PARTS
+from sumjho.reader_page import reader_page
+from sumjho.speech import speak
+from sumjho.wording import HINDI
 
 HINDI_PAGE = LANGUAGES["hi"]
 NEW = {code: language for code, language in LANGUAGES.items() if code != "hi"}

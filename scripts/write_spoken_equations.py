@@ -4,18 +4,18 @@ import json
 from itertools import groupby
 from pathlib import Path
 
-from har_kitaab.document import to_latex
-from har_kitaab.equation import parse
-from har_kitaab.languages import WORDINGS
-from har_kitaab.pages import load_key
-from har_kitaab.speech import speak
+from sumjho.document import to_latex
+from sumjho.equation import parse
+from sumjho.languages import WORDINGS
+from sumjho.pages import load_key
+from sumjho.speech import speak
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
 HOW_TO_CORRECT = [
     "",
     "Not checked by a person yet. Read each line aloud and note what sounds wrong.",
-    "The words are in `src/har_kitaab/wording.py`. Fix them there, then run",
+    "The words are in `src/sumjho/wording.py`. Fix them there, then run",
     "`python scripts/write_spoken_equations.py`, which writes this file again.",
 ]
 

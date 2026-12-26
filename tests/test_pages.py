@@ -5,7 +5,7 @@ import pypdfium2
 import pytest
 from PIL import Image
 
-from har_kitaab.pages import (
+from sumjho.pages import (
     check_page_html,
     fill_equations,
     load_key,

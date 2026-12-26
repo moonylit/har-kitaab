@@ -1,11 +1,11 @@
 """Every language a page can be in. A new one is one more file, added here."""
 
-from har_kitaab.languages.bengali import BENGALI, BENGALI_PAGE
-from har_kitaab.languages.hindi import HINDI_PAGE
-from har_kitaab.languages.marathi import MARATHI, MARATHI_PAGE
-from har_kitaab.languages.tamil import TAMIL, TAMIL_PAGE
-from har_kitaab.languages.telugu import TELUGU, TELUGU_PAGE
-from har_kitaab.wording import ENGLISH, HINDI, HINGLISH
+from sumjho.languages.bengali import BENGALI, BENGALI_PAGE
+from sumjho.languages.hindi import HINDI_PAGE
+from sumjho.languages.marathi import MARATHI, MARATHI_PAGE
+from sumjho.languages.tamil import TAMIL, TAMIL_PAGE
+from sumjho.languages.telugu import TELUGU, TELUGU_PAGE
+from sumjho.wording import ENGLISH, HINDI, HINGLISH
 
 LANGUAGES = {
     language.code: language

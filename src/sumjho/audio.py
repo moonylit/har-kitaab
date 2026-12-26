@@ -8,7 +8,7 @@ from pathlib import Path
 
 from sarvamai import SarvamAI
 
-from har_kitaab.reader import NO_SDK_RETRIES, ReadingError, call
+from sumjho.reader import NO_SDK_RETRIES, ReadingError, call
 
 HINDI = "hi-IN"
 VOICE = {

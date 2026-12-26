@@ -8,9 +8,9 @@ import pypdfium2
 from PIL import Image
 from sarvamai import SarvamAI
 
-from har_kitaab import reader
-from har_kitaab.pages import DPI
-from har_kitaab.photos import paper_light
+from sumjho import reader
+from sumjho.pages import DPI
+from sumjho.photos import paper_light
 
 PAGES_AT_ONCE = 3
 # Our photo in low light measures 85 and was misread; 198 and 214 were read well.

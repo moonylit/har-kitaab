@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image
 
-from har_kitaab import book, reader
+from sumjho import book, reader
 
 
 @pytest.fixture

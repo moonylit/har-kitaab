@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass
 from functools import partial
 
-from har_kitaab.tokens import FUNCTIONS, ParseError, tokens
+from sumjho.tokens import FUNCTIONS, ParseError, tokens
 
 __all__ = ["FUNCTIONS", "ParseError", "parse"]
 

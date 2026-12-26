@@ -7,10 +7,10 @@ from pathlib import Path
 import pytest
 from latex2mathml.converter import convert
 
-from har_kitaab.document import to_latex
-from har_kitaab.equation import ParseError, parse
-from har_kitaab.languages import LANGUAGES, WORDINGS
-from har_kitaab.speech import speak
+from sumjho.document import to_latex
+from sumjho.equation import ParseError, parse
+from sumjho.languages import LANGUAGES, WORDINGS
+from sumjho.speech import speak
 
 LIST = Path(__file__).resolve().parents[1] / "data" / "school_maths.json"
 CHAPTERS = json.loads(LIST.read_text(encoding="utf-8"))

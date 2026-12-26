@@ -12,9 +12,9 @@ import httpx
 from sarvamai import SarvamAI
 from sarvamai.core.api_error import ApiError
 
-from har_kitaab.languages import LANGUAGES
-from har_kitaab.languages.base import Language
-from har_kitaab.reader import ReadingError
+from sumjho.languages import LANGUAGES
+from sumjho.languages.base import Language
+from sumjho.reader import ReadingError
 
 ADDRESS = "/question"
 # A page in another language than Hindi asks at its own address, such as /question/mr.

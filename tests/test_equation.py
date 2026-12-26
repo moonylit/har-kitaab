@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from har_kitaab.equation import Frac, Num, Op, ParseError, Relation, Row, Sym, parse
-from har_kitaab.pages import load_key
+from sumjho.equation import Frac, Num, Op, ParseError, Relation, Row, Sym, parse
+from sumjho.pages import load_key
 
 KEY = load_key(Path(__file__).resolve().parents[1] / "data" / "key.json")
 

@@ -8,8 +8,8 @@ from functools import partial
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
-from har_kitaab.pages import find_edge
-from har_kitaab.questions import QuestionDesk, SiteWithQuestions
+from sumjho.pages import find_edge
+from sumjho.questions import QuestionDesk, SiteWithQuestions
 
 
 class Server(SiteWithQuestions):
