@@ -1,7 +1,10 @@
 import pytest
 from PIL import Image
 
+from har_kitaab import book, reader
 from har_kitaab.photos import PHOTOS, make_photo, paper_light
+
+LIGHTS = {"straight": True, "tilted": True, "low light": False}
 
 
 @pytest.fixture(scope="module")
@@ -17,6 +20,24 @@ def test_a_photo_shows_the_desk_around_a_repeatable_page(photos):
 
     assert again.tobytes() == photos["tilted"].tobytes()
     assert max(again.getpixel((3, 3))) < 100 < min(again.getpixel((120, 150)))
+
+
+@pytest.mark.parametrize("name", LIGHTS)
+def test_only_the_photo_in_low_light_is_too_dark(photos, tmp_path, name):
+    path = tmp_path / "photo.png"
+    photos[name].save(path)
+
+    assert (book.too_dark([path]) == []) is LIGHTS[name]
+
+
+def test_a_dark_photo_is_stopped_with_its_name_and_what_to_do(tmp_path):
+    bright, dark = tmp_path / "bright.png", tmp_path / "dark.png"
+    Image.new("L", (20, 20), 250).save(bright)
+    Image.new("L", (20, 20), 60).save(dark)
+
+    book.refuse_dark([bright])
+    with pytest.raises(reader.ReadingError, match=r"dark\.png.*more light"):
+        book.refuse_dark([bright, dark])
 
 
 def test_light_is_measured_on_the_paper_and_not_on_the_print():

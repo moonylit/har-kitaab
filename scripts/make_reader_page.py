@@ -21,10 +21,12 @@ AUDIO = OUTPUT / "audio"
 RUPEES_PER_PAGE = 0.5
 
 
-def read_files(files: list[Path]) -> list[list[Block]]:
+def read_files(files: list[Path], dark_ok: bool) -> list[list[Block]]:
     """The pages of the files; only pages without a saved answer are sent."""
     pictures = book.page_pictures(files, OUTPUT / "pages")
     if folders := book.unread(pictures, RESULTS):
+        if not dark_ok:
+            book.refuse_dark(list(folders.values()))
         client = reader.sarvam_client(ROOT / ".env")
         unpaid = sum("job_id" not in reader.load_job(folder) for folder in folders)
         if unpaid:
@@ -77,10 +79,17 @@ def main() -> None:
         const="hinglish",
         help="add Sarvam's voice in this style (hinglish if none is given)",
     )
+    parser.add_argument(
+        "--dark-ok", action="store_true", help="send pages that look too dark"
+    )
     options = parser.parse_args()
     files = options.files
     try:
-        books = {files[0].stem: read_files(files)} if files else reading_test_scans()
+        books = (
+            {files[0].stem: read_files(files, options.dark_ok)}
+            if files
+            else reading_test_scans()
+        )
         if options.voice:
             add_voice(books, options.voice)
     except reader.ReadingError as error:

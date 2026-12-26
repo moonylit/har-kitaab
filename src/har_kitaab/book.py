@@ -5,12 +5,16 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pypdfium2
+from PIL import Image
 from sarvamai import SarvamAI
 
 from har_kitaab import reader
 from har_kitaab.pages import DPI
+from har_kitaab.photos import paper_light
 
 PAGES_AT_ONCE = 3
+# Our photo in low light measures 85 and was misread; 198 and 214 were read well.
+DARKEST_PAPER = 140
 
 
 def _pdf_pictures(path: Path, folder: Path) -> list[Path]:
@@ -40,6 +44,25 @@ def page_pictures(files: list[Path], folder: Path) -> list[Path]:
         is_pdf = suffix == ".pdf"
         pictures += _pdf_pictures(file, folder / file.stem) if is_pdf else [file]
     return pictures
+
+
+def too_dark(pictures: list[Path]) -> list[Path]:
+    dark = []
+    for picture in pictures:
+        with Image.open(picture) as photo:
+            if paper_light(photo) < DARKEST_PAPER:
+                dark.append(picture)
+    return dark
+
+
+def refuse_dark(pictures: list[Path]) -> None:
+    """In the dark Sarvam drops signs and powers, and a listener can't notice that."""
+    if dark := too_dark(pictures):
+        names = ", ".join(picture.name for picture in dark)
+        raise reader.ReadingError(
+            f"Too dark to read safely: {names}. Take the photo again in more light, "
+            "or add --dark-ok if the page itself is dark. Nothing was sent."
+        )
 
 
 def raw_folder(picture: Path, results: Path) -> Path:
