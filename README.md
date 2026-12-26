@@ -201,6 +201,8 @@ sentences with the equations inside them, lists, tables row by row, and descript
 pictures. So a student does not need a second app for the words between the equations.
 
 - The same button stops it, and then it goes on from the line where it stopped.
+- "धीरे" and "तेज़" change the speed at once, from 0.75 to 2 times, for the recordings and for
+  the voice of the phone. The choice stays for the next page. A screen reader keeps its own speed.
 - Other buttons go one line back or on, or open the equation heard last, part by part.
   Reading then goes on from that equation.
 - It uses Sarvam's recordings if every line of the page has one, or else the voice of the

@@ -353,3 +353,60 @@ def test_a_link_to_a_page_also_moves_the_reading_there(tmp_path):
     )
 
     assert seen["whole"] == ["पन्ना 2", "भाग 1", END]
+
+
+SPEED = """
+  const seen = () => [spoken.textContent, spoken.getAttribute("aria-live")];
+  hold = true;
+  press("faster");
+  await wait(150);
+  result.whenSilent = seen();
+  press("read");
+  result.first = player.playbackRate;
+  press("faster");
+  result.whileReading = [player.playbackRate, take(), ...seen()];
+  for (let n = 0; n < 9; n++) press("faster");
+  const ends = () => ["slower", "faster"]
+    .map((id) => document.getElementById(id).getAttribute("aria-disabled"));
+  result.fastest = [player.playbackRate, ...ends()];
+  for (let n = 0; n < 9; n++) press("slower");
+  result.slowest = [player.playbackRate, ...ends()];
+  press("line-next");
+  result.nextLine = player.playbackRate;
+  result.kept = remembered(SPEED_KEY);
+  equations[0].click();
+  result.equation = player.playbackRate;
+"""
+
+
+def test_the_speed_changes_at_once_and_stays(tmp_path):
+    every = [*LINES, *spoken_texts(read_document(BLOCKS), "hinglish")]
+    audio = {text: f"audio/{n}.mp3" for n, text in enumerate(dict.fromkeys(every))}
+
+    seen = try_page(page_with(audio), SPEED, tmp_path)
+
+    assert seen["whenSilent"] == ["रफ़्तार 1.25", "assertive"]
+    assert seen["first"] == 1.25
+    # The line goes on, and a screen reader does not talk over it.
+    assert seen["whileReading"] == [1.5, [TITLE], "रफ़्तार 1.5", "off"]
+    assert seen["fastest"] == [2, "false", "true"]
+    assert seen["slowest"] == [0.75, "true", "false"]
+    assert (seen["nextLine"], seen["equation"], seen["kept"]) == (0.75, 0.75, "0.75")
+
+
+PHONE_SPEED = """
+  const rates = [];
+  window.speechSynthesis.getVoices = () => [{localService: true, lang: "hi-IN"}];
+  window.SpeechSynthesisUtterance = function (text) { this.text = text; };
+  window.speechSynthesis.speak = (line) => rates.push([line.text, line.rate]);
+  offerVoices();
+  press("read");
+  press("faster");
+  result.rates = rates;
+"""
+
+
+def test_the_voice_of_the_phone_starts_the_line_again_at_the_new_speed(tmp_path):
+    seen = try_page(page_with({}), PHONE_SPEED, tmp_path)
+
+    assert seen["rates"] == [[TITLE, 1], [TITLE, 1.25]]

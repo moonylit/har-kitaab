@@ -26,10 +26,15 @@ button:focus-visible { outline: 4px solid #0b57d0; outline-offset: 2px; }
 .equation:focus { outline: 4px solid #0b57d0; outline-offset: 2px; }
 .equation.current { border-color: #0b57d0; background: #e8f0fe; }
 math { font-size: 1.5rem; }
-#reader { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: .25rem; padding: .25rem; background: #111; }
-#reader button { min-width: 0; min-height: max(3rem, 48px); padding: .25rem; border: 0; border-radius: .25rem; color: #111; background: #fff; font-size: min(1em, 5vw); line-height: 1.3; overflow-wrap: normal; touch-action: manipulation; }
+#reader { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: .25rem; padding: .25rem; background: #111; }
+/* A long word moves its button to the next row and is never cut. */
+#reader button { flex: 1 1 30%; min-width: min-content; min-height: max(3rem, 48px); padding: .25rem; border: 0; border-radius: .25rem; color: #111; background: #fff; font-size: min(1em, 5vw); line-height: 1.3; overflow-wrap: normal; touch-action: manipulation; }
 #reader button:focus-visible { outline-offset: -4px; }
-#read { grid-column: 1 / -1; font-weight: bold; }
+#reader #read { flex-basis: 45%; font-weight: bold; }
+#reader #slower, #reader #faster { flex-basis: 20%; }
+/* The Tamil words are so long that beside others this button gets five lines high. */
+:lang(ta) #reader #read { flex-basis: 100%; }
+#reader button[aria-disabled="true"] { color: #595959; background: #ddd; }
 .read, .read th { background: #fde293; }
 #controls { position: fixed; inset: auto 0 0; z-index: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: .25rem; padding: .25rem; background: #111; }
 #controls > button { grid-column: span 2; min-width: 0; min-height: max(3rem, 48px); padding: .25rem; border: 0; border-radius: .25rem; color: #111; background: #fff; font-size: min(1em, 7vw); line-height: 1.3; overflow-wrap: normal; touch-action: manipulation; }
@@ -52,6 +57,8 @@ math { font-size: 1.5rem; }
 <h1>{{heading}}</h1>
 <div id="reader" role="group" aria-label="{{whole page}}" hidden>
 <button type="button" id="read">{{read}}</button>
+<button type="button" id="slower">{{slower}}</button>
+<button type="button" id="faster">{{faster}}</button>
 <button type="button" id="line-back">{{line back}}</button>
 <button type="button" id="line-next">{{line next}}</button>
 <button type="button" id="open-equation">{{open equation}}</button>
@@ -101,6 +108,7 @@ const equations = [...document.querySelectorAll(".equation")];
 const REPEAT_GAP_MS = 50;
 const LINE_GAP_MS = 300;
 const SLOW_RATE = 0.6;
+const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 // Our own texts in the language of the book and in English, and the ones in use now.
 const TEXTS = {{texts}};
 const textsOf = (name) => TEXTS[name] ?? TEXTS.own;
@@ -137,6 +145,7 @@ const heard = document.getElementById("heard");
 const LANGUAGE = document.documentElement.lang;
 const styles = [...document.querySelectorAll("#styles button")];
 const STYLE_KEY = "sumjho-style";
+const SPEED_KEY = "sumjho-speed";
 const trees = new Map(equations.map((element) => [element, JSON.parse(element.dataset.parts)]));
 const moves = new Map();
 const places = new Map();
@@ -144,6 +153,7 @@ let style = styles[0].dataset.style;
 let current;
 let timer;
 let slowly = false;
+let speed = 1;
 let choices = [];
 let hasChosenVoice = false;
 let turn = 0;
@@ -198,9 +208,12 @@ function ifStillOn(act) {
   return () => { if (mine === turn) act(); };
 }
 
+// The buttons for the speed may be hidden, and then nobody could change it back.
+const rateOf = (slow) => slow ? SLOW_RATE : reader.hidden ? 1 : speed;
+
 function play(text, slow, failed, ended = () => {}) {
   player.src = AUDIO[text];
-  player.playbackRate = slow ? SLOW_RATE : 1;
+  player.playbackRate = rateOf(slow);
   player.onended = ifStillOn(ended);
   // A missing file is reported twice, but the line must not be said twice.
   let hasFailed = false;
@@ -230,7 +243,7 @@ function sayOnPhone(text, slow) {
 
 function speakWith(own, text, slow, failed, ended = () => {}) {
   const line = new SpeechSynthesisUtterance(text);
-  Object.assign(line, { voice: own, lang: own.lang, rate: slow ? SLOW_RATE : 1 });
+  Object.assign(line, { voice: own, lang: own.lang, rate: rateOf(slow) });
   line.onend = ifStillOn(ended);
   line.onerror = ifStillOn(failed);
   window.speechSynthesis.speak(line);
@@ -578,12 +591,34 @@ function offerVoices() {
 window.speechSynthesis?.addEventListener?.("voiceschanged", offerVoices);
 
 // A browser may refuse to remember the choice. Then it only lasts for this page.
-function remembered() {
-  try { return localStorage.getItem(STYLE_KEY); } catch { return null; }
+function remembered(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
 }
-function remember() {
-  try { localStorage.setItem(STYLE_KEY, style); } catch { /* see above */ }
+function remember(key = STYLE_KEY, value = style) {
+  try { localStorage.setItem(key, value); } catch { /* see above */ }
 }
+
+const slower = document.getElementById("slower");
+const faster = document.getElementById("faster");
+function useSpeed(chosen) {
+  speed = SPEEDS.includes(chosen) ? chosen : 1;
+  // Not really disabled, because then a button would lose the focus.
+  slower.setAttribute("aria-disabled", String(speed === SPEEDS[0]));
+  faster.setAttribute("aria-disabled", String(speed === SPEEDS.at(-1)));
+}
+function changeSpeed(step) {
+  useSpeed(SPEEDS[Math.min(Math.max(SPEEDS.indexOf(speed) + step, 0), SPEEDS.length - 1)]);
+  remember(SPEED_KEY, speed);
+  // A recording changes while it plays, but the voice of a phone must say its line again.
+  if (isReading && !isOn(voice)) readFrom(lineNow);
+  player.playbackRate = speed;
+  const text = `${textsOf(style).page.speed} ${speed}`;
+  if (isReading || !player.paused) show(text);
+  else announce(text);
+}
+slower.addEventListener("click", () => changeSpeed(-1));
+faster.addEventListener("click", () => changeSpeed(1));
+useSpeed(Number(remembered(SPEED_KEY) ?? 1));
 
 styles.forEach((button) => button.addEventListener("click", () => {
   useStyle(button.dataset.style);
@@ -603,7 +638,7 @@ function chooseVoice(chosen, turnOn) {
 [voice, phoneVoice].forEach((button) => {
   button.addEventListener("click", () => chooseVoice(button, !isOn(button)));
 });
-const last = remembered();
+const last = remembered(STYLE_KEY);
 useStyle(styles.some((button) => button.dataset.style === last) ? last : recorded ?? style);
 </script>
 </body>
