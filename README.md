@@ -156,8 +156,8 @@ and left move between parts, and space repeats. An equation that can't be read s
 Sarvam's descriptions of pictures carry a warning, because one we checked was wrong.
 
 Add `--voice` for Sarvam's voice on the equations in Hinglish, or `--voice hindi` for pure
-Hindi. It shows the cost and asks first. The button for it only appears in a style that is
-recorded. The same page and the same line are never paid for twice, and audio is not kept in this repo.
+Hindi. It shows the cost and asks first. Its button is there in every style and
+switches to the recorded one. The same page and the same line are never paid for twice, and audio is not kept in this repo.
 
 **Tried on one real chapter:** chapter 4 of the NCERT Class 10 maths book in Hindi, 12 pages
 from the PDF, not from photos. The code finds 209 equations, and they match the book. One

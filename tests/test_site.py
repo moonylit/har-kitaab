@@ -127,6 +127,14 @@ async function run() {
     result.styles[name] = {label: about(first), said: spoken.textContent,
       saidIn: spoken.lang, voiceHidden: voice.hidden};
   }
+  choose("hinglish");
+  voice.click();
+  result.voiceOn = [voice.getAttribute("aria-pressed"),
+    page.querySelector("#styles [aria-pressed=true]").dataset.style];
+  first.click();
+  result.plays = new URL(frame.contentWindow.eval("player").src).pathname.startsWith("/audio/");
+  await wait(100); // The made-up sound file is refused a moment later.
+  voice.click();
   const last = [...page.querySelectorAll(".equation")].at(-1);
   choose("hinglish");
   last.click();
@@ -230,7 +238,12 @@ def test_the_page_switches_between_the_three_styles(phone):
         seen = phone["styles"][style]
         assert seen["label"] == [said, language]
         assert (seen["said"], seen["saidIn"]) == (said, language)
-        assert seen["voiceHidden"] == (style != "hindi")
+        assert not seen["voiceHidden"]
+
+
+def test_the_recorded_voice_brings_its_own_style(phone):
+    assert phone["voiceOn"] == ["true", "hindi"]
+    assert phone["plays"]
 
 
 def test_the_recorded_voice_stops_in_a_style_without_one(phone):

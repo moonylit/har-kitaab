@@ -377,9 +377,15 @@ function useStyle(chosen) {
   offerVoices();
 }
 
+// Only a style with every equation recorded counts, so the voice does not keep changing.
+const isRecorded = (name) => equations.length > 0
+  && equations.every((element) => AUDIO[trees.get(element)[name].text]);
+const recorded = styles.map((button) => button.dataset.style).find(isRecorded);
+
 function offerVoices() {
-  // Offered only when every equation is recorded, so the voice does not keep changing.
-  voice.hidden = !equations.length || !equations.every((element) => AUDIO[treeOf(element).text]);
+  // Offered in every style, or a page that opens in another one seems to have no voice.
+  voice.hidden = !recorded;
+  if (!isRecorded(style)) voice.setAttribute("aria-pressed", "false");
   const own = ownVoice(style === "english" ? "en" : LANGUAGE);
   phoneVoice.hidden = !equations.length || !own;
   noVoice.hidden = !equations.length || Boolean(own);
@@ -404,7 +410,12 @@ styles.forEach((button) => button.addEventListener("click", () => {
   remember();
 }));
 [voice, phoneVoice].forEach((chosen, index, both) => chosen.addEventListener("click", () => {
-  chosen.setAttribute("aria-pressed", String(!isOn(chosen)));
+  const turnOn = !isOn(chosen);
+  if (turnOn && chosen === voice && !isRecorded(style)) {
+    useStyle(recorded);
+    remember();
+  }
+  chosen.setAttribute("aria-pressed", String(turnOn));
   both[1 - index].setAttribute("aria-pressed", "false");
   quiet();
   label();
