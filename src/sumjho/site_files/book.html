@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffc400">
+<link rel="stylesheet" href="/site.css">
+<title>{{title}}</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font: 500 1.25rem/1.5 Anek, "Nirmala UI", sans-serif; color: var(--ink); background: #fff; overflow-wrap: anywhere; }
+header { padding: 1rem 0 1.75rem; background: var(--yellow); }
+.in { max-width: 46rem; margin: 0 auto; padding: 0 1.25rem; }
+a { color: inherit; font-weight: 700; text-underline-offset: .2em; }
+h1 { margin: 1.25rem 0 0; font-size: clamp(2.3rem, 10vw, 4rem); font-weight: 800; line-height: 1.1; }
+h2 { margin: 2rem 0 .75rem; font-size: 1.9rem; font-weight: 800; }
+ol { margin: 0; padding: 0; list-style: none; border-top: 3px solid var(--ink); }
+li button { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; width: 100%; min-height: 4.25rem; padding: 1rem .5rem; border: 0; border-bottom: 3px solid var(--ink); color: inherit; background: #fff; font: inherit; text-align: start; touch-action: manipulation; }
+li b { font-size: 1.35rem; font-weight: 700; line-height: 1.3; }
+li span { flex: none; }
+li button.on { background: var(--yellow); }
+a:focus-visible, button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+#status { position: sticky; bottom: 0; margin: 1.5rem 0 0; padding: 1rem; color: #fff; background: var(--ink); font-size: 1.35rem; }
+#status:empty { padding: 0; }
+</style>
+</head>
+<body>
+<main>
+<header><div class="in">
+<p><a href="/">Sumjho</a></p>
+<h1>{{title}}</h1>
+</div></header>
+<div class="in">
+<h2>कौन-सा अध्याय पढ़ना है?</h2>
+<ol>
+{{chapters}}
+</ol>
+<p id="status" role="status"></p>
+</div>
+</main>
+<script>
+const status = document.getElementById("status");
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+let busy = false;
+function say(text) { if (status.textContent !== text) status.textContent = text; }
+
+// A chapter that was read before opens at once. A new one is read first, page by page.
+async function open(button) {
+  if (busy) return;
+  busy = true;
+  button.classList.add("on");
+  const place = `${location.pathname}${button.dataset.number}/`;
+  try {
+    let now = await (await fetch(`${place}state`)).json();
+    if (now.state === "new") now = await (await fetch(place, { method: "POST" })).json();
+    while (now.state === "reading") {
+      say(`पन्ने पढ़े जा रहे हैं: ${now.total} में से ${now.done} तैयार।`);
+      await wait(1500);
+      now = await (await fetch(`${place}state`)).json();
+    }
+    if (now.state === "ready") {
+      say("अध्याय तैयार है।");
+      location.href = place;
+    } else {
+      say(now.problem || "अध्याय नहीं पढ़ा जा सका। दोबारा कोशिश करें।");
+    }
+  } catch {
+    say("Sumjho से संपर्क टूट गया। दोबारा कोशिश करें।");
+  }
+  button.classList.remove("on");
+  busy = false;
+}
+const buttons = [...document.querySelectorAll("li button")];
+buttons.forEach((button) => button.addEventListener("click", () => open(button)));
+// A book with a single part has nothing to choose, so a new one starts at once.
+if (buttons.length === 1 && location.hash === "#new") {
+  history.replaceState(null, "", location.pathname);
+  open(buttons[0]);
+}
+</script>
+</body>
+</html>

@@ -194,6 +194,27 @@ not kept in this repo.
 
 **Not tried yet:** photos from a real phone, a screen reader, and listening by blind readers.
 
+## Your own book
+
+```powershell
+python scripts/make_site.py --serve --books 40
+```
+
+The home page then takes a PDF, or many photos of pages at once. The number is the most pages
+that may be sent to Sarvam; the cost is shown and agreed to first.
+
+- A PDF is split into chapters by its bookmarks, or by lines such as "अध्याय 4" and "Chapter 4".
+  Without either it is cut into parts of 10 pages, named after their pages. Several PDFs
+  together become the chapters of one book.
+- Photos stay in the order of their names. A photo that is too dark is refused at once.
+- Only the chapter that is opened is sent, and no page is paid for twice.
+- The books stay in `output/books/` on this computer and never become part of the website.
+- An uploaded book is heard in the voice of the phone or computer, and its words are not
+  translated.
+
+**Not tried yet:** a real book sent to Sarvam this way. The tests use made-up answers. A public
+website would need its own server with a limit for each visitor.
+
 ## The page reads itself
 
 One button, "पूरा पन्ना सुनें या रोकें", reads the page from the title to the end: headings,

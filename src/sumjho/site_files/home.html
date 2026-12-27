@@ -19,6 +19,23 @@ a:focus-visible, button:focus-visible { outline: 4px solid var(--ink); outline-o
 .hero { background: var(--yellow); padding: 1.25rem 0 2rem; }
 .name { margin: 0; font-size: 1.5rem; font-weight: 800; }
 h1 { margin: 1.25rem 0 0; font-size: clamp(3.1rem, 14.5vw, 7rem); font-weight: 800; line-height: 1.02; letter-spacing: -.01em; }
+[hidden] { display: none !important; }
+#own { margin-top: 1.75rem; }
+#own label, #own button { font: inherit; }
+.choose { display: grid; border: 3px solid var(--ink); background: var(--ink); gap: 3px; }
+.choose label, #start { display: flex; align-items: center; min-height: 5rem; padding: .75rem 1.1rem; background: #fff; cursor: pointer; }
+.choose b { display: block; font-size: 1.55rem; font-weight: 800; line-height: 1.25; }
+.choose input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.choose label:has(:focus-visible) { outline: 4px solid var(--ink); outline-offset: 4px; }
+.in-language { display: flex; align-items: center; gap: .75rem; margin: 1rem 0; }
+.in-language select { min-height: 48px; padding: .25rem .75rem; border: 3px solid var(--ink); border-radius: 0; color: inherit; background: #fff; font: inherit; }
+#tray { margin: 1rem 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: .75rem; }
+#tray img { display: block; width: 100%; aspect-ratio: 3/4; object-fit: cover; border: 3px solid var(--ink); }
+#tray button { width: 100%; min-height: 48px; border: 3px solid var(--ink); border-top: 0; color: #fff; background: var(--ink); }
+#start { width: 100%; margin-top: 1rem; border: 3px solid var(--ink); color: #fff; background: var(--ink); font-size: 1.5rem !important; font-weight: 800; }
+#own-status { margin: 1rem 0 0; font-size: 1.35rem; font-weight: 700; }
+#mine ul { margin: 0; padding: 0; list-style: none; }
+#mine a { display: block; padding: .75rem 0; min-height: 48px; font-size: 1.35rem; font-weight: 700; }
 .hero math { display: block; margin: 2rem 0 1.25rem; font-size: clamp(2.1rem, 10vw, 4.5rem); }
 .hero math .on { color: var(--yellow); background: var(--ink); }
 #said { min-height: 5.6rem; margin: 0; padding: .8rem 1rem; color: #fff; background: var(--ink); font-size: 1.4rem; line-height: 1.4; }
@@ -45,7 +62,9 @@ h2 { margin: 0 0 1rem; font-size: clamp(2rem, 8vw, 3.25rem); font-weight: 800; l
 .how li { margin-bottom: .75rem; }
 .how li::marker { color: var(--ridge); }
 .how p { max-width: 60ch; }
+#mine { margin-top: 3rem; }
 @media (min-width: 50rem) {
+  .choose { grid-template-columns: 1fr 1fr; }
   .hero { padding-bottom: 3.5rem; }
   .demo { display: grid; grid-template-columns: 1fr 1fr; gap: 0 3rem; align-items: center; }
   .demo math { grid-row: span 2; }
@@ -60,6 +79,17 @@ h2 { margin: 0 0 1rem; font-size: clamp(2rem, 8vw, 3.25rem); font-weight: 800; l
 <div class="hero"><div class="in">
 <p class="name">Sumjho</p>
 <h1>गणित, जो सुनाई दे</h1>
+<form id="own" hidden>
+<div class="choose">
+<label><input id="pdf" type="file" accept="application/pdf,.pdf" multiple><span><b>किताब की PDF चुनें</b> अध्यायों में बँट जाएगी</span></label>
+<label><input id="photos" type="file" accept="image/jpeg,image/png" multiple><span><b>पन्नों की फ़ोटो डालें</b> कई पन्ने एक साथ</span></label>
+</div>
+<p class="in-language"><label for="language">किताब की भाषा</label>
+<select id="language" name="language"><option value="hi">हिंदी</option><option value="mr">मराठी</option><option value="bn">বাংলা</option><option value="te">తెలుగు</option><option value="ta">தமிழ்</option></select></p>
+<ol id="tray"></ol>
+<button id="start" type="submit" hidden>पढ़ना शुरू करें</button>
+<p id="own-status" role="status"></p>
+</form>
 <div class="demo">
 <math aria-hidden="true"><mrow id="whole"><mi id="left">x</mi><mo>=</mo><mfrac><mrow id="top"><mo>−</mo><mi>b</mi><mo>±</mo><msqrt><mrow id="root" class="on"><msup><mi>b</mi><mn>2</mn></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></mrow></msqrt></mrow><mrow id="bottom"><mn>2</mn><mi>a</mi></mrow></mfrac></mrow></math>
 <p id="said" role="status">root के अंदर: b square minus four A c</p>
@@ -67,6 +97,10 @@ h2 { margin: 0 0 1rem; font-size: clamp(2rem, 8vw, 3.25rem); font-weight: 800; l
 </div>
 </div></div>
 <div class="in">
+<section id="mine" hidden>
+<h2>मेरी किताबें</h2>
+<ul></ul>
+</section>
 <div class="path"><div>
 <h2>छपा हुआ पन्ना, बोलता हुआ</h2>
 <p>किताब का स्कैन:</p>
@@ -93,6 +127,90 @@ h2 { margin: 0 0 1rem; font-size: clamp(2rem, 8vw, 3.25rem); font-weight: 800; l
 </div>
 </main>
 <script>
+// Own books need the Sumjho server. On a plain website this part stays hidden.
+const own = document.getElementById("own");
+const tray = document.getElementById("tray");
+const start = document.getElementById("start");
+const ownStatus = document.getElementById("own-status");
+let photos = [];
+
+async function findServer() {
+  let books;
+  try {
+    ({ books } = await (await fetch("books", { cache: "no-store" })).json());
+  } catch {
+    return;
+  }
+  own.hidden = false;
+  document.getElementById("mine").hidden = !books.length;
+  document.querySelector("#mine ul").append(...books.map(({ id, title }) => {
+    const item = document.createElement("li");
+    const link = document.createElement("a");
+    link.href = `books/${id}/`;
+    link.textContent = title;
+    item.append(link);
+    return item;
+  }));
+}
+findServer();
+
+async function send(files) {
+  const form = new FormData();
+  form.append("language", document.getElementById("language").value);
+  files.forEach((file) => form.append("files", file, file.name));
+  ownStatus.textContent = "किताब तैयार की जा रही है…";
+  start.disabled = true;
+  try {
+    const answer = await (await fetch("books", { method: "POST", body: form })).json();
+    if (answer.id) {
+      location.href = `books/${answer.id}/#new`;
+      return;
+    }
+    ownStatus.textContent = answer.error;
+  } catch {
+    ownStatus.textContent = "किताब नहीं पहुँची। दोबारा कोशिश करें।";
+  }
+  start.disabled = false;
+}
+
+function showTray() {
+  tray.querySelectorAll("img").forEach((picture) => URL.revokeObjectURL(picture.src));
+  tray.replaceChildren(...photos.map((file, number) => {
+    const item = document.createElement("li");
+    const picture = document.createElement("img");
+    const remove = document.createElement("button");
+    picture.src = URL.createObjectURL(file);
+    picture.alt = `पन्ना ${number + 1}`;
+    remove.type = "button";
+    remove.textContent = `${number + 1} हटाएँ`;
+    remove.addEventListener("click", () => {
+      photos.splice(number, 1);
+      showTray();
+      (tray.querySelectorAll("button")[number] ?? document.getElementById("photos")).focus();
+    });
+    item.append(picture, remove);
+    return item;
+  }));
+  start.hidden = !photos.length;
+  ownStatus.textContent = photos.length ? `${photos.length} पन्ने चुने गए। और भी जोड़ सकते हैं।` : "";
+}
+
+document.getElementById("pdf").addEventListener("change", ({ target }) => {
+  // Chapters that were saved as separate files go in the order of their names.
+  const files = [...target.files].sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }));
+  target.value = "";
+  if (files.length) send(files);
+});
+document.getElementById("photos").addEventListener("change", ({ target }) => {
+  photos.push(...[...target.files].sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true })));
+  target.value = "";
+  showTray();
+});
+own.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (photos.length) send(photos);
+});
+
 // The same words the reader page says for this equation, one part at a time.
 const PARTS = [
   ["whole", "x बराबर है fraction शुरू, minus b plus minus root शुरू, b square minus four A c, root खत्म, upon, two A, fraction खत्म"],
