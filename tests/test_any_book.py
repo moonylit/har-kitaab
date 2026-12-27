@@ -31,10 +31,16 @@ def test_finding_the_lcm_in_columns_is_a_table_and_the_rest_an_equation():
     lines = said(rf"का ल0स0 $${LADDER} = 3 \times 2 \times 2 \times 5 = 60.$$")
 
     assert lines == [
-        "का ल स",
-        "3, 12, 15",
-        "2, 4, 5",
-        "2, 5",
+        "का लघुत्तम समापवर्त्य",
+        "अब देखते हैं कि यह हल कैसे हुआ। 12, 15 को 3 से भाग देने पर यह आया: 4, 5।",
+        (
+            "4, 5 को 2 से भाग देने पर यह आया: 2, 5। "
+            "जिसमें 2 का भाग पूरा नहीं जाता, वह वैसे ही नीचे आया: 5।"
+        ),
+        (
+            "सबसे नीचे यह रह गया: 2, 5। इन सबको आपस में गुणा करने पर 60 आता है। "
+            "यही 12, 15 का लघुत्तम समापवर्त्य है।"
+        ),
         "बराबर 3 गुणा 2 गुणा 2 गुणा 5 बराबर 60",
     ]
 
@@ -58,7 +64,12 @@ def test_an_array_in_brackets_is_still_a_matrix():
     [r"368 \overline{)437(1}", r"368 \overline{)437} (1", r"368 ) \overline{437} (1"],
 )
 def test_long_division_says_what_is_divided_by_what(latex):
-    assert said(f"$${latex}$$", "formula") == ["437 में 368 से भाग, भागफल 1"]
+    assert said(f"$${latex}$$", "formula") == [
+        (
+            "अब देखते हैं कि यह हल कैसे हुआ। 437 को 368 से भाग दिया, भागफल 1 आया। "
+            "437 में से 368 घटाया, 69 बचा।"
+        )
+    ]
     assert said(r"$$\phantom{0}\underline{368}$$", "formula") == ["368"]
 
 
@@ -91,7 +102,11 @@ def test_brackets_that_belong_to_the_maths_stay(text):
 def test_the_short_form_of_hcf_does_not_become_zero_equals_23(text):
     [line] = said(text)
 
-    assert line.startswith("का म स ") and "0" not in line and "डिग्री" not in line
+    assert (
+        line.startswith("का महत्तम समापवर्तक ")
+        and "0" not in line
+        and "डिग्री" not in line
+    )
 
 
 def test_real_zeros_after_hindi_words_stay():
@@ -101,7 +116,7 @@ def test_real_zeros_after_hindi_words_stay():
 def test_hindi_words_inside_a_fraction_are_read():
     [line] = said(r"$\frac{अंशों का म0स0}{हरों का ल0स0}$", "formula")
 
-    assert line == "अंशों का म स बटा हरों का ल स"
+    assert line == "अंशों का महत्तम समापवर्तक बटा हरों का लघुत्तम समापवर्त्य"
 
 
 @pytest.mark.parametrize(

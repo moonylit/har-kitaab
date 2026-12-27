@@ -11,7 +11,7 @@ from sumjho import equation, signs
 from sumjho.equation import ParseError
 from sumjho.languages import WORDINGS
 from sumjho.notation import plain_form
-from sumjho.speech import speak, tidy
+from sumjho.speech import full_names, speak, tidy
 from sumjho.tokens import tokens
 from sumjho.wording import HINGLISH_NAMES
 
@@ -27,7 +27,8 @@ IN_ORDER |= {"|": "vertical line", "vert": "vertical line", "%": "percent"}
 
 # Arrows, operators and shapes of Unicode, which a voice leaves out without a word.
 SIGN = re.compile(
-    r"[\u00ac\u00b1\u00d7\u00f7\u2190-\u230b\u25a0-\u25ff\u27c0-\u27ff\u2900-\u2aff]"
+    r"=|(?<=[\s)])\+(?=[\s(])"
+    r"|[\u00ac\u00b1\u00d7\u00f7\u2190-\u230b\u25a0-\u25ff\u27c0-\u27ff\u2900-\u2aff]"
 )
 
 
@@ -138,4 +139,4 @@ class _Reader:
 
 def say_as_written(latex: str, style: str) -> str:
     """Empty only if there is nothing to say."""
-    return tidy(_Reader(latex, style).all())
+    return tidy(full_names(_Reader(latex, style).all(), style))

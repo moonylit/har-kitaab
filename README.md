@@ -240,11 +240,15 @@ texts in Marathi, Bengali, Telugu and Tamil have not been checked by a speaker.
 
 ## What a scanned exam book has
 
-- Finding the LCM or factors in columns is a table, heard row by row. A long division is said
-  as "437 में 368 से भाग, भागफल 1".
+- A long division, the LCM table, factors, and sums under each other are told step by step, as a
+  teacher does: "437 को 368 से भाग दिया, भागफल 1 आया। 437 में से 368 घटाया, 69 बचा।" Every step is
+  worked out again first. A misread number is said and put right, and a sum that does not come
+  out is only read as it stands.
+- Working in the margin is heard after the answer it belongs to. This is done only if the page
+  shows a question on the left and no question on the right.
 - Answers to choose from, (a) to (e) or (1) to (5), are heard one by one, even if Sarvam puts
   them all in one equation.
-- म०स० and ल०स० stay words. The small ring often comes back as a zero, and "का म0स0 = 23" was
+- म०स० and ल०स० are said in full, or as HCF and LCM. The small ring often comes back as a zero, and "का म0स0 = 23" was
   once heard as "0 = 23".
 - About 100 signs from outside school maths are said by their English names, in every style.
 - If both sides are plain numbers and do not come out equal, the page says so. If one

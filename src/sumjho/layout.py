@@ -38,6 +38,20 @@ NOT_AN_ANSWER = re.compile(
     r"\s*(?:[=+*/^)_]|\\(?:times|div|cdot)\b|[×÷]|" + OPTION.pattern + ")"
 )
 
+# Sarvam may lose the marks of an array: "arrayc|l 3 & 12, 15 2 & 4, 5 array".
+LOST_ARRAY = re.compile(
+    r"(?<![\\{A-Za-z])(array|tabular)\s*\{?\s*((?:[|\s]*[lcr])+[|\s]*)\}?"
+    r"(?=[\s\d\\&])([^$]*?&[^$]*?)(?<![\\{A-Za-z])\1(?![A-Za-z])"
+)
+LOST_MATRIX = re.compile(
+    r"(?<![\\{A-Za-z])([pbvBV]?matrix)\s([^$]*?&[^$]*?)(?<![\\{A-Za-z])\1(?![A-Za-z])"
+)
+# Between two cells, but not after a comma or beside a sign, as in "12, 15" or "a + b".
+CELL_GAP = re.compile(r"(?<![,+*/=×÷(\s−-])\s+(?![,+*/=×÷)\s]|[−-]\s)")
+COMMAND_GAP = re.compile(r"(\\[A-Za-z]+)\s+")
+# 3 | 12, 15, 18 on lines of their own.
+PIPED = re.compile(r"[ \t]*(\d*)[ \t]*\|[ \t]*(\d+(?:[ \t]*,[ \t]*\d+)*)[ \t]*")
+
 
 @dataclass(frozen=True)
 class Columns:
@@ -51,6 +65,71 @@ def with_short_forms(text: str) -> str:
     text = IN_TEXT.sub(rf"\\text{{\1{SHORT_SIGN}}}", text)
     text = SPACED.sub(rf"\1{SHORT_SIGN}स{SHORT_SIGN}", text)
     return SHORTENED.sub(SHORT_SIGN, text)
+
+
+def with_lost_marks(text: str) -> str:
+    """Tables whose LaTeX marks were lost, or that are drawn with |, as arrays again."""
+    text = LOST_ARRAY.sub(_array_again, text)
+    text = LOST_MATRIX.sub(_matrix_again, text)
+    return _piped_as_arrays(text)
+
+
+def _array_again(match: re.Match) -> str:
+    shape = "".join(match[2].split())
+    width = sum(letter in "lcr" for letter in shape)
+    rows = _rows_again(match[3], width)
+    return rf"\begin{{array}}{{{shape}}} {rows} \end{{array}}"
+
+
+def _matrix_again(match: re.Match) -> str:
+    """The width that gives every place of the matrix exactly one number."""
+    name, body = match[1], match[2]
+    for width in range(2, body.count("&") + 2):
+        rows = _rows_again(body, width).split(r" \\ ")
+        cells = [cell.strip() for row in rows for cell in row.split("&")]
+        is_full = all(row.count("&") == width - 1 for row in rows)
+        if is_full and all(cell and not CELL_GAP.search(cell) for cell in cells):
+            return rf"\begin{{{name}}} {r' \\ '.join(rows)} \end{{{name}}}"
+    return match[0]
+
+
+def _rows_again(body: str, width: int) -> str:
+    """Without the ends of the rows, every last cell also holds the first of the next."""
+    if r"\\" in body or width < 2:
+        return body
+    lines = [line for line in body.split("\n") if line.strip()]
+    if len(lines) > 1 and all(line.count("&") == width - 1 for line in lines):
+        return r" \\ ".join(lines)
+    cells = COMMAND_GAP.sub("\\1\0", body).split("&")
+    pieces = []
+    for n, cell in enumerate(cells):
+        pieces.append(cell.strip())
+        if n and n % (width - 1) == 0 and n + 1 < len(cells):
+            gaps = list(CELL_GAP.finditer(pieces[-1]))
+            whole = pieces.pop()
+            # Nothing stands before the last row of an LCM table.
+            end = gaps[-1] if gaps else None
+            before = whole[: end.start()] if end else whole
+            pieces.append(rf"{before} \\ {whole[end.end() :] if end else ''}")
+    return " & ".join(pieces).replace("\0", " ")
+
+
+def _piped_as_arrays(text: str) -> str:
+    done: list[str] = []
+    rows: list[re.Match] = []
+    for line in [*text.split("\n"), None]:
+        row = None if line is None else PIPED.fullmatch(line)
+        if row:
+            rows.append(row)
+            continue
+        if len(rows) > 1:
+            body = r" \\ ".join(f"{row[1]} & {row[2]}" for row in rows)
+            done.append(rf"\begin{{array}}{{c|l}} {body} \end{{array}}")
+        else:
+            done += [row[0] for row in rows]
+        rows = []
+        done += [] if line is None else [line]
+    return "\n".join(done)
 
 
 def _columns(body: str) -> Columns:

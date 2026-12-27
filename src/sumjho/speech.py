@@ -41,6 +41,11 @@ from sumjho.wording import Wording
 
 # The sign of an abbreviation in Hindi and Marathi.
 SHORTENED = "\u0970"
+SHORT_NAMES = {
+    "hindi": {"म": "महत्तम समापवर्तक", "ल": "लघुत्तम समापवर्त्य"},
+    "hinglish": {"म": "HCF", "ल": "LCM"},
+    "english": {"म": "HCF", "ल": "LCM"},
+}
 FUNCTION_LETTERS = set("fghpqP")
 INVERSE = Row((Op("-"), Num("1")))
 VECTOR_SIGNS = {"times": "cross", "cdot": "dot", ".": "dot"}
@@ -461,8 +466,16 @@ class _Speaker:
         return f"{left} {self.name(sign)} {right}"
 
 
+def full_names(said: str, style: str) -> str:
+    """म॰स॰ and ल॰स॰ in full, once where the book itself explains them in brackets."""
+    for short, name in SHORT_NAMES.get(style, SHORT_NAMES["hindi"]).items():
+        said = re.sub(rf"(?<![\u0900-\u096f]){short}॰\s?स(?:॰|(?=\s|$))", name, said)
+        said = re.sub(rf"({name})\s*\(\s*{name}\s*\)", r"\1", said)
+    return said
+
+
 def tidy(said: str) -> str:
-    """One comma for each pause. The ॰ in म॰स॰ only shortens a word and is not said."""
+    """One comma for each pause. The ॰ of any other short form is not said."""
     said = re.sub(r"[\s,]*,[\s,]*", ", ", said.replace(SHORTENED, " "))
     return re.sub(r" {2,}", " ", said).strip(" ,")
 
@@ -470,7 +483,7 @@ def tidy(said: str) -> str:
 def speaker(whole: Node, style: str) -> Callable[[Node], str]:
     """Speaks any part of one equation, and looks through the equation only once."""
     ready = _Speaker(whole, WORDINGS[style])
-    return lambda node: tidy(ready.say(node))
+    return lambda node: tidy(full_names(ready.say(node), style))
 
 
 def speak(node: Node, style: str) -> str:

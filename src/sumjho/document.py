@@ -5,9 +5,25 @@ from dataclasses import dataclass, replace
 from html.parser import HTMLParser
 
 from sumjho.equation import Node, Num, ParseError, Sym, Text, parse
-from sumjho.layout import Columns, cut_columns, cut_options, with_short_forms
+from sumjho.layout import (
+    Columns,
+    cut_columns,
+    cut_options,
+    with_lost_marks,
+    with_short_forms,
+)
 from sumjho.notation import plain_form
 from sumjho.tokens import BARE_FUNCTIONS
+from sumjho.working import (
+    Steps,
+    column_steps,
+    cut_division,
+    division_steps,
+    is_division,
+    ladder_steps,
+    ladders_beside,
+    plain,
+)
 
 # Books may print the digits of their own script: Hindi, Bengali, Telugu and Tamil.
 DIGITS = str.maketrans(
@@ -53,6 +69,8 @@ class Block:
     rows: tuple[tuple[Cell, ...], ...] = ()
     # Left, top, right and bottom on the picture of the page, each from 0 to 1.
     place: tuple[float, ...] = ()
+    # What is said for each line or row of a sum worked out on paper, if it is one.
+    steps: tuple[Steps, ...] = ()
 
 
 INLINE = re.compile(
@@ -117,6 +135,8 @@ ROOT = re.compile(r"√\s*(?:\(((?:[^()]|\([^()]*\))+)\)|(\d+(?:\.\d+)?))")
 FOOT_WORD = r"(?:\d+|(?:https?://|www\.)\S+)"
 FOOT = re.compile(rf"\s*{FOOT_WORD}(?:\s+{FOOT_WORD})*\s*")
 
+# The longest working on one page, in lines.
+MOST_LINES = 60
 # More than any table on a page has, in case a size was read wrongly.
 MOST_CELLS = 50
 
@@ -280,6 +300,9 @@ def _join_steps(lines: list[str]) -> list[str]:
 def _one_line_each(match: re.Match) -> str:
     """Marked maths written over several lines, as one marked line per equation."""
     source = next(group for group in match.groups() if group).strip()
+    if is_division(source.split(r"\\")[0]):
+        lines = [line.strip() for line in NEW_ROW.split(source) if line.strip()]
+        return "\n".join(f"$${line}$$" for line in lines)
     steps = STEPS.fullmatch(source)
     if match[5] and not steps:
         return match[0]
@@ -382,9 +405,10 @@ def _cell_line(text: str) -> Line:
 
 def _columns_block(columns: Columns) -> Block:
     """One column is working line by line, such as a long division."""
-    if all(sum(map(bool, row)) <= 1 for row in columns.rows):
-        cells = [next(filter(None, row)) for row in columns.rows]
-        return Block("formula", tuple(filter(None, map(_cell_line, cells))))
+    joined = [" ".join(filter(None, row)) for row in columns.rows]
+    is_working = any(map(is_division, joined)) or column_steps(joined)
+    if is_working or all(sum(map(bool, row)) <= 1 for row in columns.rows):
+        return Block("formula", tuple(filter(None, map(_cell_line, joined))))
     width = max(map(len, columns.rows))
     rows = [[*row, *[""] * (width - len(row))] for row in columns.rows]
     return Block(
@@ -422,7 +446,7 @@ def read_block(tag: str, text: str) -> list[Block]:
         return [Block("image")] if tag == "image" else []
     if tag == "image":
         return [Block("image", ((Prose(" ".join(text.split())),),))]
-    pieces = cut_columns(text)
+    pieces = cut_columns(with_lost_marks(text))
     if any(isinstance(piece, Columns) for piece in pieces):
         return [
             block
@@ -451,21 +475,147 @@ def read_document(blocks: list[dict]) -> list[Block]:
 
     Only a header that the next block starts with goes, because it is there twice.
     """
-    by_order = sorted(blocks, key=lambda block: block.get("reading_order") or 0)
+    by_order = _side_work_after_answer(
+        sorted(blocks, key=lambda block: block.get("reading_order") or 0)
+    )
     texts = [(block.get("text") or "").strip() for block in by_order]
     ordered = [
         block
         for block, text, after in zip(by_order, texts, [*texts, ""][1:], strict=True)
         if block.get("layout_tag") != "header" or not after.startswith(text)
     ]
-    return [
-        replace(block, place=tuple(raw.get("bbox_norm") or ()))
-        for raw in ordered
-        for block in read_block(
-            raw.get("layout_tag") or "",
-            with_short_forms((raw.get("text") or "").translate(DIGITS)),
-        )
+    return _with_steps(
+        [
+            replace(block, place=tuple(raw.get("bbox_norm") or ()))
+            for raw in ordered
+            for block in read_block(
+                raw.get("layout_tag") or "",
+                with_short_forms((raw.get("text") or "").translate(DIGITS)),
+            )
+        ]
+    )
+
+
+# A question or a solved example, and the working that a book puts beside its answer.
+ASKS = re.compile(
+    r"[\s*#$]*(?:प्रश्न|प्रश्‍न|उदाहरण|उदा|সমস্যা|উদাহরণ|প্রশ্ন|ఉదాహరణ|ప్రశ్న|எடுத்துக்காட்டு|கேள்வி"
+    r"|Question|Example|Ques|Q)[\s.:]*\d"
+)
+IS_WORKING = re.compile(
+    r"overline\s*\{\s*\\?\)|longdiv|\barray|<table|^\s*\d*\s*\|\s*\d", re.MULTILINE
+)
+# Where the right half of a page starts, and how much two places may differ.
+RIGHT_HALF = 0.5
+NEARLY = 0.012
+
+
+def _side_work_after_answer(blocks: list[dict]) -> list[dict]:
+    """The working on the right of an answer is heard after it, not in the middle of it.
+
+    Only if the page shows it clearly: a question on the left, and beside it a sum with
+    no question of its own. Any other page keeps the order in which Sarvam read it.
+    """
+    places = [tuple(block.get("bbox_norm") or ()) for block in blocks]
+    if any(len(place) != 4 for place in places):
+        return blocks
+    texts = [block.get("text") or "" for block in blocks]
+    is_right = [place[0] >= RIGHT_HALF for place in places]
+    asks = [bool(ASKS.match(text)) for text in texts]
+    if any(right and ask for right, ask in zip(is_right, asks, strict=True)):
+        return blocks
+    tops = sorted(place[1] for place, ask in zip(places, asks, strict=True) if ask)
+
+    def question(n: int) -> int:
+        """The question beside which a block stands; 0 is above the first one."""
+        middle = (places[n][1] + places[n][3]) / 2
+        return sum(top - NEARLY <= middle for top in tops)
+
+    moved: dict[int, list[int]] = {}
+    for number in range(1, len(tops) + 1):
+        side = [
+            n for n, right in enumerate(is_right) if right and question(n) == number
+        ]
+        left = [
+            n for n, right in enumerate(is_right) if not right and question(n) == number
+        ]
+        if left and any(IS_WORKING.search(texts[n]) for n in side):
+            moved[left[-1]] = sorted(side, key=lambda n: places[n][1])
+    taken = {n for side in moved.values() for n in side}
+    order = [
+        n
+        for block in range(len(blocks))
+        if block not in taken
+        for n in (block, *moved.get(block, ()))
     ]
+    return [blocks[n] for n in order]
+
+
+def _source(line: Line) -> str:
+    return "".join(p.latex if isinstance(p, Equation) else p.text for p in line)
+
+
+def _with_steps(blocks: list[Block]) -> list[Block]:
+    """Tells a sum worked out on paper step by step; Sarvam may cut it anywhere."""
+    blocks = [part for block in blocks for part in _cut_working(block)]
+    places = [
+        (n, number)
+        for n, block in enumerate(blocks)
+        for number in range(len(block.lines))
+    ]
+    said: dict[tuple[int, int], Steps] = {}
+    position = 0
+    while position < len(places):
+        run = []
+        last = places[position][0]
+        for n, number in places[position : position + MOST_LINES]:
+            # A table or a picture in between has no lines, but ends the working.
+            if blocks[n].kind not in ("formula", "text") or n > last + 1:
+                break
+            last = n
+            run.append(_source(blocks[n].lines[number]))
+        steps = division_steps(run) if run and is_division(run[0]) else []
+        said |= zip(places[position:], steps, strict=False)
+        position += len(steps) or 1
+    told = []
+    for n, block in enumerate(blocks):
+        steps = tuple(said.get((n, number), ()) for number in range(len(block.lines)))
+        if block.kind == "table":
+            steps = tuple(ladder_steps(_cell_sources(block)))
+        elif block.kind == "formula" and not any(steps):
+            steps = tuple(column_steps(list(map(_source, block.lines))))
+        told.append(replace(block, steps=steps) if any(steps) else block)
+    return told
+
+
+def _cell_sources(block: Block) -> list[tuple[str, ...]]:
+    is_plain = all(c.columns == c.rows == 1 for row in block.rows for c in row)
+    return (
+        [tuple(_source(c.line) for c in row) for row in block.rows] if is_plain else []
+    )
+
+
+def _cut_working(block: Block) -> list[Block]:
+    """Tables side by side each on their own, and a division as the lines of the book."""
+    if block.kind in ("formula", "text") and len(block.lines) == 1:
+        pieces = cut_division(_source(block.lines[0]))
+        if len(pieces) > 1:
+            return [
+                replace(block, kind="formula", lines=tuple(map(_cell_line, pieces)))
+            ]
+    rows = _cell_sources(block)
+    if not rows or len({len(row) for row in rows}) > 1:
+        return [block]
+    return [
+        replace(
+            block,
+            rows=tuple(
+                (row[left], row[right])
+                for row in block.rows
+                if row[left].line or row[right].line
+            ),
+        )
+        for left, right in ladders_beside([list(map(plain, row)) for row in rows])
+    ] or [block]
 
 
 def _all_lines(blocks: list[Block]) -> list[Line]:

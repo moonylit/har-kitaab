@@ -5,7 +5,7 @@ import json
 import re
 from collections.abc import Callable, Sequence
 from functools import lru_cache
-from itertools import pairwise
+from itertools import pairwise, zip_longest
 from pathlib import Path
 
 from latex2mathml.converter import convert
@@ -17,10 +17,11 @@ from sumjho.languages import LANGUAGES, WORDINGS
 from sumjho.languages.base import Language
 from sumjho.parts import parts, place_name
 from sumjho.plain import say_as_written, with_named_signs
-from sumjho.speech import SHORTENED, speak, speaker
+from sumjho.speech import SHORTENED, full_names, speak, speaker
 from sumjho.sums import is_wrong, likely_print
 from sumjho.tokens import LAYOUT
 from sumjho.translation import INDIAN, can_be_translated, in_other_words, words_of
+from sumjho.working import Steps, read_division
 
 TEMPLATE = Path(__file__).with_name("reader_page.html")
 QUESTIONS = Path(__file__).with_name("questions.js")
@@ -156,6 +157,10 @@ def _script_json(value: dict | list | str) -> str:
 
 def _picture(latex: str) -> str:
     """The equation as it is printed, or its LaTeX if it can't be drawn."""
+    if division := read_division(latex):
+        divisor, dividend, quotient = division
+        after = "" if quotient is None else f" ( {quotient}"
+        return f'{divisor} ) <span class="divided">{dividend}</span>{after}'
     try:
         return convert(LAYOUT.sub(" ", latex))
     except Exception:  # noqa: BLE001 - broken LaTeX makes the library fail in many ways
@@ -220,7 +225,7 @@ def _line_text(line: Line, style: str, language: Language) -> str:
         else part.text
         for pause, part in zip(pauses, line, strict=True)
     )
-    text = " ".join(text.replace(SHORTENED, " ").split())
+    text = " ".join(full_names(text, style).replace(SHORTENED, " ").split())
     return re.sub(r"\s+([,;:।?!.)])", r"\1", text)
 
 
@@ -321,13 +326,38 @@ def _cell_text(cell: Cell, style: str, language: Language) -> str:
     return speak(parse(text), style) if is_maths else text
 
 
-def _table_html(rows: tuple[tuple[Cell, ...], ...], language: Language) -> str:
+def _steps_text(steps: Steps, style: str) -> str:
+    """One step after the other, with its numbers said like all others on the page."""
+    words = WORDINGS[style]
+
+    def said(number: int | tuple[int, ...]) -> str:
+        if isinstance(number, tuple):
+            return ", ".join(map(said, number))
+        return speak(parse(str(number)), style)
+
+    lines = []
+    for step in steps:
+        numbers = {name: said(number) for name, number in step.numbers.items()}
+        if factors := step.numbers.get("factors"):
+            numbers["factors"] = f" {words.names['times']} ".join(map(said, factors))
+        lines.append(words.steps[step.name].format(**numbers))
+    return " ".join(lines)
+
+
+def _table_html(
+    rows: tuple[tuple[Cell, ...], ...],
+    language: Language,
+    steps: tuple[Steps, ...] = (),
+) -> str:
     """Each row is one line, and its cells are said with the names of their columns."""
     is_plain = all(cell.columns == cell.rows == 1 for row in rows for cell in row)
     # shortcut: no names if any cell is wide or tall, until such a table must be heard.
     names = rows[0] if is_plain and all(cell.head == "col" for cell in rows[0]) else ()
 
-    def row_text(row: tuple[Cell, ...], style: str) -> str:
+    def row_text(n: int, style: str) -> str:
+        row = rows[n]
+        if steps and steps[n]:
+            return _steps_text(steps[n], style)
         texts = [_cell_text(cell, style, language) for cell in row]
         heads = [_cell_text(name, style, language) for name in names]
         return ", ".join(
@@ -340,26 +370,35 @@ def _table_html(rows: tuple[tuple[Cell, ...], ...], language: Language) -> str:
 
     said = "".join(
         _said(
-            {style: row_text(row, style) for style in language.styles},
+            {style: row_text(n, style) for style in language.styles},
             "".join(_cell_html(cell, language) for cell in row),
             "tr",
         )
         if any(cell.line for cell in row)
         else f"<tr>{''.join(_cell_html(cell, language) for cell in row)}</tr>"
-        for row in rows
+        for n, row in enumerate(rows)
     )
     return f'<div class="table"><table>{said}</table></div>'
 
 
 def _block_html(block: Block, heading: str, language: Language) -> str:
-    lines = [_sentences_html(line, language) for line in block.lines]
+    lines = [
+        _said(
+            {style: _steps_text(steps, style) for style in language.styles},
+            _line_html(line, language),
+        )
+        if steps
+        else _sentences_html(line, language)
+        for line, steps in zip_longest(block.lines, block.steps)
+        if line is not None
+    ]
     match block.kind:
         case "heading":
             return "".join(f"<{heading}>{line}</{heading}>" for line in lines)
         case "list":
             return "<ul>" + "".join(f"<li>{line}</li>" for line in lines) + "</ul>"
         case "table":
-            return _table_html(block.rows, language)
+            return _table_html(block.rows, language, block.steps)
         case "image":
             return _image_html(block, language)
         case "footer":
