@@ -18,6 +18,7 @@ MAX_UPLOAD_BYTES = 200_000_000
 MAX_LINE_BYTES = 20_000
 ONE_BOOK = re.compile(r"^/books/([0-9a-f]{12})/$")
 ONE_CHAPTER = re.compile(r"^/books/([0-9a-f]{12})/(\d{1,3})/(state)?$")
+ONE_COVER = re.compile(r"^/books/([0-9a-f]{12})/(\d{1,3})/cover\.jpg$")
 ONE_SCAN = re.compile(r"^/books/([0-9a-f]{12})/(\d{1,3})/scan-(\d{1,3})\.jpg$")
 
 
@@ -62,6 +63,8 @@ class SumjhoSite(SiteWithQuestions):
                 self._answer(200, {"books": self.library.books()})
             elif one := ONE_BOOK.match(path):
                 self._page(self.library.book_page(one[1]))
+            elif one := ONE_COVER.match(path):
+                self._send("image/jpeg", self.library.cover(one[1], int(one[2])))
             elif one := ONE_SCAN.match(path):
                 scan = self.library.scan(one[1], int(one[2]), int(one[3]))
                 self._send("image/jpeg", scan)

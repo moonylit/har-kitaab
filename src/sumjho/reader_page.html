@@ -67,6 +67,19 @@ math { font-size: 1.5rem; }
 #ask input:focus-visible { outline: 4px solid #0b57d0; outline-offset: -4px; }
 /* On a very low screen the buttons stay in the text, so they do not cover it. */
 @media (max-height: 26em) { #controls, #reader { position: static; } }
+html { scroll-padding: 9rem 0 var(--controls, 0px); }
+/* What is heard right now, for those who also look: a sum is told in more words than it has. */
+#follow { display: none; position: fixed; inset: auto 0 0; z-index: 1; background: var(--ink); }
+.following #follow { display: block; }
+#now { max-height: 6.2em; box-sizing: border-box; margin: 0; padding: .7rem 1rem; overflow-y: auto; color: #fff; font-size: 1.15rem; line-height: 1.4; }
+#scan { display: none; }
+@media (max-width: 47.99rem) and (min-height: 26em) {
+  /* Two rows of buttons and not three, so the text gets the screen. */
+  :root #reader #read { min-height: 3.6rem; }
+  :root #reader button:not(#read), :root #reader #slower, :root #reader #faster { flex: 1 1 0; padding: .45rem .2rem .15rem; font-size: .95rem; line-height: 1.15; }
+  html:root { scroll-padding-top: 8.5rem; }
+}
+@media (max-height: 26em) { .following #follow { display: none; } }
 #spoken { max-height: 30vh; box-sizing: border-box; overflow-y: auto; position: sticky; bottom: var(--controls, 0px); min-height: 3.2rem; margin: 0; padding: .75rem 1rem; font-size: 1.4rem; line-height: 1.35; color: #fff; background: var(--ink); }
 #spoken:empty { background: none; }
 </style>
@@ -124,9 +137,12 @@ math { font-size: 1.5rem; }
 </div>
 {{foot}}
 <!-- Only for the eyes: everything on the picture is in the text too. -->
-<div id="scan" aria-hidden="true" hidden>
-<p><b id="scan-page"></b><button type="button" id="scan-size" tabindex="-1">⤢</button></p>
+<div id="follow" aria-hidden="true">
+<div id="scan" hidden>
+<p><b id="scan-page"></b><button type="button" id="scan-size" tabindex="-1">⤢</button><button type="button" id="follow-close" tabindex="-1">✕</button></p>
 <div id="sheet"><div id="paper"><img id="scan-picture" alt=""><div id="mark" hidden></div></div></div>
+</div>
+<p id="now" hidden></p>
 </div>
 <p id="spoken" role="status" aria-live="assertive" aria-atomic="true"></p>
 </main>
@@ -354,6 +370,8 @@ function useControls(element) {
   current = element;
   current.classList.add("current");
   if (current.nextElementSibling !== controls) current.after(controls);
+  document.body.classList.remove("following");
+  now.hidden = true;
   controls.hidden = false;
 }
 
@@ -367,7 +385,10 @@ function moveTo(index) {
 const scan = document.getElementById("scan");
 const scanPicture = document.getElementById("scan-picture");
 const mark = document.getElementById("mark");
+const follow = document.getElementById("follow");
+const now = document.getElementById("now");
 const articles = [...document.querySelectorAll("article")];
+const pageLinks = [...document.querySelectorAll("nav a")];
 let scanNow = -1;
 function showScan(page) {
   if (!SCANS[page] || page === scanNow) return;
@@ -376,6 +397,10 @@ function showScan(page) {
   scan.hidden = false;
   scanPicture.src = SCANS[page];
   document.getElementById("scan-page").textContent = `${page + 1} / ${SCANS.length}`;
+  pageLinks.forEach((link, number) => link.classList.toggle("here", number === page));
+  const row = pageLinks[page]?.closest("ul");
+  const chip = pageLinks[page]?.parentElement;
+  row?.scrollTo({ left: chip.offsetLeft - row.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2 });
   // The next picture is ready before the reading gets there.
   if (SCANS[page + 1]) new Image().src = SCANS[page + 1];
 }
@@ -392,7 +417,8 @@ function showOnScan(element) {
   const [left, top, right, bottom] = place.split(" ").map((side) => side * 100);
   Object.assign(mark.style, { left: `${left}%`, top: `${top}%`, width: `${right - left}%`, height: `${bottom - top}%` });
   const sheet = document.getElementById("sheet");
-  const middle = (top + bottom) / 200 * mark.offsetParent.offsetHeight;
+  // The picture may be closed, and then it has no height.
+  const middle = (top + bottom) / 200 * document.getElementById("paper").offsetHeight;
   sheet.scrollTo({ top: middle - sheet.clientHeight / 2 });
 }
 
@@ -404,7 +430,11 @@ if (SCANS.length) {
     const seen = articles.findLastIndex((one) => one.getBoundingClientRect().top < innerHeight / 2);
     showScan(Math.max(seen, 0));
   }, { passive: true });
-  document.getElementById("scan-size").addEventListener("click", () => scan.classList.toggle("big"));
+  document.getElementById("scan-size").addEventListener("click", () => {
+    scan.classList.toggle("big");
+    showOnScan(lines[lineNow].element);
+  });
+  scanPicture.addEventListener("load", () => isReading && showOnScan(lines[lineNow].element));
   // A click on the picture reads on from the text at that place.
   document.getElementById("paper").addEventListener("click", (event) => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -418,13 +448,24 @@ if (SCANS.length) {
   });
 }
 
+let isFollowing = true;
+document.getElementById("follow-close").addEventListener("click", () => {
+  isFollowing = false;
+  document.body.classList.remove("following");
+});
+
 // The page reads itself to the end. The focus stays on the button and nothing is announced,
 // so a screen reader that is on has nothing to say over it.
 function readFrom(index) {
   quiet();
-  moveTo(index);
   const { element, said } = lines[index];
   const text = said[style];
+  now.textContent = text;
+  now.lang = languageOf(text);
+  now.hidden = false;
+  document.body.classList.toggle("following", isFollowing);
+  moveTo(index);
+  leaveRoomBelow();
   element.scrollIntoView({ block: "center" });
   spoken.textContent = "";
   isReading = true;
@@ -496,6 +537,12 @@ document.addEventListener("click", (event) => {
   if (isReading && index === lineNow) quiet();
   else startReading(index);
 });
+// The space bar starts and stops, as in every player, unless something has the focus.
+document.addEventListener("keydown", (event) => {
+  if (event.key !== " " || event.target !== document.body || reader.hidden) return;
+  event.preventDefault();
+  document.getElementById("read").click();
+});
 document.getElementById("line-back").addEventListener("click", () => startReading(lineNow - 1));
 document.getElementById("line-next").addEventListener("click", () => startReading(lineNow + 1));
 // The equation heard last, or the first one if none was heard yet.
@@ -515,11 +562,16 @@ document.querySelector("nav")?.addEventListener("click", (event) => {
   moveTo(lineOf(document.getElementById(target).firstElementChild));
 });
 
-new ResizeObserver(() => {
+function leaveRoomBelow() {
   const covers = getComputedStyle(controls).position === "fixed";
-  const height = covers ? controls.offsetHeight : 0;
+  // Beside the text the picture of the page covers nothing of it.
+  const isBelow = follow.offsetWidth === document.documentElement.clientWidth;
+  const height = Math.max(covers ? controls.offsetHeight : 0, isBelow ? follow.offsetHeight : 0);
   document.documentElement.style.setProperty("--controls", `${height}px`);
-}).observe(controls);
+}
+const bottom = new ResizeObserver(leaveRoomBelow);
+bottom.observe(controls);
+bottom.observe(follow);
 
 controls.addEventListener("click", (event) => {
   const button = event.target.closest("button");

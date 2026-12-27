@@ -57,6 +57,29 @@ def test_the_small_pictures_belong_to_the_opened_chapter(books):  # noqa: F811
             books.scan(code, 1, page)
 
 
+def test_every_chapter_has_a_cover_before_it_is_read(books, sent):  # noqa: F811
+    from sumjho.library import COVER_SIDE, Upload
+
+    code = books.add([Upload("a.pdf", pdf_of(20))], "hi")
+
+    for number in (1, 2):
+        with Image.open(io.BytesIO(books.cover(code, number))) as picture:
+            assert picture.format == "JPEG" and max(picture.size) <= COVER_SIDE
+        assert f"/books/{code}/{number}/cover.jpg" in books.book_page(code)
+    with pytest.raises(KeyError):
+        books.cover(code, 3)
+    assert sent == []
+
+
+def test_the_list_of_chapters_says_which_one_opens_at_once(books):  # noqa: F811
+    from sumjho.library import Upload
+
+    code = books.add([Upload("a.pdf", pdf_of(20))], "hi")
+    assert "तैयार" not in books.book_page(code).split("<ol>")[1].split("</ol>")[0]
+    finish(books, code, 1)
+    assert books.book_page(code).split("</ol>")[0].count(", तैयार") == 1
+
+
 SCRIPT = """<script>{
 const place = () => mark.hidden ? null : [mark.style.left, mark.style.top, mark.style.width, mark.style.height];
 const page = () => document.getElementById("scan-page").textContent;
@@ -69,7 +92,14 @@ startReading(line("बिना जगह"));
 result.unknown = [page(), place()];
 startReading(line("दूसरी"));
 result.second = [page(), place()];
+result.now = [now.textContent, now.hidden, follow.getAttribute("aria-hidden")];
 quiet();
+document.body.dispatchEvent(new KeyboardEvent("keydown", {key: " ", bubbles: true}));
+result.space = isReading;
+document.body.dispatchEvent(new KeyboardEvent("keydown", {key: " ", bubbles: true}));
+result.spaceAgain = isReading;
+// Until now the picture was closed, as on a phone; the reading must not stop for that.
+scan.style.display = follow.style.display = "block";
 Object.assign(document.getElementById("paper").style, {width: "100px", height: "100px", position: "fixed", top: 0, left: 0});
 document.getElementById("paper").dispatchEvent(new MouseEvent("click", {clientX: 50, clientY: 70, bubbles: true}));
 result.click = [isReading, lines[lineNow].element.textContent];
@@ -102,6 +132,8 @@ def test_the_mark_follows_the_reading_from_page_to_page(tmp_path):
     assert seen["first"] == ["1 / 2", ["10%", "20%", "80%", "20%"]]
     assert seen["unknown"] == ["1 / 2", None]
     assert seen["second"] == ["2 / 2", ["0%", "50%", "100%", "25%"]]
+    assert seen["now"] == ["दूसरी", False, "true"]
+    assert (seen["space"], seen["spaceAgain"]) == (True, False)
     assert seen["click"] == [True, "दूसरी"]
     assert not seen["beside"]
 

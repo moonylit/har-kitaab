@@ -28,6 +28,7 @@ PDF_LOCK = threading.Lock()
 MOST_PAGES = 800
 PAGES_KEPT = 12
 SCAN_SIDE = 1400
+COVER_SIDE = 320
 LONGEST_SIDE = 3000
 BOOK_PAGE = Path(__file__).with_name("site_files") / "book.html"
 HEAD = """<meta name="theme-color" content="#ffc400">
@@ -63,6 +64,13 @@ def _save_photo(upload: Upload, number: int, path: Path) -> None:
             f"फ़ोटो {number} में रोशनी कम है, समीकरण ग़लत पढ़े जा सकते हैं। "
             "उसे ज़्यादा रोशनी में दोबारा लें।"
         )
+
+
+def _save_whole(picture: Image.Image, path: Path) -> None:
+    """Two requests may come at once, and none may see half a picture."""
+    half = path.with_suffix(f".{uuid.uuid4().hex}")
+    picture.save(half, "JPEG", quality=80)
+    half.replace(path)
 
 
 class Library:
@@ -283,9 +291,29 @@ class Library:
             with Image.open(pictures[page - 1]) as opened:
                 picture = opened.convert("RGB")
             picture.thumbnail((SCAN_SIDE, SCAN_SIDE))
-            half = small.with_suffix(f".{uuid.uuid4().hex}")
-            picture.save(half, "JPEG", quality=80)
-            half.replace(small)
+            _save_whole(picture, small)
+        return small.read_bytes()
+
+    def cover(self, code: str, number: int) -> bytes:
+        """A small picture of the first page of a chapter, also before it is read."""
+        folder, chapter = self.folder / code, self._chapter(code, number)
+        small = folder / f"cover-{number}.small"
+        if not small.exists():
+            name, page = self.about(code)["pages"][chapter["first"]]
+            if page is None:
+                with Image.open(folder / name) as opened:
+                    picture = opened.convert("RGB")
+            else:
+                with PDF_LOCK:
+                    pdf = pypdfium2.PdfDocument(folder / name)
+                    try:
+                        drawn = pdf[page]
+                        scale = COVER_SIDE / max(drawn.get_size())
+                        picture = drawn.render(scale=scale).to_pil().convert("RGB")
+                    finally:
+                        pdf.close()
+            picture.thumbnail((COVER_SIDE, COVER_SIDE))
+            _save_whole(picture, small)
         return small.read_bytes()
 
     def chapter_page(self, code: str, number: int) -> str:
@@ -337,12 +365,17 @@ class Library:
             language=language,
         )
 
+    def _is_read(self, code: str, number: int) -> str:
+        return ", तैयार" if self.state(code, number)["state"] == "ready" else ""
+
     def book_page(self, code: str) -> str:
         about = self.about(code)
         items = "\n".join(
             f'<li id="c{n}"><button type="button" data-number="{n}">'
-            f"<b>{html.escape(c['title'])}</b> "
-            f"<span>{c['last'] - c['first'] + 1} पन्ने</span></button></li>"
+            f'<img src="/books/{code}/{n}/cover.jpg" alt="" loading="lazy">'
+            f"<span><b>{html.escape(c['title'])}</b> "
+            f"<small>{c['last'] - c['first'] + 1} पन्ने{self._is_read(code, n)}</small>"
+            "</span></button></li>"
             for n, c in enumerate(about["chapters"], 1)
         )
         return (

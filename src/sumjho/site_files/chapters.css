@@ -15,11 +15,14 @@
 :root h3 { margin: 1.75rem 0 .5rem; font-size: 1.35rem; line-height: 1.3; }
 :root article + article { margin-top: 2.5rem; padding-top: .5rem; border-top: 2px solid #dcdae6; }
 :root article > h2 { color: #57536e; font-size: 1.1rem; font-weight: 700; }
-:root nav ul { gap: .4rem; }
-:root nav li { margin: 0; }
-:root nav a { min-width: 1.5rem; padding: .3rem .8rem; border: 2px solid #dcdae6; border-radius: 2rem; font-size: 1.05rem; text-decoration: none; }
+/* All pages in one row that can be pushed, with the one that is read in yellow. */
+:root nav ul { flex-wrap: nowrap; gap: .4rem; margin: 1rem -.25rem; padding: .25rem; overflow-x: auto; scrollbar-width: thin; }
+:root nav li { flex: none; margin: 0; }
+:root nav a.here { border-color: var(--ink); background: var(--yellow); font-weight: 700; }
+:root nav a { min-width: 1.5rem; padding: .55rem .85rem .25rem; border: 2px solid #dcdae6; border-radius: 2rem; font-size: 1.05rem; text-decoration: none; }
 :root nav a:hover { border-color: var(--ink); }
 :root #styles { overflow: hidden; margin: 1rem 0; border-width: 2px; border-radius: .6rem; }
+:root #styles button { padding: .7rem .75rem .35rem; line-height: 1.3; }
 :root details { border: 0; }
 :root summary h2 { font-size: 1.1rem; }
 
@@ -33,7 +36,17 @@
 :root th:last-child, :root td:last-child { border-right: 0; }
 :root tr:last-child > * { border-bottom: 0; }
 
-#scan { display: none; }
+/* On a phone the page of the book comes up from below while it is read. */
+#scan:not([hidden]) { display: block; }
+#scan p { display: flex; align-items: center; gap: .5rem; margin: 0; padding: .25rem .5rem .25rem 1rem; color: #fff; }
+#scan b { flex: 1; }
+#scan button { width: 48px; height: 48px; padding: 0; border: 0; border-radius: .5rem; color: #fff; background: none; font-size: 1.4rem; line-height: 1; cursor: pointer; }
+#sheet { height: 18vh; overflow: auto; background: #fff; }
+#scan.big #sheet { height: 62vh; }
+#paper { position: relative; cursor: pointer; }
+#scan-picture { display: block; width: 100%; }
+#mark { position: absolute; box-sizing: border-box; border: 3px solid var(--ridge); border-radius: .3rem; background: #ffc40066; mix-blend-mode: multiply; transition: top .35s, left .35s, width .35s, height .35s; }
+
 
 @media (min-width: 48rem) and (min-height: 26em) {
   /* All buttons of the reading in one row, so more of the text is seen. */
@@ -48,14 +61,15 @@
 @media (min-width: 64rem) and (min-height: 26em) {
   :root { --scan: clamp(19rem, 30vw, 34rem); --list: 0rem; }
   html body { max-width: 46rem; margin: 0 max(calc(var(--scan) + 2rem), calc((100vw - 46rem - var(--list) + var(--scan)) / 2)) 0 max(calc(var(--list) + 2rem), calc((100vw - 46rem + var(--list) - var(--scan)) / 2)); }
-  #scan:not([hidden]) { display: flex; flex-direction: column; box-sizing: border-box; position: fixed; inset: 0 0 0 auto; z-index: 2; width: var(--scan); padding: .75rem; gap: .5rem; background: #f4f3f8; border-left: 2px solid #dcdae6; }
-  #scan p { display: flex; align-items: center; justify-content: space-between; margin: 0; }
-  #scan-size { width: 48px; height: 48px; padding: 0; border: 2px solid #c9c6d6; border-radius: .5rem; background: #fff; font-size: 1.4rem; line-height: 1; cursor: pointer; }
-  #sheet { flex: 1; min-height: 0; overflow: auto; }
-  #paper { position: relative; border-radius: .25rem; overflow: hidden; box-shadow: 0 1px 6px #17124a40; background: #fff; cursor: pointer; }
-  #scan-picture { display: block; width: 100%; }
-  #mark { position: absolute; box-sizing: border-box; border: 3px solid var(--ridge); border-radius: .3rem; background: #ffc40066; mix-blend-mode: multiply; transition: top .35s, left .35s, width .35s, height .35s; }
-  #scan.big:not([hidden]) { width: min(60rem, 92vw); z-index: 4; box-shadow: -1rem 0 3rem #17124a66; }
+  :root #follow:has(#scan:not([hidden])) { display: flex; flex-direction: column; box-sizing: border-box; inset: 0 0 0 auto; z-index: 2; width: var(--scan); background: #f4f3f8; border-left: 2px solid #dcdae6; }
+  #scan:not([hidden]) { display: flex; flex: 1; flex-direction: column; min-height: 0; padding: .75rem; gap: .5rem; }
+  :root #scan p { padding: 0; color: inherit; }
+  #scan #scan-size { border: 2px solid #c9c6d6; color: inherit; background: #fff; }
+  #scan #follow-close { display: none; }
+  #sheet, #scan.big #sheet { flex: 1; height: auto; min-height: 0; background: none; }
+  #paper { border-radius: .25rem; overflow: hidden; box-shadow: 0 1px 6px #17124a40; background: #fff; }
+  :root #now { flex: none; max-height: 40vh; padding: 1rem 1.1rem; font-size: 1.3rem; background: var(--ink); }
+  :root #follow:has(#scan.big:not([hidden])) { width: min(60rem, 92vw); z-index: 4; box-shadow: -1rem 0 3rem #17124a66; }
   body #controls { right: var(--scan); }
 }
 @media (min-width: 94rem) and (min-height: 26em) {
