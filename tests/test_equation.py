@@ -30,7 +30,7 @@ def test_only_the_next_item_goes_under_a_slash():
         r"\frac{1}{",
         r"\frac12",
         "x^12",
-        r"\iint x",
+        r"\nosuchsign x",
         "(x+1",
         "x)",
         "|x",

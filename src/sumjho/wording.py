@@ -344,6 +344,8 @@ HINDI = Wording(
     forms={
         ",": " अल्पविराम ",
         ";": " अर्धविराम ",
+        "long division": "{dividend} में {divisor} से भाग,",
+        "long division with quotient": "{dividend} में {divisor} से भाग, भागफल {quotient}",
         "mixed": "{whole} सही {top} बटा {bottom},",
         "recurring": "{start} बार {digits}",
         "short bars": "मापांक {body}",
@@ -505,6 +507,8 @@ HINGLISH = Wording(
         ",": " comma ",
         ";": " semicolon ",
         # Not "whole", which is said for the square of a bracket.
+        "long division": "{dividend} divided by {divisor},",
+        "long division with quotient": "{dividend} divided by {divisor}, quotient {quotient}",
         "mixed": "{whole} सही {top} upon {bottom},",
         "recurring": "{start} bar {digits}",
         "short bars": "mod {body}",
@@ -662,6 +666,8 @@ ENGLISH = Wording(
     forms={
         ",": " comma ",
         ";": " semicolon ",
+        "long division": "{dividend} divided by {divisor},",
+        "long division with quotient": "{dividend} divided by {divisor}, quotient {quotient}",
         "mixed": "{whole} and {top} over {bottom},",
         "recurring": "{start} recurring {digits}",
         "short bars": "modulus of {body}",

@@ -7,6 +7,7 @@ the start and end are said. A power or subscript without an end is one item long
 import re
 from dataclasses import fields, is_dataclass
 
+from sumjho import signs
 from sumjho.equation import (
     PREFIX_SYMBOLS,
     Above,
@@ -18,6 +19,7 @@ from sumjho.equation import (
     Func,
     Group,
     Listing,
+    LongDivision,
     Matrix,
     Mixed,
     Node,
@@ -36,6 +38,8 @@ from sumjho.equation import (
 from sumjho.languages import WORDINGS
 from sumjho.wording import Wording
 
+# The sign of an abbreviation in Hindi and Marathi.
+SHORTENED = "\u0970"
 FUNCTION_LETTERS = set("fghpqP")
 INVERSE = Row((Op("-"), Num("1")))
 VECTOR_SIGNS = {"times": "cross", "cdot": "dot", ".": "dot"}
@@ -225,6 +229,8 @@ class _Speaker:
                 return self.big(name, low, high)
             case Matrix(kind, rows):
                 return self.matrix(kind, rows)
+            case LongDivision():
+                return self.long_division(node)
         raise TypeError(f"no rule for {type(node).__name__}")
 
     def form(self, kind: str, /, **parts: str) -> str:
@@ -232,7 +238,7 @@ class _Speaker:
 
     def group(self, opening: str, body: Node, closing: str) -> str:
         opens = {")": "(", "]": "["}
-        brackets = self.words.brackets
+        brackets = signs.BRACKETS | self.words.brackets
         return self.words.bracket.format(
             opening=brackets[opening],
             body=self.say(body),
@@ -266,8 +272,18 @@ class _Speaker:
         whole = "" if is_part_of_number or _is_short(body) else self.words.whole_mark
         return " ".join(filter(None, [self.say(body), whole, self.words.after[mark]]))
 
+    def long_division(self, node: LongDivision) -> str:
+        said = {"dividend": self.say(node.dividend), "divisor": self.say(node.divisor)}
+        if node.quotient is None:
+            return self.form("long division", **said)
+        said["quotient"] = self.say(node.quotient)
+        return self.form("long division with quotient", **said)
+
     def above(self, mark: str, body: Node) -> str:
         said = self.say(body)
+        if mark in signs.ABOVE:
+            pause = "" if _is_single(body) else ","
+            return f"{said}{pause} {signs.ABOVE[mark]}{pause}"
         if _is_single(body):
             return self.words.above[f"short {mark}"].format(body=said)
         name = self.words.above[mark]
@@ -284,7 +300,7 @@ class _Speaker:
         )
 
     def big(self, name: str, low: Node | None, high: Node | None) -> str:
-        said = self.words.forms[name]
+        said = self.words.forms.get(name) or signs.BIG[name]
         if low is None:
             return said
         if high is None:
@@ -331,7 +347,7 @@ class _Speaker:
 
     def name(self, name: str) -> str:
         if name.lower() not in self.words.letters:
-            return self.words.names[name]
+            return self.words.names.get(name) or signs.NAMES[name]
         letters = self.words.letters
         letter = letters.get(name) or letters[name.lower()]
         return f"{self.words.capital} {letter}" if name in self.both_cases else letter
@@ -444,7 +460,13 @@ class _Speaker:
         return f"{left} {self.name(sign)} {right}"
 
 
+def tidy(said: str) -> str:
+    """One comma for each pause. The ॰ in म॰स॰ only shortens a word and is not said."""
+    said = re.sub(r"[\s,]*,[\s,]*", ", ", said.replace(SHORTENED, " "))
+    return re.sub(r" {2,}", " ", said).strip(" ,")
+
+
 def speak(node: Node, style: str, whole: Node | None = None) -> str:
     """Speak a node; whole is the equation it comes from, if it is only a part."""
     said = _Speaker(whole or node, WORDINGS[style]).say(node)
-    return re.sub(r"[\s,]*,[\s,]*", ", ", said).strip(" ,")
+    return tidy(said)

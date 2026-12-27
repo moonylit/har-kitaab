@@ -173,8 +173,7 @@ def test_a_square_root_with_a_small_2_is_the_same_root():
 @pytest.mark.parametrize(
     "latex",
     [
-        r"\iint x\,dx",
-        r"\oint x",
+        r"\left. x \right|_0^1",
         r"\begin{tikzpicture}x\end{tikzpicture}",
         r"\begin{bmatrix}1&2\\3\end{bmatrix}",
         r"\frac{x}{}",

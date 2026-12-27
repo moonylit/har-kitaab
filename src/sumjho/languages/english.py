@@ -30,6 +30,7 @@ class Texts:
 ENGLISH_TEXTS = Texts(
     help=(
         "“Play or stop the whole page” button: hear the page from top to bottom, words and equations. Press it again to stop, and once more to go on from there",
+        "Click or tap any line: the reading goes on from there. Doing it again on the same line stops it",
         "“Open equation” button: go into the equation you just heard",
         "You can also read the page with your screen reader as usual",
         "On a phone: tap an equation, or double tap with TalkBack. Then use the buttons at the bottom",
@@ -92,6 +93,9 @@ ENGLISH_TEXTS = Texts(
     },
     asking={
         "unreadable": "This equation could not be read",
+        "as written": "This part was not fully understood, so as it is written:",
+        "not equal": "Take care, the two sides do not come out equal. Check it with the book.",
+        "perhaps": "Perhaps the book has:",
         "stop": ".",
         "notUnderstood": "was not understood. You can ask for:",
         "noSuchPart": "This equation has no {name}.",

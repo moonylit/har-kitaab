@@ -14,7 +14,10 @@ from sumjho.equation import Node, ParseError, Relation, Sym, parse
 from sumjho.languages import LANGUAGES, WORDINGS
 from sumjho.languages.base import Language
 from sumjho.parts import parts, place_name
-from sumjho.speech import speak
+from sumjho.plain import say_as_written, with_named_signs
+from sumjho.speech import SHORTENED, speak
+from sumjho.sums import is_wrong, likely_print
+from sumjho.tokens import LAYOUT
 from sumjho.translation import INDIAN, can_be_translated, in_other_words, words_of
 
 TEMPLATE = Path(__file__).with_name("reader_page.html")
@@ -44,10 +47,17 @@ def _part_tree(place: str, node: Node, whole: Node, style: str) -> dict:
 def equation_tree(latex: str, style: str, language: Language = HINDI_PAGE) -> dict:
     """What is said for the equation and for every part inside it."""
     whole = _tree_or_none(latex)
+    asking = language.texts(style).asking
     if whole is None:
-        unreadable = language.texts(style).asking["unreadable"]
-        return {"place": "", "text": unreadable, "parts": []}
-    return _with_changes(_part_tree("", whole, whole, style), whole, style)
+        said = say_as_written(latex, style)
+        text = f"{asking['as written']} {said}" if said else asking["unreadable"]
+        return {"place": "", "text": text, "parts": [], "plain": True}
+    tree = _with_changes(_part_tree("", whole, whole, style), whole, style)
+    if is_wrong(whole):
+        tree["text"] += f". {asking['not equal']}"
+        if printed := likely_print(whole):
+            tree["text"] += f" {asking['perhaps']} {speak(printed, style)}"
+    return tree
 
 
 def _with_changes(tree: dict, whole: Node, style: str) -> dict:
@@ -132,13 +142,20 @@ def _script_json(value: dict | list | str) -> str:
     return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c")
 
 
+def _picture(latex: str) -> str:
+    """The equation as it is printed, or its LaTeX if it can't be drawn."""
+    try:
+        return convert(LAYOUT.sub(" ", latex))
+    except Exception:  # noqa: BLE001 - broken LaTeX makes the library fail in many ways
+        return f"<code>{html.escape(latex)}</code>"
+
+
 def _equation_html(latex: str, language: Language) -> str:
     trees = {style: equation_tree(latex, style, language) for style in language.styles}
     text = next(iter(trees.values()))["text"]
     texts = language.texts(next(iter(trees)))
     data = html.escape(json.dumps(trees, ensure_ascii=False))
-    is_readable = text != texts.asking["unreadable"]
-    picture = convert(latex) if is_readable else f"<code>{html.escape(latex)}</code>"
+    picture = _picture(latex)
     return (
         '<span class="equation" tabindex="0" role="application" '
         f'aria-roledescription="{texts.page["equation"]}" '
@@ -172,21 +189,27 @@ def _sentences(line: Line) -> list[Line]:
 def _said_words(text: str, style: str, language: Language) -> str:
     for printed, said in language.read_as:
         text = re.sub(printed, said, text)
+    text = with_named_signs(text, style)
     return LETTER.sub(lambda found: speak(parse(found[0]), style), text)
 
 
 def _line_text(line: Line, style: str, language: Language) -> str:
     # An English "a" is not a letter of an equation.
     is_ours = any(isinstance(p, Prose) and INDIAN.search(p.text) for p in line)
+    pauses = [
+        ", " if isinstance(before, Equation) and isinstance(part, Equation) else ""
+        for before, part in pairwise((None, *line))
+    ]
     text = "".join(
-        f" {equation_tree(part.latex, style, language)['text']} "
+        f"{pause} {equation_tree(part.latex, style, language)['text']} "
         if isinstance(part, Equation)
         else _said_words(part.text, style, language)
         if is_ours
         else part.text
-        for part in line
+        for pause, part in zip(pauses, line, strict=True)
     )
-    return re.sub(r"\s+([,;:।?!.)])", r"\1", " ".join(text.split()))
+    text = " ".join(text.replace(SHORTENED, " ").split())
+    return re.sub(r"\s+([,;:।?!.)])", r"\1", text)
 
 
 def _data(name: str, value: dict) -> str:

@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass
 from functools import partial
 
+from sumjho import signs
 from sumjho.tokens import FUNCTIONS, ParseError, tokens
 
 __all__ = ["FUNCTIONS", "ParseError", "parse"]
@@ -162,6 +163,15 @@ class Relation:
     signs: tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class LongDivision:
+    """23 ) 69 ( 3 as it is worked out on paper; quotient is None if it is not there."""
+
+    dividend: "Node"
+    divisor: "Node"
+    quotient: "Node | None" = None
+
+
 Node = (
     Num
     | Recurring
@@ -182,6 +192,7 @@ Node = (
     | Choose
     | Big
     | Matrix
+    | LongDivision
     | Listing
     | Relation
 )
@@ -190,6 +201,7 @@ CONCLUSIONS = {"therefore", "because", "implies", "iff"}
 RELATIONS = {"=", "<", ">", "ne", "le", "ge", "sim", "cong", "parallel", "nparallel"}
 RELATIONS |= {"perp", "approx", "equiv", "propto", "in", "notin", "subset", "subseteq"}
 RELATIONS |= {"nsubset", "supset", "supseteq", "to", "tends", "mid", "nmid"}
+RELATIONS |= signs.RELATIONS.keys()
 # From the loosest to the tightest; + and x are tighter than all of these.
 COMMAS = {",", ";"}
 LEVELS = (
@@ -205,18 +217,22 @@ LEVELS = (
 JOINERS = set().union(*LEVELS) - COMMAS
 OPERATORS = {"+", "-", ".", "times", "div", "cdot", "pm", "mp", "*"}
 OPERATORS |= {"cup", "cap", "setminus", "compose"}
+OPERATORS |= signs.OPERATORS.keys()
 # The first thing on a line of working may be one of these.
 LEADERS = CONCLUSIONS | {"="}
 SIGNS_THAT_CAN_LEAD = {"+", "-", "pm", "mp"}
 GREEK = {"alpha", "beta", "gamma", "delta", "theta", "phi", "lambda", "pi"}
 GREEK |= {"epsilon", "eta", "mu", "rho", "sigma", "tau", "psi", "chi", "omega", "Delta"}
 PREFIX_SYMBOLS = {"triangle", "angle", "forall", "exists", "rupee"}
+PREFIX_SYMBOLS |= signs.PREFIXES.keys()
 SYMBOLS = GREEK | PREFIX_SYMBOLS | {"circ", "infty", "emptyset", "dots", "blank"}
-BIG = {"sum", "prod", "int", "lim"}
+SYMBOLS |= signs.SYMBOLS.keys()
+BIG = {"sum", "prod", "int", "lim"} | signs.BIG.keys()
 ABOVE = {"overline": "bar", "bar": "bar", "vec": "vector", "hat": "hat"}
 ABOVE |= {"widehat": "hat", "overrightarrow": "arrow", "overleftrightarrow": "line"}
 ABOVE |= {"overparen": "arc", "wideparen": "arc"}
-ALIASES = {
+ABOVE |= {name: name for name in signs.ABOVE}
+ALIASES = signs.ALIASES | {
     "dfrac": "frac",
     "tfrac": "frac",
     "cfrac": "frac",
@@ -253,6 +269,8 @@ ALIASES = {
     "Rs.": "rupee",
 }
 CLOSING = {"(": ")", "[": "]", r"\{": r"\}"}
+CLOSING |= {r"\lfloor": r"\rfloor", r"\lceil": r"\rceil", r"\langle": r"\rangle"}
+CLOSING |= {r"\|": r"\|"}
 NEW_ROW = r"\\"
 DEGREE = Sym("circ")
 
@@ -584,7 +602,7 @@ class _Parser:
             self.inside = "{"
         elif opening == "(" and before == Sym("P"):
             self.inside = "P"
-        ends = (r"\}",) if opening == r"\{" else (CLOSING[opening], ")", "]")
+        ends = (CLOSING[opening], *([")", "]"] if opening in ("(", "[") else []))
         items = self.items_until(*ends)
         closing = self.take()
         self.inside = outer
@@ -727,8 +745,14 @@ class _Parser:
     def named(self, token: str, before: Node | None) -> Node:
         name = token.removeprefix("\\")
         name = ALIASES.get(name, name)
-        if name in FUNCTIONS:
+        if name in FUNCTIONS or name in signs.FUNCTIONS:
             return Func(name)
+        if name == "longdiv":
+            dividend, divisor = self.braces(), self.braces()
+            has_quotient = self.peek() == "{"
+            return LongDivision(
+                dividend, divisor, self.braces() if has_quotient else None
+            )
         if len(token) == 1 and token.isascii() and token.isalpha():
             return Sym(token)
         if name in ("frac", "binom"):
@@ -745,9 +769,11 @@ class _Parser:
         if name == "overset" and self.next_are("{", r"\frown", "}"):
             self.position += 3
             return Above("arc", self.argument())
-        if name == "underline" and self.next_are("{", "}"):
-            self.position += 2
-            return Sym("blank")
+        if name == "underline":
+            if self.next_are("{", "}"):
+                self.position += 2
+                return Sym("blank")
+            return self.argument()
         if name == "circ" and not isinstance(before, Num):
             return Op("compose")
         if name in SYMBOLS:
