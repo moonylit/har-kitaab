@@ -6,6 +6,7 @@ import json
 import sys
 import threading
 import uuid
+from collections import OrderedDict
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -25,6 +26,7 @@ RUPEES_PER_PAGE = 0.5
 # PDFium may only be used by one thread at a time.
 PDF_LOCK = threading.Lock()
 MOST_PAGES = 800
+PAGES_KEPT = 12
 LONGEST_SIDE = 3000
 BOOK_PAGE = Path(__file__).with_name("site_files") / "book.html"
 HEAD = """<meta name="theme-color" content="#ffc400">
@@ -81,6 +83,8 @@ class Library:
         self.lock = threading.Lock()
         self.reading: set[tuple[str, int]] = set()
         self.problems: dict[tuple[str, int], str] = {}
+        # The chapters opened last. A chapter that was read never changes.
+        self.opened: OrderedDict[tuple[str, int], str] = OrderedDict()
 
     def add(self, uploads: list[Upload], language: str) -> str:
         """Nothing is sent yet. Several PDFs are taken as the chapters of one book."""
@@ -270,6 +274,19 @@ class Library:
 
     def chapter_page(self, code: str, number: int) -> str:
         """The same reader as on every other page. Only for a chapter that is ready."""
+        key = (code, number)
+        with self.lock:
+            if page := self.opened.get(key):
+                self.opened.move_to_end(key)
+                return page
+        page = self._make_chapter_page(code, number)
+        with self.lock:
+            self.opened[key] = page
+            while len(self.opened) > PAGES_KEPT:
+                self.opened.popitem(last=False)
+        return page
+
+    def _make_chapter_page(self, code: str, number: int) -> str:
         about, chapter = self.about(code), self._chapter(code, number)
         language = LANGUAGES[about["language"]]
         pages = [

@@ -14,7 +14,7 @@ import pytest
 from PIL import Image
 
 from sumjho import chapters, library, reader
-from sumjho.library import Library, NotABook, Upload
+from sumjho.library import PAGES_KEPT, Library, NotABook, Upload
 from sumjho.server import SumjhoSite, parse_form
 
 
@@ -268,3 +268,18 @@ def test_the_bytes_of_a_file_are_not_changed():
     content = bytes(range(256)) * 3 + b"\r\n"
     uploads, fields = parse_form(KIND, form("a.pdf", content))
     assert uploads == [Upload("a.pdf", content)] and fields == {"language": "hi"}
+
+
+def test_a_chapter_that_was_opened_before_is_not_made_again(monkeypatch, tmp_path):
+    library = Library(None, tmp_path, tmp_path, 1)
+    made = []
+    monkeypatch.setattr(
+        library, "_make_chapter_page", lambda *key: made.append(key) or f"{key}"
+    )
+
+    pages = [library.chapter_page("a", 1) for _ in range(3)]
+
+    assert len(set(pages)) == 1 and made == [("a", 1)]
+    for number in range(2, PAGES_KEPT + 2):
+        library.chapter_page("a", number)
+    assert len(library.opened) == PAGES_KEPT and ("a", 1) not in library.opened

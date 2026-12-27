@@ -3,6 +3,8 @@
 import html
 import json
 import re
+from collections.abc import Callable
+from functools import lru_cache
 from itertools import pairwise
 from pathlib import Path
 
@@ -15,7 +17,7 @@ from sumjho.languages import LANGUAGES, WORDINGS
 from sumjho.languages.base import Language
 from sumjho.parts import parts, place_name
 from sumjho.plain import say_as_written, with_named_signs
-from sumjho.speech import SHORTENED, speak
+from sumjho.speech import SHORTENED, speak, speaker
 from sumjho.sums import is_wrong, likely_print
 from sumjho.tokens import LAYOUT
 from sumjho.translation import INDIAN, can_be_translated, in_other_words, words_of
@@ -33,26 +35,35 @@ NUMBER = re.compile(r"\d+(?:\.\d+)?")
 SAID = re.compile(r'data-said="([^"]*)"')
 
 
-def _part_tree(place: str, node: Node, whole: Node, style: str) -> dict:
-    said = speak(node, style, whole)
+def _part_tree(place: str, node: Node, say: Callable[[Node], str], style: str) -> dict:
+    said = say(node)
     # Lets "x ki power" find the power of x.
     letter = {"letter": node.name.lower()} if isinstance(node, Sym) else {}
     return letter | {
         "place": place.partition(" ")[0] if place[-1:].isdecimal() else place,
         "text": f"{place_name(place, style)}: {said}" if place else said,
-        "parts": [_part_tree(name, part, whole, style) for name, part in parts(node)],
+        "parts": [_part_tree(name, part, say, style) for name, part in parts(node)],
     }
 
 
 def equation_tree(latex: str, style: str, language: Language = HINDI_PAGE) -> dict:
-    """What is said for the equation and for every part inside it."""
+    """What is said for the equation and for every part inside it. Not to be changed."""
+    return _equation_tree(latex, style, language.code)
+
+
+# A page asks for the same equation several times: to show it, to say it and in its line.
+@lru_cache(maxsize=4096)
+def _equation_tree(latex: str, style: str, code: str) -> dict:
+    language = LANGUAGES[code]
     whole = _tree_or_none(latex)
     asking = language.texts(style).asking
     if whole is None:
         said = say_as_written(latex, style)
         text = f"{asking['as written']} {said}" if said else asking["unreadable"]
         return {"place": "", "text": text, "parts": [], "plain": True}
-    tree = _with_changes(_part_tree("", whole, whole, style), whole, style)
+    tree = _with_changes(
+        _part_tree("", whole, speaker(whole, style), style), whole, style
+    )
     if is_wrong(whole):
         tree["text"] += f". {asking['not equal']}"
         if printed := likely_print(whole):
@@ -84,6 +95,7 @@ def changes_from_previous(
     ]
 
 
+@lru_cache(maxsize=4096)
 def _tree_or_none(latex: str) -> Node | None:
     try:
         return parse(latex)

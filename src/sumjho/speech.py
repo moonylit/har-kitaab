@@ -5,6 +5,7 @@ the start and end are said. A power or subscript without an end is one item long
 """
 
 import re
+from collections.abc import Callable
 from dataclasses import fields, is_dataclass
 
 from sumjho import signs
@@ -466,7 +467,11 @@ def tidy(said: str) -> str:
     return re.sub(r" {2,}", " ", said).strip(" ,")
 
 
-def speak(node: Node, style: str, whole: Node | None = None) -> str:
-    """Speak a node; whole is the equation it comes from, if it is only a part."""
-    said = _Speaker(whole or node, WORDINGS[style]).say(node)
-    return tidy(said)
+def speaker(whole: Node, style: str) -> Callable[[Node], str]:
+    """Speaks any part of one equation, and looks through the equation only once."""
+    ready = _Speaker(whole, WORDINGS[style])
+    return lambda node: tidy(ready.say(node))
+
+
+def speak(node: Node, style: str) -> str:
+    return speaker(node, style)(node)
