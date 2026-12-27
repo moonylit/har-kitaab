@@ -2,7 +2,8 @@
 
 With --serve it also opens the site on this computer for a try. Add --translate to
 translate the words of the pages, --voice to record them, or --voice-questions to send
-spoken questions to Sarvam; all three show the cost and ask first.
+spoken questions to Sarvam. With --books the site also takes the student's own PDFs and
+photos. All of these show the cost and ask first.
 """
 
 import argparse
@@ -14,8 +15,10 @@ from pathlib import Path
 from sumjho import audio, book, reader, translation
 from sumjho.document import Block, read_document
 from sumjho.languages import LANGUAGES, WORDINGS
-from sumjho.questions import QuestionDesk, SiteWithQuestions, cost_in_rupees
+from sumjho.library import RUPEES_PER_PAGE, Library
+from sumjho.questions import QuestionDesk, cost_in_rupees
 from sumjho.reader_page import reading_texts, spoken_texts, words_to_translate
+from sumjho.server import SumjhoSite
 from sumjho.site import SITE_PAGES, build_site, language_of
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,6 +29,8 @@ AUDIO = ROOT / "output" / "audio"
 TRANSLATIONS = ROOT / "data" / "translations"
 PORT = 8000
 QUESTIONS_AT_ONCE = 60
+BOOKS = ROOT / "output" / "books"
+PAGES_AT_ONCE = 40
 
 
 def question_desk(most: int) -> QuestionDesk:
@@ -36,6 +41,16 @@ def question_desk(most: int) -> QuestionDesk:
         "+ GST in all? Each clip goes to Sarvam only when you press the button."
     )
     return QuestionDesk(client, most)
+
+
+def own_books(most: int) -> Library:
+    client = reader.sarvam_client(ROOT / ".env")
+    reader.ask_to_pay(
+        f"Send up to {most} pages of uploaded books to Sarvam, for at most "
+        f"{most * RUPEES_PER_PAGE:.2f} rupees + GST in all? A chapter is only sent when "
+        "it is opened, and never twice."
+    )
+    return Library(client, BOOKS, ROOT / "results", most)
 
 
 def saved_translations() -> dict[str, translation.Translations]:
@@ -117,7 +132,17 @@ def main() -> None:
         metavar="MOST",
         help=f"with --serve: send at most this many ({QUESTIONS_AT_ONCE}) to Sarvam",
     )
+    parser.add_argument(
+        "--books",
+        nargs="?",
+        type=int,
+        const=PAGES_AT_ONCE,
+        metavar="MOST",
+        help=f"with --serve: take own books and send at most this many ({PAGES_AT_ONCE}) pages",
+    )
     options = parser.parse_args()
+    if options.books is not None and (not options.serve or options.books < 1):
+        parser.error("--books needs --serve and a number above 0")
     if options.voice_questions is not None and (
         not options.serve or options.voice_questions < 1
     ):
@@ -151,10 +176,11 @@ def main() -> None:
         try:
             most = options.voice_questions
             desk = question_desk(most) if most else None
+            library = own_books(options.books) if options.books else None
         except reader.ReadingError as error:
             sys.exit(str(error))
         print(f"Open http://localhost:{PORT} and press Ctrl+C here to stop.")
-        handler = partial(SiteWithQuestions, directory=SITE, desk=desk)
+        handler = partial(SumjhoSite, directory=SITE, desk=desk, library=library)
         ThreadingHTTPServer(("127.0.0.1", PORT), handler).serve_forever()
 
 

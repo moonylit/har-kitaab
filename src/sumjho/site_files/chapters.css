@@ -1,0 +1,16 @@
+/* The chapters of an own book, after the text or, on a wide screen, beside it. */
+#chapters { margin: 3rem 0 1rem; }
+#chapters h2 { margin: 0 0 .75rem; font-size: 1.6rem; }
+#chapters ol { margin: 0; padding: 0; list-style: none; border-top: 2px solid var(--ink); }
+#chapters li { margin: 0; border-bottom: 2px solid var(--ink); }
+#chapters a { display: block; box-sizing: border-box; min-height: 48px; padding: .7rem .75rem; line-height: 1.35; font-weight: 600; text-decoration: none; }
+#chapters a:hover { text-decoration: underline; }
+#chapters a[aria-current] { background: var(--yellow); font-weight: 800; }
+@media (min-width: 70rem) and (min-height: 26em) {
+  html body { margin: 0 2rem 0 max(23rem, calc(50vw - 15rem)); }
+  /* The yellow of the title must not run over the list. */
+  main > header { clip-path: inset(0 -100vmax 0 -3rem); }
+  #chapters { box-sizing: border-box; position: fixed; inset: 0 auto 0 0; z-index: 2; width: 20rem; margin: 0; padding: 1.5rem 1.25rem; overflow-y: auto; background: #fff; border-right: 3px solid var(--ink); }
+  /* The buttons of an equation start beside the list too. */
+  body #controls { left: 20rem; }
+}

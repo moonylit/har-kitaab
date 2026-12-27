@@ -27,4 +27,4 @@ testpaths = ["tests"]
 extend-select = ["I", "B", "UP"]
 
 [tool.setuptools.package-data]
-sumjho = ["*.html", "*.js", "site_files/*"]
+sumjho = ["*.html", "*.js", "site_files/*", "site_files/fonts/*"]
