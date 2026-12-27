@@ -200,7 +200,7 @@ not kept in this repo.
 python scripts/make_site.py --serve --books 40 --live-voice 20
 ```
 
-The home page then takes a PDF, or many photos of pages at once. The number is the most pages
+The home page then takes a PDF, or many photos of pages at once, chosen or dropped on it. The number is the most pages
 that may be sent to Sarvam; the cost is shown and agreed to first.
 
 - A PDF is split into chapters by its bookmarks, or by lines such as "अध्याय 4" and "Chapter 4".
@@ -208,7 +208,8 @@ that may be sent to Sarvam; the cost is shown and agreed to first.
   together become the chapters of one book.
 - On a wide screen the page of the book stands beside its text. A mark on it moves along with
   the reading, paragraph by paragraph, and a click on the page reads on from there. On a phone
-  only the text is shown. A screen reader leaves the picture out.
+  the page comes up from below while it is read, and can be closed. A screen reader leaves the
+  picture out.
 - All chapters are listed beside the open one on a very wide screen, and otherwise below it.
 - Photos stay in the order of their names. A photo that is too dark is refused at once.
 - Only the chapter that is opened is sent, and no page is paid for twice.
@@ -272,6 +273,8 @@ pictures. So a student does not need a second app for the words between the equa
 - It uses Sarvam's voice if every line of the page has a recording or can be made now, or else
   the voice of the phone. With neither, the button is not shown.
 - A click or tap on any line reads on from there, and a second one on the same line stops it.
+- What is heard is also shown in words, for those who look as well. The space bar starts and stops
+  the reading, unless something on the page has the focus.
 - Nothing starts by itself. While the page reads, the focus stays on the button and nothing is
   announced, so a screen reader should stay silent. **This has not been tried with a real
   screen reader.**
