@@ -4,7 +4,8 @@ import re
 from dataclasses import dataclass, replace
 from html.parser import HTMLParser
 
-from sumjho.equation import Node, Num, ParseError, Sym, parse
+from sumjho.equation import Node, Num, ParseError, Sym, Text, parse
+from sumjho.layout import Columns, cut_columns, cut_options, with_short_forms
 from sumjho.notation import plain_form
 from sumjho.tokens import BARE_FUNCTIONS
 
@@ -61,6 +62,7 @@ INLINE = re.compile(
 )
 MATHS_SIGN = re.compile(
     r"[=+<>/^√×÷±∓≠≤≥≈≡≅∝∠△∥∦⊥²³¹⁰⁴-⁹ⁿ⁻₀-₉∼−–-]|[∴∵→⇒⇔∈∉⊂⊆⊄⊃⊇∪∩∀∃∘∞∑∏∫½¼¾⅓⅔]"
+    r"|[∆➔⟶⟹⟺←↔↦⇌∧∨¬⊕⊖⊗⊙∂∇≪≫≃≍≜≮≯≢≇≁≲≳≦≧⩽⩾⊊⊋⊈⊅∋∄∖⋂⋃⟨⟩⌊⌋⌈⌉‖∣∤∬∭∮∐∡⊤⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞∛∜\u2200-\u22ff\u2a00-\u2aff]"
     r"|<su[pb]>|\\[a-z]"
 )
 # Units, ranges such as 10-12 and dates such as 25/12/2026 are not equations.
@@ -76,7 +78,14 @@ PART_INSIDE = re.compile(rf"(?:(?<=\s)|^)({PART})(?=\s)")
 STARTS_ITEM = rf"(?:{PART}|\([a-h\u0900-\u0d7f]\)|[1-9]\d?\.)\s"
 NEXT_PART = re.compile(rf"\s+(?={PART}\s+[^\s\u0900-\u0d7f])")
 REMARK = re.compile(r"\s*\(\s*[\u0900-\u0d7f][\u0900-\u0d7f\s?!,]*\)\s*$")
+# "हल :" before an equation is no ratio.
+LABEL = re.compile(r"\s*[\u0900-\u0d7f][\u0900-\u0d7f\s]*:\s")
 INDIAN_WORDS = re.compile(r"[\u0900-\u0d7f]+(?:\s+[\u0900-\u0d7f]+)*")
+WORDS_IN_FONT = re.compile(
+    r"\\(?:math(?:rm|bf|it|sf)|text(?:bf|it|rm|sf)|[mhf]box|operatorname)"
+    r"\s*\{([^{}]*[\u0900-\u0d7f][^{}]*)\}"
+)
+TEXT_COMMAND = re.compile(r"(\\text\s*\{[^{}]*\})")
 SPLIT_DECIMAL = re.compile(r"([-+=(/×−–]\s*\d+)\.\s+(?=\d)")
 # b/2a means b over 2a, but 25/4x² means 25/4 times x².
 LETTER_OVER = re.compile(r"(?<=[A-Za-z)²³])\s*/\s*(\d+[a-z][²³]?)(?![A-Za-z(^])")
@@ -85,7 +94,8 @@ BARE_FUNCTION = re.compile(
     rf"(?<![\\a-z])({'|'.join(BARE_FUNCTIONS)}(?![a-z][a-z]))"
 )
 DISPLAY = re.compile(
-    r"\$\$(.+?)\$\$|\\\[(.+?)\\\]|(\\begin\{(\w+\*?)\}.+?\\end\{\4\})", re.DOTALL
+    r"\$\$(.+?)\$\$|\\\[(.+?)\\\]|(\\begin\{(\w+\*?)\}.+?\\end\{\4\})|\$([^$]+)\$",
+    re.DOTALL,
 )
 STEPS = re.compile(
     r"\\begin\{(aligned|align\*?|gathered|split)\}(.+)\\end\{\1\}", re.DOTALL
@@ -109,6 +119,16 @@ FOOT = re.compile(rf"\s*{FOOT_WORD}(?:\s+{FOOT_WORD})*\s*")
 MOST_CELLS = 50
 
 
+def _named_words(latex: str) -> str:
+    """Indian words inside LaTeX as \\text, so an equation with words can be read."""
+    latex = WORDS_IN_FONT.sub(r"\\text{\1}", latex)
+    pieces = TEXT_COMMAND.split(latex)
+    return "".join(
+        piece if n % 2 else INDIAN_WORDS.sub(lambda m: rf"\text{{{m[0]}}}", piece)
+        for n, piece in enumerate(pieces)
+    )
+
+
 def to_latex(text: str) -> str:
     # A number cut by a line break, as in "- 0." and "3", is one number again.
     whole = SPLIT_DECIMAL.sub(r"\1.", text.strip())
@@ -126,7 +146,15 @@ def _tree(latex: str) -> Node | None:
 
 def _marked(source: str) -> list[Part]:
     """Maths that Sarvam marked itself, such as x = 2 or two equations joined by या."""
-    latex = to_latex(source)
+    options = cut_options(source)
+    if len(options) > 1:
+        return [
+            part
+            for n, piece in enumerate(options)
+            for part in ([Prose(f" {piece} ")] if n % 2 else _marked(piece))
+            if piece.strip()
+        ]
+    latex = to_latex(_named_words(source))
     pieces = JOINING_WORD.split(latex)
     if len(pieces) == 1 or any(_tree(piece) is None for piece in pieces[::2]):
         return [_equation(latex)]
@@ -140,7 +168,10 @@ def _equation(latex: str) -> Part:
     """A lone x or 5 reads fine as prose."""
     tree = _tree(latex)
     if isinstance(tree, Num) or (isinstance(tree, Sym) and len(tree.name) == 1):
-        return Prose(latex)
+        lone = tree.text if isinstance(tree, Num) else tree.name
+        return Prose(lone if "\\" in latex else latex)
+    if isinstance(tree, Text):
+        return Prose(f" {tree.text} ")
     return Equation(latex)
 
 
@@ -185,6 +216,15 @@ def _bare_piece(run: str) -> list[Part]:
 
 
 def split_line(text: str) -> Line:
+    options = cut_options(text)
+    if len(options) > 1:
+        return _joined(
+            [
+                part
+                for n, piece in enumerate(options)
+                for part in ([Prose(piece)] if n % 2 else split_line(piece))
+            ]
+        )
     parts: list[Part] = []
     position = 0
     for match in INLINE.finditer(text):
@@ -208,8 +248,11 @@ def _joined(parts: list[Part]) -> Line:
 def _formula_line(text: str) -> Line:
     """A line Sarvam calls a formula, where Indian words belong to the equation."""
     is_marked = "$" in text or r"\(" in text or r"\[" in text
-    if is_marked or not MATHS_SIGN.search(text) or PART_INSIDE.search(_trim(text)):
+    has_parts = PART_INSIDE.search(_trim(text)) or len(cut_options(text)) > 1
+    if is_marked or not MATHS_SIGN.search(text) or has_parts:
         return split_line(text)
+    if label := LABEL.match(text):
+        return _joined([Prose(label[0]), *_formula_line(text[label.end() :])])
     if remark := REMARK.search(text):
         return _joined([*_formula_line(text[: remark.start()]), Prose(remark[0])])
     core = _trim(text)
@@ -236,6 +279,8 @@ def _one_line_each(match: re.Match) -> str:
     """Marked maths written over several lines, as one marked line per equation."""
     source = next(group for group in match.groups() if group).strip()
     steps = STEPS.fullmatch(source)
+    if match[5] and not steps:
+        return match[0]
     rows = NEW_ROW.split(steps[2].replace("&", " ")) if steps else [source]
     lines = [" ".join(row.split()) for row in rows if row.strip()]
     return "\n".join(f"$${line}$$" for line in _join_steps(lines))
@@ -326,6 +371,25 @@ def _table(text: str) -> Block | None:
     return Block("table", rows=_with_heads(rows)) if rows else None
 
 
+def _cell_line(text: str) -> Line:
+    """12, 15, 18 is a list of numbers; everything else may be maths."""
+    if not text or re.fullmatch(r"[\d\s,.]+", text):
+        return (Prose(text),) if text else ()
+    return split_line(text if "$" in text else f"${text}$")
+
+
+def _columns_block(columns: Columns) -> Block:
+    """One column is working line by line, such as a long division."""
+    if all(sum(map(bool, row)) <= 1 for row in columns.rows):
+        cells = [next(filter(None, row)) for row in columns.rows]
+        return Block("formula", tuple(filter(None, map(_cell_line, cells))))
+    width = max(map(len, columns.rows))
+    rows = [[*row, *[""] * (width - len(row))] for row in columns.rows]
+    return Block(
+        "table", rows=_with_heads([[Cell(_cell_line(c)) for c in row] for row in rows])
+    )
+
+
 def _paragraphs(text: str) -> list[str]:
     """Blank lines, bullets and numbered parts start a new paragraph."""
     parts = re.split(rf"\n\s*\n|\n?(?=•)|\n(?=\s*{STARTS_ITEM})", text)
@@ -356,6 +420,17 @@ def read_block(tag: str, text: str) -> list[Block]:
         return [Block("image")] if tag == "image" else []
     if tag == "image":
         return [Block("image", ((Prose(" ".join(text.split())),),))]
+    pieces = cut_columns(text)
+    if any(isinstance(piece, Columns) for piece in pieces):
+        return [
+            block
+            for piece in pieces
+            for block in (
+                [_columns_block(piece)]
+                if isinstance(piece, Columns)
+                else read_block(tag, piece)
+            )
+        ]
     text = DISPLAY.sub(_one_line_each, text)
     text = "\n".join(_join_steps(text.split("\n")))
     if tag == "section-title":
@@ -385,7 +460,8 @@ def read_document(blocks: list[dict]) -> list[Block]:
         block
         for raw in ordered
         for block in read_block(
-            raw.get("layout_tag") or "", (raw.get("text") or "").translate(DIGITS)
+            raw.get("layout_tag") or "",
+            with_short_forms((raw.get("text") or "").translate(DIGITS)),
         )
     ]
 

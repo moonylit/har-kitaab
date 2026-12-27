@@ -163,9 +163,9 @@ our own for 88 chapters, and all of them are read in all three styles.
   that list is not from NCERT's own site.
 - In a table, each cell is linked to the names of its row and column, so a screen reader can
   say them. This has not been tried with a screen reader.
-- Diagrams, graphs, number lines, constructions, long division and sums written in columns
-  are not read.
-- A sign we don't know is never guessed. The page says the equation can't be read.
+- Diagrams, graphs, number lines and constructions are not read.
+- A sign we don't know is never guessed. The page says that it did not fully understand the
+  equation, and then says it sign by sign, as it is written.
 - Letters are only called capital when the same equation also has the small letter.
 
 ## From a PDF or a page picture to a reader page
@@ -235,6 +235,22 @@ script says so and asks first.
 **Not tried yet:** the real Sarvam voice this way. The tests use a made-up one. The two new
 texts in Marathi, Bengali, Telugu and Tamil have not been checked by a speaker.
 
+## What a scanned exam book has
+
+- Finding the LCM or factors in columns is a table, heard row by row. A long division is said
+  as "437 में 368 से भाग, भागफल 1".
+- Answers to choose from, (a) to (e) or (1) to (5), are heard one by one, even if Sarvam puts
+  them all in one equation.
+- म०स० and ल०स० stay words. The small ring often comes back as a zero, and "का म0स0 = 23" was
+  once heard as "0 = 23".
+- About 100 signs from outside school maths are said by their English names, in every style.
+- If both sides are plain numbers and do not come out equal, the page says so. If one
+  look-alike sign would make them equal, such as ÷ for +, it is suggested and never put in. In
+  a blurred scan the dots of ÷ touch its line, and Sarvam then reads +. An equation with
+  letters is not checked this way.
+
+These came from one real scanned Hindi book. The tests use its lines, retyped, not its pages.
+
 ## The page reads itself
 
 One button, "पूरा पन्ना सुनें या रोकें", reads the page from the title to the end: headings,
@@ -248,6 +264,7 @@ pictures. So a student does not need a second app for the words between the equa
   Reading then goes on from that equation.
 - It uses Sarvam's voice if every line of the page has a recording or can be made now, or else
   the voice of the phone. With neither, the button is not shown.
+- A click or tap on any line reads on from there, and a second one on the same line stops it.
 - Nothing starts by itself. While the page reads, the focus stays on the button and nothing is
   announced, so a screen reader should stay silent. **This has not been tried with a real
   screen reader.**
