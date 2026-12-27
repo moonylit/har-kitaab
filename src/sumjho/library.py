@@ -27,6 +27,7 @@ RUPEES_PER_PAGE = 0.5
 PDF_LOCK = threading.Lock()
 MOST_PAGES = 800
 PAGES_KEPT = 12
+SCAN_SIDE = 1400
 LONGEST_SIDE = 3000
 BOOK_PAGE = Path(__file__).with_name("site_files") / "book.html"
 HEAD = """<meta name="theme-color" content="#ffc400">
@@ -272,6 +273,21 @@ class Library:
                 if problem:
                     self.problems[(code, number)] = problem
 
+    def scan(self, code: str, number: int, page: int) -> bytes:
+        """A small picture of one page of a chapter, to be seen beside its text."""
+        pictures = self._drawn(code, number)
+        if not pictures or not 1 <= page <= len(pictures):
+            raise KeyError(page)
+        small = pictures[page - 1].with_suffix(".small")
+        if not small.exists():
+            with Image.open(pictures[page - 1]) as opened:
+                picture = opened.convert("RGB")
+            picture.thumbnail((SCAN_SIDE, SCAN_SIDE))
+            half = small.with_suffix(f".{uuid.uuid4().hex}")
+            picture.save(half, "JPEG", quality=80)
+            half.replace(small)
+        return small.read_bytes()
+
     def chapter_page(self, code: str, number: int) -> str:
         """The same reader as on every other page. Only for a chapter that is ready."""
         key = (code, number)
@@ -306,6 +322,9 @@ class Library:
             '<aside id="chapters" aria-labelledby="chapters-title">\n'
             f'<h2 id="chapters-title">सभी अध्याय</h2>\n<ol>\n{items}\n</ol></aside>'
         )
+        scans = [
+            f"/books/{code}/{number}/scan-{n}.jpg" for n in range(1, len(pages) + 1)
+        ]
         return reader_page(
             chapter["title"],
             pages,
@@ -314,6 +333,7 @@ class Library:
             foot=side,
             ask_at=ask_at,
             voice_at=self.voice_at,
+            scans=scans,
             language=language,
         )
 

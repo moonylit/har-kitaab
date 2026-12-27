@@ -206,7 +206,10 @@ that may be sent to Sarvam; the cost is shown and agreed to first.
 - A PDF is split into chapters by its bookmarks, or by lines such as "अध्याय 4" and "Chapter 4".
   Without either it is cut into parts of 10 pages, named after their pages. Several PDFs
   together become the chapters of one book.
-- While a chapter is open, all chapters are listed beside it, or below it on a phone.
+- On a wide screen the page of the book stands beside its text. A mark on it moves along with
+  the reading, paragraph by paragraph, and a click on the page reads on from there. On a phone
+  only the text is shown. A screen reader leaves the picture out.
+- All chapters are listed beside the open one on a very wide screen, and otherwise below it.
 - Photos stay in the order of their names. A photo that is too dark is refused at once.
 - Only the chapter that is opened is sent, and no page is paid for twice.
 - The books stay in `output/books/` on this computer and never become part of the website.

@@ -3,7 +3,7 @@
 import html
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from functools import lru_cache
 from itertools import pairwise
 from pathlib import Path
@@ -370,7 +370,17 @@ def _block_html(block: Block, heading: str, language: Language) -> str:
 def _page_html(blocks: list[Block], heading: str, language: Language) -> str:
     if not blocks:
         return f"<p>{_page_text('empty page', language)}</p>"
-    return "\n".join(_block_html(block, heading, language) for block in blocks)
+    return "\n".join(
+        _placed(block, _block_html(block, heading, language)) for block in blocks
+    )
+
+
+def _placed(block: Block, text: str) -> str:
+    """Tells the picture of the page where this text stands on it."""
+    if len(block.place) != 4:
+        return text
+    place = " ".join(f"{min(max(side, 0), 1):.4f}" for side in block.place)
+    return f'<div data-place="{place}">{text}</div>'
 
 
 def _book_html(pages: list[list[Block]], language: Language) -> str:
@@ -474,6 +484,7 @@ def reader_page(
     foot: str = "",
     ask_at: str = "",
     voice_at: str = "",
+    scans: Sequence[str] = (),
     language: Language = HINDI_PAGE,
 ) -> str:
     """audio maps a spoken line to its sound file; other lines stay with the reader.
@@ -481,6 +492,7 @@ def reader_page(
     head, top and foot are ready HTML that a website adds around the page. ask_at is the
     address for spoken questions; without it questions can only be typed.
     voice_at is the address that makes Sarvam's voice for a line without a recording.
+    scans has the address of the picture of each page, to show it beside the text.
     """
     template = _with_texts(TEMPLATE.read_text(encoding="utf-8"), language)
     equations = equations_in([block for blocks in pages for block in blocks])
@@ -496,6 +508,7 @@ def reader_page(
         .replace("{{words}}", _script_json(_own_words(language)))
         .replace("{{askAt}}", _script_json(ask_at))
         .replace("{{voiceAt}}", _script_json(voice_at))
+        .replace("{{scans}}", _script_json(list(scans)))
         .replace(
             "{{changes}}", _script_json(changes_from_previous(equations, language))
         )

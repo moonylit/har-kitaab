@@ -122,6 +122,11 @@ math { font-size: 1.5rem; }
 </form>
 </div>
 {{foot}}
+<!-- Only for the eyes: everything on the picture is in the text too. -->
+<div id="scan" aria-hidden="true" hidden>
+<p><b id="scan-page"></b><button type="button" id="scan-size" tabindex="-1">⤢</button></p>
+<div id="sheet"><div id="paper"><img id="scan-picture" alt=""><div id="mark" hidden></div></div></div>
+</div>
 <p id="spoken" role="status" aria-live="assertive" aria-atomic="true"></p>
 </main>
 <script>
@@ -143,6 +148,8 @@ const ASK_AT = {{askAt}};
 // Where the server makes Sarvam's voice for a line without a recording, if there is one.
 const VOICE_AT = {{voiceAt}};
 const LINES_AHEAD = 2;
+// The picture of each page of a scanned book, to follow the reading on it.
+const SCANS = {{scans}};
 // What changed since the equation before, for each one after the first.
 const CHANGES = {{changes}};
 const AUDIO = {{audio}};
@@ -353,6 +360,61 @@ function moveTo(index) {
   lines[lineNow].element.classList.remove("read");
   lineNow = index;
   lines[lineNow].element.classList.add("read");
+  showOnScan(lines[lineNow].element);
+}
+
+const scan = document.getElementById("scan");
+const scanPicture = document.getElementById("scan-picture");
+const mark = document.getElementById("mark");
+const articles = [...document.querySelectorAll("article")];
+let scanNow = -1;
+function showScan(page) {
+  if (!SCANS[page] || page === scanNow) return;
+  scanNow = page;
+  mark.hidden = true;
+  scan.hidden = false;
+  scanPicture.src = SCANS[page];
+  document.getElementById("scan-page").textContent = `${page + 1} / ${SCANS.length}`;
+  // The next picture is ready before the reading gets there.
+  if (SCANS[page + 1]) new Image().src = SCANS[page + 1];
+}
+
+// The mark moves along on the picture of the page with the text that is read.
+function showOnScan(element) {
+  if (!SCANS.length) return;
+  const page = articles.indexOf(element.closest("article"));
+  if (page < 0) return;
+  showScan(page);
+  const place = element.closest("[data-place]")?.dataset.place;
+  mark.hidden = !place;
+  if (!place) return;
+  const [left, top, right, bottom] = place.split(" ").map((side) => side * 100);
+  Object.assign(mark.style, { left: `${left}%`, top: `${top}%`, width: `${right - left}%`, height: `${bottom - top}%` });
+  const sheet = document.getElementById("sheet");
+  const middle = (top + bottom) / 200 * mark.offsetParent.offsetHeight;
+  sheet.scrollTo({ top: middle - sheet.clientHeight / 2 });
+}
+
+if (SCANS.length) {
+  showScan(0);
+  // Without a voice the picture follows the text that is on the screen.
+  document.addEventListener("scroll", () => {
+    if (isReading) return;
+    const seen = articles.findLastIndex((one) => one.getBoundingClientRect().top < innerHeight / 2);
+    showScan(Math.max(seen, 0));
+  }, { passive: true });
+  document.getElementById("scan-size").addEventListener("click", () => scan.classList.toggle("big"));
+  // A click on the picture reads on from the text at that place.
+  document.getElementById("paper").addEventListener("click", (event) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const [x, y] = [(event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height];
+    const there = [...articles[scanNow].querySelectorAll("[data-place]")].find((one) => {
+      const [left, top, right, bottom] = one.dataset.place.split(" ").map(Number);
+      return x >= left && x <= right && y >= top && y <= bottom;
+    });
+    const index = there ? lines.findIndex(({ element }) => there.contains(element)) : -1;
+    if (index >= 0 && !reader.hidden) startReading(index);
+  });
 }
 
 // The page reads itself to the end. The focus stays on the button and nothing is announced,

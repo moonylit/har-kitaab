@@ -165,12 +165,28 @@ def is_complete(raw_dir: Path) -> bool:
     return all((raw_dir / name).exists() for name in ("results.json", "results.zip"))
 
 
+def _box(block: dict, page: dict) -> list[float] | None:
+    """Where the block stands: left, top, right and bottom, each from 0 to 1."""
+    if box := block.get("bbox_norm"):
+        return box
+    corners = block.get("coordinates") or {}
+    width, height = page.get("image_width"), page.get("image_height")
+    values = [corners.get(name) for name in ("x1", "y1", "x2", "y2")]
+    if not width or not height or None in values:
+        return None
+    return [v / size for v, size in zip(values, (width, height) * 2, strict=True)]
+
+
 def page_blocks(raw_dir: Path) -> dict[str, list[dict]]:
     """Blocks of each picture in reading order, by name without the extension."""
     results = json.loads((raw_dir / "results.json").read_text(encoding="utf-8"))
     pages = {}
     for document in results["documents"]:
-        blocks = [b for p in document.get("pages") or [] for b in p.get("blocks") or []]
+        blocks = [
+            {**block, "bbox_norm": _box(block, page)}
+            for page in document.get("pages") or []
+            for block in page.get("blocks") or []
+        ]
         ordered = sorted(blocks, key=lambda block: block.get("reading_order") or 0)
         pages[Path(document["filename"]).stem] = ordered
     return pages

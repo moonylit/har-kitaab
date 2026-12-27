@@ -51,6 +51,8 @@ class Block:
     kind: str
     lines: tuple[Line, ...] = ()
     rows: tuple[tuple[Cell, ...], ...] = ()
+    # Left, top, right and bottom on the picture of the page, each from 0 to 1.
+    place: tuple[float, ...] = ()
 
 
 INLINE = re.compile(
@@ -457,7 +459,7 @@ def read_document(blocks: list[dict]) -> list[Block]:
         if block.get("layout_tag") != "header" or not after.startswith(text)
     ]
     return [
-        block
+        replace(block, place=tuple(raw.get("bbox_norm") or ()))
         for raw in ordered
         for block in read_block(
             raw.get("layout_tag") or "",
