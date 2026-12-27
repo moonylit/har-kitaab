@@ -72,10 +72,17 @@ async function open(button) {
 }
 const buttons = [...document.querySelectorAll("li button")];
 buttons.forEach((button) => button.addEventListener("click", () => open(button)));
-// A book with a single part has nothing to choose, so a new one starts at once.
-if (buttons.length === 1 && location.hash === "#new") {
+// A chapter chosen in the list beside another one opens at once, and so does a new book
+// with a single part, because it has nothing to choose.
+const wanted = /^#read-(\d+)$/.exec(location.hash)?.[1]
+  ?? (buttons.length === 1 && location.hash === "#new" ? "1" : null);
+if (wanted) {
   history.replaceState(null, "", location.pathname);
-  open(buttons[0]);
+  const button = buttons.find((one) => one.dataset.number === wanted);
+  if (button) {
+    button.scrollIntoView({ block: "center" });
+    open(button);
+  }
 }
 </script>
 </body>

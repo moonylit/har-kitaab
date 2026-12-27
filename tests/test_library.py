@@ -136,7 +136,10 @@ def test_only_the_opened_chapter_is_sent_and_only_once(books, sent):
     assert sorted(sent) == [(f"001-00{n}.png", "mr-IN") for n in (1, 2, 3)]
     assert books.left == 27
     assert books.state(code, 2)["state"] == ("new")
-    assert '<html lang="mr">' in books.chapter_page(code, 1)
+    page = books.chapter_page(code, 1)
+    assert '<html lang="mr">' in page
+    assert f'<a href="/books/{code}/#read-1" aria-current="page">a</a>' in page
+    assert f'<a href="/books/{code}/#read-2">b</a>' in page
 
 
 def test_no_more_pages_are_sent_than_agreed(books, sent):

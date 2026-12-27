@@ -177,7 +177,7 @@ def build_site(
         (folder / page.name / "index.html").write_text(text, encoding="utf-8")
     (folder / "index.html").write_text(_home(readings), encoding="utf-8")
     (folder / "manifest.webmanifest").write_text(_manifest(), encoding="utf-8")
-    for name in ("app.js", "sw.js", "site.css", "scan.jpg"):
+    for name in ("app.js", "sw.js", "site.css", "scan.jpg", "chapters.css"):
         shutil.copyfile(FILES / name, folder / name)
     shutil.copytree(FILES / "fonts", folder / "fonts", dirs_exist_ok=True)
     for size in ICON_SIZES:

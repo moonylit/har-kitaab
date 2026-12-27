@@ -27,7 +27,9 @@ PDF_LOCK = threading.Lock()
 MOST_PAGES = 800
 LONGEST_SIDE = 3000
 BOOK_PAGE = Path(__file__).with_name("site_files") / "book.html"
-HEAD = '<meta name="theme-color" content="#ffc400">\n<link rel="stylesheet" href="/site.css">'
+HEAD = """<meta name="theme-color" content="#ffc400">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/chapters.css">"""
 
 
 class NotABook(ValueError):
@@ -265,16 +267,24 @@ class Library:
             for blocks in book.book_blocks(self._pictures(code, number), self.results)
         ]
         ask_at = "/question" if language.code == "hi" else f"/question/{language.code}"
-        after = ""
-        if number < len(about["chapters"]):
-            title = html.escape(about["chapters"][number]["title"])
-            after = f'<footer><p><a href="/books/{code}/#c{number + 1}">{title}</a></p></footer>'
+        items = "\n".join(
+            f'<li><a href="/books/{code}/#read-{n}"'
+            f"{' aria-current="page"' if n == number else ''}>"
+            f"{html.escape(c['title'])}</a></li>"
+            for n, c in enumerate(about["chapters"], 1)
+        )
+        # After the text, so a screen reader reaches the chapter first. On a wide screen
+        # the list stands beside it.
+        side = (
+            '<aside id="chapters" aria-labelledby="chapters-title">\n'
+            f'<h2 id="chapters-title">सभी अध्याय</h2>\n<ol>\n{items}\n</ol></aside>'
+        )
         return reader_page(
             chapter["title"],
             pages,
             head=HEAD,
             top=f'<p><a href="/books/{code}/">{html.escape(about["title"])}</a></p>',
-            foot=after,
+            foot=side,
             ask_at=ask_at,
             language=language,
         )
