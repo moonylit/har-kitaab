@@ -438,12 +438,14 @@ def reader_page(
     top: str = "",
     foot: str = "",
     ask_at: str = "",
+    voice_at: str = "",
     language: Language = HINDI_PAGE,
 ) -> str:
     """audio maps a spoken line to its sound file; other lines stay with the reader.
 
     head, top and foot are ready HTML that a website adds around the page. ask_at is the
     address for spoken questions; without it questions can only be typed.
+    voice_at is the address that makes Sarvam's voice for a line without a recording.
     """
     template = _with_texts(TEMPLATE.read_text(encoding="utf-8"), language)
     equations = equations_in([block for blocks in pages for block in blocks])
@@ -458,6 +460,7 @@ def reader_page(
         .replace("{{microphone}}", MICROPHONE.read_text(encoding="utf-8"))
         .replace("{{words}}", _script_json(_own_words(language)))
         .replace("{{askAt}}", _script_json(ask_at))
+        .replace("{{voiceAt}}", _script_json(voice_at))
         .replace(
             "{{changes}}", _script_json(changes_from_previous(equations, language))
         )

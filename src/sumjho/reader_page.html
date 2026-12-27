@@ -88,6 +88,7 @@ math { font-size: 1.5rem; }
 </div>
 <p id="translated" hidden>{{translated}}</p>
 <p id="no-voice" hidden>{{no voice}}</p>
+<p id="voice-problem" hidden></p>
 <details>
 <summary><h2 id="help-title">{{help title}}</h2></summary>
 <ul id="help">
@@ -137,12 +138,16 @@ let ASKING = TEXTS.own.asking;
 const TRANSLATED = {{translated styles}};
 // Where the server for spoken questions answers, if this page can have one.
 const ASK_AT = {{askAt}};
+// Where the server makes Sarvam's voice for a line without a recording, if there is one.
+const VOICE_AT = {{voiceAt}};
+const LINES_AHEAD = 2;
 // What changed since the equation before, for each one after the first.
 const CHANGES = {{changes}};
 const AUDIO = {{audio}};
 const voice = document.getElementById("voice");
 const phoneVoice = document.getElementById("phone-voice");
 const noVoice = document.getElementById("no-voice");
+const voiceProblem = document.getElementById("voice-problem");
 const player = new Audio();
 const reader = document.getElementById("reader");
 // Every line of the page with its words in each style, from the title to the end.
@@ -178,6 +183,9 @@ let hasChosenVoice = false;
 let turn = 0;
 let lineNow = 0;
 let isReading = false;
+// Why Sarvam's voice stopped, as the name of one of our texts.
+let problem = "";
+const sounds = new Map();
 
 {{questions}}
 
@@ -185,8 +193,10 @@ const isOn = (button) => button.getAttribute("aria-pressed") === "true";
 // The page itself says the text, so the screen reader must not say it too.
 // Until a voice is chosen the recording only answers a tap or a key, and moving to an
 // equation is left to the screen reader.
+const isLive = () => Boolean(VOICE_AT) && !problem;
+const canPlay = (text) => Boolean(AUDIO[text]) || isLive();
 const pageSays = (text) => hasChosenVoice
-  && (isOn(phoneVoice) || Boolean(isOn(voice) && AUDIO[text]));
+  && (isOn(phoneVoice) || Boolean(isOn(voice) && canPlay(text)));
 const treeOf = (element) => trees.get(element)[style];
 // An English voice cannot say Hindi words, so a line with any of them keeps its language.
 const languageOf = (text, name = style) =>
@@ -213,37 +223,85 @@ function say(text) {
   quiet();
   const slow = slowly;
   slowly = false;
-  if (!isOn(voice) || !AUDIO[text]) {
+  if (!isOn(voice) || !canPlay(text)) {
     if (slow || isOn(voice) || isOn(phoneVoice)) sayOnPhone(text, slow);
     else announce(text);
     return;
   }
   show(text);
-  play(text, slow, () => announce(text));
+  play(text, slow, (why) => {
+    if (why) sayOnPhone(`${why} ${text}`, slow);
+    else announce(text);
+  });
 }
 
 // A sound may end or fail late. By then another line may have started, and that one stays.
 function ifStillOn(act) {
   const mine = turn;
-  return () => { if (mine === turn) act(); };
+  return (value) => { if (mine === turn) act(value); };
 }
 
 // The buttons for the speed may be hidden, and then nobody could change it back.
 const rateOf = (slow) => slow ? SLOW_RATE : reader.hidden ? 1 : speed;
 
 function play(text, slow, failed, ended = () => {}) {
-  player.src = AUDIO[text];
-  player.playbackRate = rateOf(slow);
   player.onended = ifStillOn(ended);
   // A missing file is reported twice, but the line must not be said twice.
   let hasFailed = false;
-  const failedOnce = ifStillOn(() => {
+  const failedOnce = ifStillOn((why) => {
     if (hasFailed) return;
     hasFailed = true;
-    failed();
+    failed(typeof why === "string" ? why : "");
   });
   player.onerror = failedOnce;
-  player.play().catch(failedOnce);
+  const start = ifStillOn((address) => {
+    player.src = address;
+    player.playbackRate = rateOf(slow);
+    player.play().catch(failedOnce);
+  });
+  if (AUDIO[text]) start(AUDIO[text]);
+  else soundOf(text).then(start, (error) => failedOnce(loseVoice(error)));
+}
+
+// A line is made when it is needed. The server keeps it, so it is never paid for twice.
+function soundOf(text) {
+  const language = languageOf(text);
+  const key = `${language} ${text}`;
+  if (!sounds.has(key)) {
+    const made = makeSound(text, language);
+    sounds.set(key, made);
+    made.catch(() => sounds.delete(key));
+  }
+  return sounds.get(key);
+}
+
+async function makeSound(text, language) {
+  const answer = await fetch(VOICE_AT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, language }),
+  });
+  if (!answer.ok) throw new Error(answer.status === 402 ? "voice limit" : "voice failed");
+  return URL.createObjectURL(await answer.blob());
+}
+
+// From now on the phone speaks, and the page says why.
+function loseVoice(error) {
+  problem = error.message === "voice limit" ? "voice limit" : "voice failed";
+  if (!isRecorded(style) && phoneCanRead(style)) {
+    voice.setAttribute("aria-pressed", "false");
+    phoneVoice.setAttribute("aria-pressed", "true");
+  }
+  offerVoices();
+  return voiceProblem.textContent;
+}
+
+// The next lines are made while one is heard, so there is no wait between them.
+function makeAhead(index) {
+  if (!isLive()) return;
+  lines.slice(index + 1, index + 1 + LINES_AHEAD).map(({ said }) => said[style])
+    .filter((text) => !AUDIO[text])
+    .forEach((text) => soundOf(text).catch(() => {}));
 }
 
 // A voice that is not on the phone would send the text to a company, so it is not used.
@@ -306,13 +364,26 @@ function readFrom(index) {
   spoken.textContent = "";
   isReading = true;
   reader.classList.add("reading");
-  const failed = () => {
+  const failed = (why) => {
     quiet();
-    announce(text);
+    if (why && phoneCanRead(style)) goOnWithPhone(why, index);
+    else announce(why ? `${why} ${text}` : text);
   };
   const ended = () => { timer = setTimeout(() => readOn(index + 1), LINE_GAP_MS); };
-  if (isOn(voice)) play(text, false, failed, ended);
+  if (isOn(voice) && canPlay(text)) {
+    play(text, false, failed, ended);
+    makeAhead(index);
+  }
   else speakWith(ownVoice(languageOf(text)), text, false, failed, ended);
+}
+
+function goOnWithPhone(why, index) {
+  const own = ownVoice(languageOf(why));
+  const goOn = () => readFrom(index);
+  isReading = true;
+  reader.classList.add("reading");
+  if (own) speakWith(own, why, false, goOn, goOn);
+  else goOn();
 }
 
 function readOn(index) {
@@ -328,7 +399,7 @@ function readOn(index) {
 // The voice that reads the page also says the equations from now on.
 function usePageVoice() {
   if (!isReadable(style) && !phoneCanRead(style)) {
-    useStyle(readable);
+    useStyle(readable());
     remember();
   }
   const isPhone = !isReadable(style) || (isOn(phoneVoice) && phoneCanRead(style));
@@ -584,26 +655,28 @@ function useStyle(chosen) {
 }
 
 // Only a style with every equation recorded counts, so the voice does not keep changing.
-const isRecorded = (name) => equations.length > 0
-  && equations.every((element) => AUDIO[trees.get(element)[name].text]);
-const recorded = styles.map((button) => button.dataset.style).find(isRecorded);
-const isReadable = (name) => lines.every(({ said }) => AUDIO[said[name]])
+const isRecorded = (name) => (isLive() || equations.length > 0)
+  && equations.every((element) => canPlay(trees.get(element)[name].text));
+const recorded = () => styles.map((button) => button.dataset.style).find(isRecorded);
+const isReadable = (name) => lines.every(({ said }) => canPlay(said[name]))
   && (!equations.length || isRecorded(name));
-const readable = styles.map((button) => button.dataset.style).find(isReadable);
+const readable = () => styles.map((button) => button.dataset.style).find(isReadable);
 const phoneCanRead = (name) => lines.every(({ said }) => ownVoice(languageOf(said[name], name)));
 
 function offerVoices() {
   // Offered in every style, or a page that opens in another one seems to have no voice.
-  voice.hidden = !recorded;
+  voice.hidden = !recorded();
   if (!hasChosenVoice) voice.setAttribute("aria-pressed", String(isRecorded(style)));
   else if (!isRecorded(style)) voice.setAttribute("aria-pressed", "false");
   const own = ownVoice(style === "english" ? "en" : LANGUAGE);
   phoneVoice.hidden = !equations.length || !own;
-  noVoice.hidden = !equations.length || Boolean(own);
+  noVoice.hidden = !equations.length || Boolean(own) || isLive();
+  voiceProblem.hidden = !problem;
+  voiceProblem.textContent = problem && textsOf(style).page[problem];
   [voice, phoneVoice].forEach((button) => {
     if (button.hidden) button.setAttribute("aria-pressed", "false");
   });
-  reader.hidden = !readable && !phoneCanRead(style);
+  reader.hidden = !readable() && !phoneCanRead(style);
   document.querySelectorAll("#help li:nth-child(-n+2)").forEach((line) => { line.hidden = reader.hidden; });
   document.getElementById("open-equation").hidden = !equations.length;
   label();
@@ -648,7 +721,7 @@ styles.forEach((button) => button.addEventListener("click", () => {
 function chooseVoice(chosen, turnOn) {
   hasChosenVoice = true;
   if (turnOn && chosen === voice && !isRecorded(style)) {
-    useStyle(recorded);
+    useStyle(recorded());
     remember();
   }
   chosen.setAttribute("aria-pressed", String(turnOn));
@@ -660,7 +733,7 @@ function chooseVoice(chosen, turnOn) {
   button.addEventListener("click", () => chooseVoice(button, !isOn(button)));
 });
 const last = remembered(STYLE_KEY);
-useStyle(styles.some((button) => button.dataset.style === last) ? last : recorded ?? style);
+useStyle(styles.some((button) => button.dataset.style === last) ? last : recorded() ?? style);
 </script>
 </body>
 </html>

@@ -50,6 +50,8 @@ ENGLISH_TEXTS = Texts(
         "recorded voice": "Listen in the recorded voice",
         "own voice": "Listen in the voice of this phone or computer",
         "no voice": "This phone or computer has no voice of its own for this language.",
+        "voice limit": "The agreed limit for Sarvam's voice is used up.",
+        "voice failed": "Sarvam's voice did not come. Open the page again to try once more.",
         "whole page": "Whole page",
         "read": "Play or stop the whole page",
         "slower": "Slower",
