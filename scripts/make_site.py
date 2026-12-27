@@ -3,7 +3,7 @@
 With --serve it also opens the site on this computer for a try. Add --translate to
 translate the words of the pages, --voice to record them, or --voice-questions to send
 spoken questions to Sarvam. With --books the site also takes the student's own PDFs and
-photos. All of these show the cost and ask first.
+photos, and with --live-voice Sarvam says every line that is not recorded. All of these show the cost and ask first.
 """
 
 import argparse
@@ -20,6 +20,7 @@ from sumjho.questions import QuestionDesk, cost_in_rupees
 from sumjho.reader_page import reading_texts, spoken_texts, words_to_translate
 from sumjho.server import SumjhoSite
 from sumjho.site import SITE_PAGES, build_site, language_of
+from sumjho.voice import ADDRESS, VoiceDesk
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "results" / "raw"
@@ -31,6 +32,7 @@ PORT = 8000
 QUESTIONS_AT_ONCE = 60
 BOOKS = ROOT / "output" / "books"
 PAGES_AT_ONCE = 40
+VOICE_RUPEES = 20
 
 
 def question_desk(most: int) -> QuestionDesk:
@@ -43,14 +45,23 @@ def question_desk(most: int) -> QuestionDesk:
     return QuestionDesk(client, most)
 
 
-def own_books(most: int) -> Library:
+def voice_desk(rupees: float) -> VoiceDesk:
+    client = reader.sarvam_client(ROOT / ".env")
+    reader.ask_to_pay(
+        f"Let Sarvam say lines that are not recorded, for at most {rupees:.2f} rupees "
+        "+ GST in all? A line is only made when you listen, and never twice."
+    )
+    return VoiceDesk(client, AUDIO, rupees)
+
+
+def own_books(most: int, voice_at: str) -> Library:
     client = reader.sarvam_client(ROOT / ".env")
     reader.ask_to_pay(
         f"Send up to {most} pages of uploaded books to Sarvam, for at most "
         f"{most * RUPEES_PER_PAGE:.2f} rupees + GST in all? A chapter is only sent when "
         "it is opened, and never twice."
     )
-    return Library(client, BOOKS, ROOT / "results", most)
+    return Library(client, BOOKS, ROOT / "results", most, voice_at)
 
 
 def saved_translations() -> dict[str, translation.Translations]:
@@ -140,7 +151,19 @@ def main() -> None:
         metavar="MOST",
         help=f"with --serve: take own books and send at most this many ({PAGES_AT_ONCE}) pages",
     )
+    parser.add_argument(
+        "--live-voice",
+        nargs="?",
+        type=float,
+        const=VOICE_RUPEES,
+        metavar="RUPEES",
+        help=f"with --serve: say every line in Sarvam's voice for at most this ({VOICE_RUPEES})",
+    )
     options = parser.parse_args()
+    if options.live_voice is not None and (
+        not options.serve or options.live_voice <= 0
+    ):
+        parser.error("--live-voice needs --serve and a number above 0")
     if options.books is not None and (not options.serve or options.books < 1):
         parser.error("--books needs --serve and a number above 0")
     if options.voice_questions is not None and (
@@ -170,17 +193,21 @@ def main() -> None:
             make_voices(readings, options.voice)
     except reader.ReadingError as error:
         sys.exit(str(error))
-    build_site(readings, AUDIO, SITE, saved_translations())
+    voice_at = ADDRESS if options.live_voice else ""
+    build_site(readings, AUDIO, SITE, saved_translations(), voice_at)
     print(f"Wrote {SITE.relative_to(ROOT)}")
     if options.serve:
         try:
             most = options.voice_questions
             desk = question_desk(most) if most else None
-            library = own_books(options.books) if options.books else None
+            library = own_books(options.books, voice_at) if options.books else None
+            voice = voice_desk(options.live_voice) if options.live_voice else None
         except reader.ReadingError as error:
             sys.exit(str(error))
         print(f"Open http://localhost:{PORT} and press Ctrl+C here to stop.")
-        handler = partial(SumjhoSite, directory=SITE, desk=desk, library=library)
+        handler = partial(
+            SumjhoSite, directory=SITE, desk=desk, library=library, voice=voice
+        )
         ThreadingHTTPServer(("127.0.0.1", PORT), handler).serve_forever()
 
 

@@ -63,11 +63,21 @@ def _save_photo(upload: Upload, number: int, path: Path) -> None:
 
 
 class Library:
-    """most is how many pages may be sent to Sarvam until the server is started again."""
+    """most is how many pages may be sent to Sarvam until the server is started again.
 
-    def __init__(self, client: SarvamAI, folder: Path, results: Path, most: int):
+    voice_at is where the chapters ask for Sarvam's voice, or empty without it.
+    """
+
+    def __init__(
+        self,
+        client: SarvamAI,
+        folder: Path,
+        results: Path,
+        most: int,
+        voice_at: str = "",
+    ):
         self.client, self.folder, self.results = client, folder, results
-        self.left = most
+        self.left, self.voice_at = most, voice_at
         self.lock = threading.Lock()
         self.reading: set[tuple[str, int]] = set()
         self.problems: dict[tuple[str, int], str] = {}
@@ -286,6 +296,7 @@ class Library:
             top=f'<p><a href="/books/{code}/">{html.escape(about["title"])}</a></p>',
             foot=side,
             ask_at=ask_at,
+            voice_at=self.voice_at,
             language=language,
         )
 

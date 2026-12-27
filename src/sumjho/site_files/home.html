@@ -219,11 +219,15 @@ const PARTS = [
   ["root", "root के अंदर: b square minus four A c"],
   ["bottom", "नीचे: two A"],
 ];
+// Where the server makes Sarvam's voice for a line, if there is one.
+const VOICE_AT = {{voiceAt}};
+const player = new Audio();
 const said = document.getElementById("said");
 const play = document.getElementById("play");
 let turn = 0;
 function stop() {
   turn += 1;
+  player.pause();
   window.speechSynthesis?.cancel();
   play.classList.remove("on");
   play.firstElementChild.textContent = "यह equation सुनें";
@@ -235,7 +239,31 @@ function step(number) {
   const [id, text] = PARTS[number];
   document.querySelector("math .on")?.classList.remove("on");
   document.getElementById(id).classList.add("on");
-  // Only a voice on the phone itself is used. Without one the screen reader says the line.
+  said.textContent = text;
+  if (VOICE_AT) sayWithSarvam(text, next, () => mine === turn && sayOnPhone(text, next));
+  else sayOnPhone(text, next);
+}
+async function sayWithSarvam(text, next, failed) {
+  const mine = turn;
+  said.setAttribute("aria-live", "off");
+  try {
+    const answer = await fetch(VOICE_AT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, language: "hi" }),
+    });
+    if (!answer.ok) throw new Error(answer.status);
+    const sound = URL.createObjectURL(await answer.blob());
+    if (mine !== turn) return;
+    player.src = sound;
+    player.onended = next;
+    await player.play();
+  } catch {
+    failed();
+  }
+}
+// Only a voice on the phone itself is used. Without one the screen reader says the line.
+function sayOnPhone(text, next) {
   const own = window.speechSynthesis?.getVoices().find((one) => one.localService && one.lang.startsWith("hi"));
   said.setAttribute("aria-live", own ? "off" : "polite");
   said.textContent = text;
