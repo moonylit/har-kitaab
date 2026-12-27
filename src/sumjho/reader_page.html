@@ -22,10 +22,20 @@ a:focus-visible { outline: 4px solid #0b57d0; outline-offset: 2px; }
 button { font: inherit; padding: .5rem 1rem; }
 button[aria-pressed="true"] { color: #fff; background: #0b57d0; }
 button:focus-visible { outline: 4px solid #0b57d0; outline-offset: 2px; }
-.equation { display: inline-block; max-width: 100%; box-sizing: border-box; vertical-align: middle; margin: .15rem; padding: .4rem .6rem; border: 2px solid #767676; border-radius: .25rem; overflow: auto hidden; scroll-margin-bottom: calc(8rem + var(--controls, 0px)); }
+.equation { display: inline-block; max-width: 100%; box-sizing: border-box; vertical-align: middle; margin: .15rem; padding: .4rem .6rem; border: 2px solid #767676; border-radius: .25rem; overflow: auto hidden; scroll-margin: 9rem 0 calc(8rem + var(--controls, 0px)); }
 .equation:focus { outline: 4px solid #0b57d0; outline-offset: 2px; }
 .equation.current { border-color: #0b57d0; background: #e8f0fe; }
 math { font-size: 1.5rem; }
+#reader { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: .25rem; padding: .25rem; background: #111; }
+/* A long word moves its button to the next row and is never cut. */
+#reader button { flex: 1 1 30%; min-width: min-content; min-height: max(3rem, 48px); padding: .25rem; border: 0; border-radius: .25rem; color: #111; background: #fff; font-size: min(1em, 5vw); line-height: 1.3; overflow-wrap: normal; touch-action: manipulation; }
+#reader button:focus-visible { outline-offset: -4px; }
+#reader #read { flex-basis: 45%; font-weight: bold; }
+#reader #slower, #reader #faster { flex-basis: 20%; }
+/* The Tamil words are so long that beside others this button gets five lines high. */
+:lang(ta) #reader #read { flex-basis: 100%; }
+#reader button[aria-disabled="true"] { color: #595959; background: #ddd; }
+.read, .read th { background: #fde293; }
 #controls { position: fixed; inset: auto 0 0; z-index: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: .25rem; padding: .25rem; background: #111; }
 #controls > button { grid-column: span 2; min-width: 0; min-height: max(3rem, 48px); padding: .25rem; border: 0; border-radius: .25rem; color: #111; background: #fff; font-size: min(1em, 7vw); line-height: 1.3; overflow-wrap: normal; touch-action: manipulation; }
 #controls > button:nth-child(-n+2) { grid-column: span 3; }
@@ -36,7 +46,7 @@ math { font-size: 1.5rem; }
 #ask input { padding: .25rem .5rem; }
 #ask input:focus-visible { outline: 4px solid #0b57d0; outline-offset: -4px; }
 /* On a very low screen the buttons stay in the text, so they do not cover it. */
-@media (max-height: 26em) { #controls { position: static; } }
+@media (max-height: 26em) { #controls, #reader { position: static; } }
 #spoken { max-height: 30vh; box-sizing: border-box; overflow-y: auto; position: sticky; bottom: var(--controls, 0px); min-height: 3.2rem; margin: 0; padding: .75rem 1rem; color: #fff; background: #111; }
 #spoken:empty { background: none; }
 </style>
@@ -44,16 +54,25 @@ math { font-size: 1.5rem; }
 <body>
 <main>
 {{top}}
-<h1>{{title}}</h1>
+<h1>{{heading}}</h1>
+<div id="reader" role="group" aria-label="{{whole page}}" hidden>
+<button type="button" id="read">{{read}}</button>
+<button type="button" id="slower">{{slower}}</button>
+<button type="button" id="faster">{{faster}}</button>
+<button type="button" id="line-back">{{line back}}</button>
+<button type="button" id="line-next">{{line next}}</button>
+<button type="button" id="open-equation">{{open equation}}</button>
+</div>
 <section aria-labelledby="help-title">
 <h2 id="help-title">{{help title}}</h2>
-<ul>
+<ul id="help">
 {{help}}
 </ul>
 <h2 id="styles-title">{{styles title}}</h2>
 <div id="styles" role="group" aria-labelledby="styles-title">
 {{styles}}
 </div>
+<p id="translated" hidden>{{translated}}</p>
 <h2 id="voices-title">{{voices title}}</h2>
 <p id="voices-note">{{voices note}}</p>
 <div id="voices" role="group" aria-labelledby="voices-title" aria-describedby="voices-note">
@@ -87,9 +106,16 @@ math { font-size: 1.5rem; }
 const spoken = document.getElementById("spoken");
 const equations = [...document.querySelectorAll(".equation")];
 const REPEAT_GAP_MS = 50;
+const LINE_GAP_MS = 300;
 const SLOW_RATE = 0.6;
-const MESSAGES = {{messages}};
-const ASKING = {{asking}};
+const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
+// Our own texts in the language of the book and in English, and the ones in use now.
+const TEXTS = {{texts}};
+const textsOf = (name) => TEXTS[name] ?? TEXTS.own;
+let MESSAGES = TEXTS.own.messages;
+let ASKING = TEXTS.own.asking;
+// The styles in which the words of the book are translated.
+const TRANSLATED = {{translated styles}};
 // Where the server for spoken questions answers, if this page can have one.
 const ASK_AT = {{askAt}};
 // What changed since the equation before, for each one after the first.
@@ -99,6 +125,16 @@ const voice = document.getElementById("voice");
 const phoneVoice = document.getElementById("phone-voice");
 const noVoice = document.getElementById("no-voice");
 const player = new Audio();
+const reader = document.getElementById("reader");
+// Every line of the page with its words in each style, from the title to the end.
+const lines = [...document.querySelectorAll("[data-said]")]
+  .map((element) => ({ element, said: JSON.parse(element.dataset.said) }));
+// The words on the screen in every style; a number stands for one of the equations.
+const shown = [...document.querySelectorAll("[data-shown]")].map((element) => ({
+  element,
+  words: JSON.parse(element.dataset.shown),
+  inside: [...element.querySelectorAll(".equation")],
+}));
 const controls = document.getElementById("controls");
 const askOpen = document.getElementById("ask-open");
 const askForm = document.getElementById("ask");
@@ -109,6 +145,7 @@ const heard = document.getElementById("heard");
 const LANGUAGE = document.documentElement.lang;
 const styles = [...document.querySelectorAll("#styles button")];
 const STYLE_KEY = "sumjho-style";
+const SPEED_KEY = "sumjho-speed";
 const trees = new Map(equations.map((element) => [element, JSON.parse(element.dataset.parts)]));
 const moves = new Map();
 const places = new Map();
@@ -116,18 +153,29 @@ let style = styles[0].dataset.style;
 let current;
 let timer;
 let slowly = false;
+let speed = 1;
 let choices = [];
+let hasChosenVoice = false;
+let turn = 0;
+let lineNow = 0;
+let isReading = false;
 
 {{questions}}
 
 const isOn = (button) => button.getAttribute("aria-pressed") === "true";
 // The page itself says the text, so the screen reader must not say it too.
-const pageSays = (text) => isOn(phoneVoice) || Boolean(isOn(voice) && AUDIO[text]);
+// Until a voice is chosen the recording only answers a tap or a key, and moving to an
+// equation is left to the screen reader.
+const pageSays = (text) => hasChosenVoice
+  && (isOn(phoneVoice) || Boolean(isOn(voice) && AUDIO[text]));
 const treeOf = (element) => trees.get(element)[style];
 // An English voice cannot say Hindi words, so a line with any of them keeps its language.
-const languageOf = (text) => style === "english" && !/[\u0900-\u0d7f]/.test(text) ? "en-IN" : LANGUAGE;
+const languageOf = (text, name = style) =>
+  name === "english" && !/[\u0900-\u0d7f]/.test(text) ? "en-IN" : LANGUAGE;
 
 function quiet() {
+  turn += 1;
+  isReading = false;
   player.pause();
   window.speechSynthesis?.cancel();
   clearTimeout(timer);
@@ -151,12 +199,31 @@ function say(text) {
     return;
   }
   show(text);
+  play(text, slow, () => announce(text));
+}
+
+// A sound may end or fail late. By then another line may have started, and that one stays.
+function ifStillOn(act) {
+  const mine = turn;
+  return () => { if (mine === turn) act(); };
+}
+
+// The buttons for the speed may be hidden, and then nobody could change it back.
+const rateOf = (slow) => slow ? SLOW_RATE : reader.hidden ? 1 : speed;
+
+function play(text, slow, failed, ended = () => {}) {
   player.src = AUDIO[text];
-  player.playbackRate = slow ? SLOW_RATE : 1;
-  player.play().catch((error) => {
-    // AbortError only means that the next line has started.
-    if (error.name !== "AbortError") announce(text);
+  player.playbackRate = rateOf(slow);
+  player.onended = ifStillOn(ended);
+  // A missing file is reported twice, but the line must not be said twice.
+  let hasFailed = false;
+  const failedOnce = ifStillOn(() => {
+    if (hasFailed) return;
+    hasFailed = true;
+    failed();
   });
+  player.onerror = failedOnce;
+  player.play().catch(failedOnce);
 }
 
 // A voice that is not on the phone would send the text to a company, so it is not used.
@@ -171,11 +238,14 @@ function sayOnPhone(text, slow) {
     return;
   }
   show(text);
+  speakWith(own, text, slow, () => announce(text));
+}
+
+function speakWith(own, text, slow, failed, ended = () => {}) {
   const line = new SpeechSynthesisUtterance(text);
-  Object.assign(line, { voice: own, lang: own.lang, rate: slow ? SLOW_RATE : 1 });
-  line.onerror = (event) => {
-    if (!["canceled", "interrupted"].includes(event.error)) announce(text);
-  };
+  Object.assign(line, { voice: own, lang: own.lang, rate: rateOf(slow) });
+  line.onend = ifStillOn(ended);
+  line.onerror = ifStillOn(failed);
   window.speechSynthesis.speak(line);
 }
 
@@ -198,6 +268,83 @@ function useControls(element) {
   if (current.nextElementSibling !== controls) current.after(controls);
   controls.hidden = false;
 }
+
+function moveTo(index) {
+  lines[lineNow].element.classList.remove("read");
+  lineNow = index;
+  lines[lineNow].element.classList.add("read");
+}
+
+// The page reads itself to the end. The focus stays on the button and nothing is announced,
+// so a screen reader that is on has nothing to say over it.
+function readFrom(index) {
+  quiet();
+  moveTo(index);
+  const { element, said } = lines[index];
+  const text = said[style];
+  element.scrollIntoView({ block: "center" });
+  spoken.textContent = "";
+  isReading = true;
+  const failed = () => {
+    quiet();
+    announce(text);
+  };
+  const ended = () => { timer = setTimeout(() => readOn(index + 1), LINE_GAP_MS); };
+  if (isOn(voice)) play(text, false, failed, ended);
+  else speakWith(ownVoice(languageOf(text)), text, false, failed, ended);
+}
+
+function readOn(index) {
+  if (index < lines.length) {
+    readFrom(index);
+    return;
+  }
+  quiet();
+  moveTo(0);
+  lines[0].element.classList.remove("read");
+}
+
+// The voice that reads the page also says the equations from now on.
+function usePageVoice() {
+  if (!isReadable(style) && !phoneCanRead(style)) {
+    useStyle(readable);
+    remember();
+  }
+  const isPhone = !isReadable(style) || (isOn(phoneVoice) && phoneCanRead(style));
+  chooseVoice(isPhone ? phoneVoice : voice, true);
+}
+
+function startReading(index) {
+  usePageVoice();
+  dropClip();
+  controls.hidden = true;
+  readFrom(Math.min(Math.max(index, 0), lines.length - 1));
+}
+
+const lineOf = (element) => lines.findIndex((line) => line.element.contains(element));
+
+document.getElementById("read").addEventListener("click", () => {
+  if (isReading) quiet();
+  else startReading(lineNow);
+});
+document.getElementById("line-back").addEventListener("click", () => startReading(lineNow - 1));
+document.getElementById("line-next").addEventListener("click", () => startReading(lineNow + 1));
+// The equation heard last, or the first one if none was heard yet.
+document.getElementById("open-equation").addEventListener("click", () => {
+  const last = equations.filter((element) => lineOf(element) <= lineNow).at(-1) ?? equations[0];
+  usePageVoice();
+  last.focus();
+  last.click();
+  // Up under the buttons, or its own text at the bottom could cover it.
+  last.scrollIntoView({ block: "start" });
+});
+// Going to another page of a book also moves the reading there.
+document.querySelector("nav")?.addEventListener("click", (event) => {
+  const target = event.target.closest("a")?.hash.slice(1);
+  if (!target) return;
+  quiet();
+  moveTo(lineOf(document.getElementById(target).firstElementChild));
+});
 
 new ResizeObserver(() => {
   const covers = getComputedStyle(controls).position === "fixed";
@@ -329,6 +476,8 @@ equations.forEach((element, number) => {
   moves.set(element, keys);
   places.set(element, { at, go, path: () => path });
   element.addEventListener("click", () => {
+    // A tap through a screen reader may not move the focus.
+    moveTo(lineOf(element));
     useControls(element);
     go([]);
   });
@@ -336,6 +485,7 @@ equations.forEach((element, number) => {
   element.addEventListener("focus", () => {
     path = [];
     choices = [];
+    moveTo(lineOf(element));
     const { text } = treeOf(element);
     if (slowly || pageSays(text)) {
       say(text);
@@ -364,9 +514,43 @@ function label() {
     // If the page says it, the label is short so the equation is not heard twice.
     const { text } = treeOf(element);
     element.lang = languageOf(text);
-    element.setAttribute("aria-roledescription", element.lang === LANGUAGE ? "{{equation}}" : "equation");
+    element.setAttribute("aria-roledescription", textsOf(element.lang !== LANGUAGE ? "english" : style === "english" ? "own" : style).page.equation);
     element.setAttribute("aria-label", pageSays(text) ? `${number + 1}` : text);
   });
+}
+
+// The whole page changes: the words of the book, our own texts and the buttons.
+function showWords() {
+  const texts = textsOf(style);
+  ({ messages: MESSAGES, asking: ASKING } = texts);
+  document.documentElement.lang = style === "english" ? "en" : LANGUAGE;
+  shown.forEach(({ element, words, inside }) => {
+    element.replaceChildren(...words[style].map((word) => inside[word] ?? word));
+    setLanguage(element, words[style].filter((word) => typeof word === "string").join(""));
+  });
+  lines.forEach(({ element, said }) => setLanguage(element, said[style]));
+  // They stand after the open equation, which may just have been moved.
+  if (!controls.hidden) current.after(controls);
+  document.querySelectorAll("[data-ui]").forEach((element) => {
+    element.textContent = texts.page[element.dataset.ui];
+  });
+  document.querySelectorAll("[data-ui-label]").forEach((element) => {
+    element.setAttribute("aria-label", texts.page[element.dataset.uiLabel]);
+  });
+  document.querySelectorAll("#help li").forEach((line, index) => { line.textContent = texts.help[index]; });
+  document.querySelectorAll("[data-for]").forEach((element) => {
+    element.hidden = (element.dataset.for === "english") !== (style === "english");
+  });
+  document.getElementById("translated").hidden = !TRANSLATED.includes(style);
+  document.title = document.querySelector("h1").textContent;
+  if (!askForm.hidden) askNote.textContent = mic.hidden ? ASKING.voiceOff : ASKING.voiceNote;
+  mic.textContent = recorder ? ASKING.doneTalking : ASKING.startTalking;
+}
+
+// In an English page the words that stay in the language of the book are marked.
+function setLanguage(element, text) {
+  if (style === "english") element.lang = languageOf(text);
+  else element.removeAttribute("lang");
 }
 
 function useStyle(chosen) {
@@ -374,43 +558,88 @@ function useStyle(chosen) {
   styles.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.style === style)));
   quiet();
   spoken.textContent = "";
+  showWords();
   offerVoices();
 }
 
+// Only a style with every equation recorded counts, so the voice does not keep changing.
+const isRecorded = (name) => equations.length > 0
+  && equations.every((element) => AUDIO[trees.get(element)[name].text]);
+const recorded = styles.map((button) => button.dataset.style).find(isRecorded);
+const isReadable = (name) => lines.every(({ said }) => AUDIO[said[name]])
+  && (!equations.length || isRecorded(name));
+const readable = styles.map((button) => button.dataset.style).find(isReadable);
+const phoneCanRead = (name) => lines.every(({ said }) => ownVoice(languageOf(said[name], name)));
+
 function offerVoices() {
-  // Offered only when every equation is recorded, so the voice does not keep changing.
-  voice.hidden = !equations.length || !equations.every((element) => AUDIO[treeOf(element).text]);
+  // Offered in every style, or a page that opens in another one seems to have no voice.
+  voice.hidden = !recorded;
+  if (!hasChosenVoice) voice.setAttribute("aria-pressed", String(isRecorded(style)));
+  else if (!isRecorded(style)) voice.setAttribute("aria-pressed", "false");
   const own = ownVoice(style === "english" ? "en" : LANGUAGE);
   phoneVoice.hidden = !equations.length || !own;
   noVoice.hidden = !equations.length || Boolean(own);
   [voice, phoneVoice].forEach((button) => {
     if (button.hidden) button.setAttribute("aria-pressed", "false");
   });
+  reader.hidden = !readable && !phoneCanRead(style);
+  document.querySelectorAll("#help li:nth-child(-n+2)").forEach((line) => { line.hidden = reader.hidden; });
+  document.getElementById("open-equation").hidden = !equations.length;
   label();
 }
 // A browser may find its voices only after the page has opened.
 window.speechSynthesis?.addEventListener?.("voiceschanged", offerVoices);
 
 // A browser may refuse to remember the choice. Then it only lasts for this page.
-function remembered() {
-  try { return localStorage.getItem(STYLE_KEY); } catch { return null; }
+function remembered(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
 }
-function remember() {
-  try { localStorage.setItem(STYLE_KEY, style); } catch { /* see above */ }
+function remember(key = STYLE_KEY, value = style) {
+  try { localStorage.setItem(key, value); } catch { /* see above */ }
 }
+
+const slower = document.getElementById("slower");
+const faster = document.getElementById("faster");
+function useSpeed(chosen) {
+  speed = SPEEDS.includes(chosen) ? chosen : 1;
+  // Not really disabled, because then a button would lose the focus.
+  slower.setAttribute("aria-disabled", String(speed === SPEEDS[0]));
+  faster.setAttribute("aria-disabled", String(speed === SPEEDS.at(-1)));
+}
+function changeSpeed(step) {
+  useSpeed(SPEEDS[Math.min(Math.max(SPEEDS.indexOf(speed) + step, 0), SPEEDS.length - 1)]);
+  remember(SPEED_KEY, speed);
+  // A recording changes while it plays, but the voice of a phone must say its line again.
+  if (isReading && !isOn(voice)) readFrom(lineNow);
+  player.playbackRate = speed;
+  const text = `${textsOf(style).page.speed} ${speed}`;
+  if (isReading || !player.paused) show(text);
+  else announce(text);
+}
+slower.addEventListener("click", () => changeSpeed(-1));
+faster.addEventListener("click", () => changeSpeed(1));
+useSpeed(Number(remembered(SPEED_KEY) ?? 1));
 
 styles.forEach((button) => button.addEventListener("click", () => {
   useStyle(button.dataset.style);
   remember();
 }));
-[voice, phoneVoice].forEach((chosen, index, both) => chosen.addEventListener("click", () => {
-  chosen.setAttribute("aria-pressed", String(!isOn(chosen)));
-  both[1 - index].setAttribute("aria-pressed", "false");
+function chooseVoice(chosen, turnOn) {
+  hasChosenVoice = true;
+  if (turnOn && chosen === voice && !isRecorded(style)) {
+    useStyle(recorded);
+    remember();
+  }
+  chosen.setAttribute("aria-pressed", String(turnOn));
+  (chosen === voice ? phoneVoice : voice).setAttribute("aria-pressed", "false");
   quiet();
   label();
-}));
-const last = remembered();
-useStyle(styles.some((button) => button.dataset.style === last) ? last : style);
+}
+[voice, phoneVoice].forEach((button) => {
+  button.addEventListener("click", () => chooseVoice(button, !isOn(button)));
+});
+const last = remembered(STYLE_KEY);
+useStyle(styles.some((button) => button.dataset.style === last) ? last : recorded ?? style);
 </script>
 </body>
 </html>

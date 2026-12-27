@@ -1,0 +1,17 @@
+{
+ "english": {
+  "समीकरणांची उजळणी": "Revision of equations",
+  "वर्गसमीकरण": "Quadratic equation",
+  "हे वर्गसमीकरण अवयव पाडून सोडवता येते.": "This quadratic equation can be solved by factoring.",
+  "दोन अवयवांचा गुणाकार शून्य असेल, तर त्यांपैकी एक अवयव शून्य असतो.": "If the product of two factors is zero, then one of the factors is zero.",
+  "रेषीय समीकरण": "Linear equation",
+  "या समीकरणात x ची किंमत काढायची आहे.": "We need to find the value of x in this equation.",
+  "दोन्ही बाजूंतून समान संख्या वजा केली, तर समीकरण बदलत नाही.": "Subtracting the same number from both sides does not change the equation.",
+  "शेवटी दोन्ही बाजूंना x च्या सहगुणकाने भागतात.": "Finally, both sides are divided by the coefficient of x.",
+  "स्वतः सोडवा: जर {1}, तर x किती?": "Solve it yourself: If {1}, what is x?",
+  "सूत्रे": "Formulas",
+  "कोणत्याही वर्गसमीकरणाची मुळे या सूत्राने मिळतात.": "The roots of any quadratic equation are found by this formula.",
+  "कोणत्याही कोनासाठी हे सूत्र खरे असते.": "This formula is true for any angle.",
+  "वर्तुळाचे क्षेत्रफळ त्याच्या त्रिज्येवरून काढतात.": "The area of a circle is calculated from its radius."
+ }
+}

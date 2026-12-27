@@ -6,7 +6,7 @@ import pytest
 from browser import run_in_browser
 
 from sumjho.document import read_document
-from sumjho.languages.hindi import HINDI_PAGE, UNREADABLE
+from sumjho.languages.hindi import HINDI_PAGE
 from sumjho.reader_page import reader_page, spoken_texts
 
 EQUATIONS = {
@@ -26,7 +26,7 @@ EQUATIONS = {
     "letters": r"x^3+y^2=\theta^4",
     "x twice": "x^2=x^3+a_1^2",
 }
-ASKING = HINDI_PAGE.asking
+ASKING = HINDI_PAGE.texts("hinglish").asking
 NOT_UNDERSTOOD = ASKING["notUnderstood"]
 MOVED = "left side: plus five हटा। right side: minus five जुड़ा"
 # The equation, the questions one after the other, and the last answer.
@@ -50,8 +50,8 @@ ANSWERS = [
     ("half", ["left", "अगला"], "right side: one upon two"),
     ("half", ["right", "pichla"], "left side: x"),
     ("half", ["left", "peeche"], "यह पहला हिस्सा है"),
-    ("half", ["root ke andar kya hai"], "इस समीकरण में root नहीं है।"),
-    ("half", ["power"], "इस समीकरण में power नहीं है।"),
+    ("half", ["root ke andar kya hai"], "इस equation में root नहीं है।"),
+    ("half", ["power"], "इस equation में power नहीं है।"),
     ("quadratic", ["root ke andar"], "root के अंदर: b square minus four A c"),
     ("quadratic", ["वर्गमूल में क्या है"], "root के अंदर: b square minus four A c"),
     ("quadratic", ["root", "power"], "power: two"),
@@ -82,7 +82,7 @@ ANSWERS = [
     ("powers", ["left side ki power"], "power: two"),
     ("powers", ["power ka denominator"], "नीचे: three"),
     ("powers", ["denominator of the right side"], "नीचे: three"),
-    ("powers", ["root ki power"], "“root ki power” ऐसा हिस्सा इस समीकरण में नहीं है।"),
+    ("powers", ["root ki power"], "“root ki power” ऐसा हिस्सा इस equation में नहीं है।"),
     (
         "chain",
         ["left side"],
@@ -90,20 +90,20 @@ ANSWERS = [
     ),
     ("mixed", ["denominator"], "नीचे: three"),
     ("sum", ["ऊपर क्या है"], "ऊपर की limit: n"),
-    ("sum", ["numerator"], "इस समीकरण में numerator नहीं है।"),
+    ("sum", ["numerator"], "इस equation में numerator नहीं है।"),
     ("choose", ["neeche"], "नीचे: r"),
-    ("choose", ["denominator"], "इस समीकरण में denominator नहीं है।"),
+    ("choose", ["denominator"], "इस equation में denominator नहीं है।"),
     ("letters", ["x ki power"], "power: three"),
     ("letters", ["वाई की पावर क्या है"], "power: two"),
     ("letters", ["what is the power of theta"], "power: four"),
     ("letters", ["θ ki power"], "power: four"),
-    ("letters", ["z ki power"], "“z ki power” ऐसा हिस्सा इस समीकरण में नहीं है।"),
+    ("letters", ["z ki power"], "“z ki power” ऐसा हिस्सा इस equation में नहीं है।"),
     ("letters", ["left", "theta ki power"], "power: four"),
     ("letters", ["left side me x ki power"], "power: three"),
     (
         "letters",
         ["right side me x ki power"],
-        "“right side me x ki power” ऐसा हिस्सा इस समीकरण में नहीं है।",
+        "“right side me x ki power” ऐसा हिस्सा इस equation में नहीं है।",
     ),
     (
         "x twice",
@@ -118,17 +118,17 @@ ANSWERS = [
     ("two fractions", ["doosra numerator", "first numerator"], "ऊपर: one"),
     ("nested", ["pehla denominator"], "नीचे: b"),
     ("nested", ["second denominator"], "नीचे: c"),
-    ("half", ["doosra denominator"], "इस समीकरण में denominator सिर्फ़ 1 है।"),
-    ("half", ["teesra root"], "इस समीकरण में root नहीं है।"),
-    ("unreadable", ["denominator"], UNREADABLE),
+    ("half", ["doosra denominator"], "इस equation में denominator सिर्फ़ 1 है।"),
+    ("half", ["teesra root"], "इस equation में root नहीं है।"),
+    ("unreadable", ["denominator"], ASKING["unreadable"]),
     ("next line", ["kya badla"], MOVED),
     ("next line", ["पिछली लाइन से क्या बदला?"], MOVED),
     ("next line", ["is line me kya change hua"], MOVED),
     ("next line", ["what changed"], MOVED),
     ("next line", ["left", "left side me kya badla"], MOVED),
     ("next line", ["kya badla", "phir se"], "x बराबर है seven minus five"),
-    ("half", ["kya badla"], "यह पहला समीकरण है"),
-    ("unreadable", ["kya badla"], UNREADABLE),
+    ("half", ["kya badla"], "यह पहली equation है"),
+    ("unreadable", ["kya badla"], ASKING["unreadable"]),
     ("after unreadable", ["kya badla"], ASKING["previousUnreadable"]),
     # In a = b = c the side before is the line before.
     ("steps", ["left", "3", "kya badla"], "eight upon two की जगह four"),
@@ -185,6 +185,7 @@ const typed = async (text) => {
 };
 async function run() {
   const result = {answers: [], understood: REFUSED.map(understand)};
+  voice.click(); // Off, so the screen reader says each answer.
   for (const [index, questions] of CASES) {
     equations[index].click();
     let answer;
@@ -322,12 +323,12 @@ def test_the_phone_voice_says_every_line_instead_of_the_screen_reader(asked):
     assert asked["onPhone"] == [["नीचे: two", "hi-IN", 1]]
     assert asked["onPhoneIsLive"] == "off"
     assert asked["phoneLabel"] == "1"
-    assert asked["changeOnPhone"] == [["यह पहला समीकरण है", "hi-IN", 1]]
+    assert asked["changeOnPhone"] == [["यह पहली equation है", "hi-IN", 1]]
 
 
 def test_only_one_voice_is_on_and_the_phone_fills_what_is_not_recorded(asked):
     assert asked["onlyRecorded"] == ["true", "false"]
-    assert asked["unrecorded"] == [["इस समीकरण में root नहीं है।", "hi-IN", 1]]
+    assert asked["unrecorded"] == [["इस equation में root नहीं है।", "hi-IN", 1]]
     assert asked["onlyPhone"] == ["false", "true"]
 
 

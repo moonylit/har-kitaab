@@ -1,0 +1,17 @@
+{
+ "english": {
+  "సమీకరణాల పునశ్చరణ": "Revision of equations",
+  "వర్గ సమీకరణం": "Quadratic equation",
+  "ఈ వర్గ సమీకరణాన్ని కారణాంకాలుగా విడదీసి సాధించవచ్చు.": "This quadratic equation can be solved by factoring.",
+  "రెండు కారణాంకాల లబ్ధం సున్నా అయితే, వాటిలో ఒకటి సున్నా అవుతుంది.": "If the product of two factors is zero, then one of the factors is zero.",
+  "రేఖీయ సమీకరణం": "Linear equation",
+  "ఈ సమీకరణంలో x విలువ కనుక్కోవాలి.": "We need to find the value of x in this equation.",
+  "రెండు వైపుల నుండి ఒకే సంఖ్యను తీసివేస్తే సమీకరణం మారదు.": "Subtracting the same number from both sides does not change the equation.",
+  "చివరగా రెండు వైపులను x గుణకంతో భాగిస్తారు.": "Finally, both sides are divided by the coefficient of x.",
+  "మీరే చేయండి: {1} అయితే x ఎంత?": "Do it yourself: If {1}, what is x?",
+  "సూత్రాలు": "Formulas",
+  "ఏ వర్గ సమీకరణం మూలాలైనా ఈ సూత్రంతో వస్తాయి.": "The roots of any quadratic equation come from this formula.",
+  "ఏ కోణానికైనా ఈ సూత్రం నిజం.": "This formula is true for any angle.",
+  "వృత్తం వైశాల్యాన్ని దాని వ్యాసార్థం నుండి కనుక్కుంటారు.": "The area of a circle can be found from its radius."
+ }
+}

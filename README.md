@@ -1,14 +1,15 @@
 # Sumjho
 
 **Maths you can hear.** Sumjho takes a scanned maths book and turns it into a book a blind
-student can listen to, with every equation spoken. It started with Hindi and also has Marathi,
+student can listen to: one button reads the whole page aloud, words and equations together,
+and every equation opens part by part. It started with Hindi and also has Marathi,
 Bengali, Telugu and Tamil.
 
 The name is "sum" + "samjho" (understand).
 
 **Who it's for:** blind students who study maths in Indian languages.
 
-**Status: just started**
+**Status:** nine pages work on a computer. No blind student has tried it yet.
 
 ## Setup (Windows)
 
@@ -95,9 +96,33 @@ three styles, and the page remembers the choice:
 | Pure Hindi | एक्स का वर्ग धन 5 एक्स बराबर 0 |
 | English | x squared plus 5 x is equal to 0 |
 
-Only the equations change. The rest of the page stays in Hindi, and so do Hindi words inside
-an equation, such as लम्ब and कर्ण. The 50 test equations are written out in all three styles
-in `results/spoken_equations.md`. **No person has checked the wording yet.**
+The words of the page change too, once they are translated (see below). The names of the
+sides of a triangle that Hindi books write inside equations, such as लम्ब, are said in English in
+Hinglish and English. The printed equation does not change. The 50 test equations are written
+out in all three styles in `results/spoken_equations.md`. **No person has checked the wording yet.**
+
+## The whole page in Hindi, Hinglish or English
+
+The same three buttons change the words of the book, and our own buttons and help. "शुद्ध
+हिंदी" is always the book as it is printed. A book in another language has its own words and
+English.
+
+- `--translate`, for `make_site.py` and `make_reader_page.py`, sends the sentences to Sarvam's
+  translation. It shows the cost and asks first, and no sentence is paid for twice.
+- Equations are never translated. Each one is replaced by a mark such as {1} and put back
+  afterwards. If a mark is lost or doubled, the sentence stays as the book has it.
+- Hinglish is made from the English translation. Our own buttons and help are in Hinglish too.
+- A page in translated words says that a machine translated them and that they can be wrong.
+- The words for the website are kept in `data/translations/`, where a person can correct them.
+
+**Do not trust the translation of maths without checking it.** The nine pages of the website were
+translated on 26 December 2026. No sentence lost an equation, but of the 161 English sentences
+82 were corrected afterwards, and in about 40 of them the maths itself was wrong. "Real only when
+the number is not negative" had become "only when it is negative", and similar triangles had
+become isosceles and congruent ones. The 109 Hinglish sentences sounded translated, so they
+were written again in the words a teacher would use in class. An AI assistant did all this; no
+teacher or speaker of the languages has checked it yet.
+A new book gets the translation without any such check.
 
 ## Books in Marathi, Bengali, Telugu and Tamil
 
@@ -123,8 +148,8 @@ has two styles, the language's own words and English.
   Tamil 8 of 8, Telugu 6 of 8. In Telugu Sarvam lost `sin` and `cos` in one equation and the
   fraction line in another. The page says that these two can't be read. The pictures are clean
   pages made by a script, not scans, and one page in each language is a very small test.
-- Sarvam's voice and spoken questions have not been tried in these languages, and neither
-  has a real book.
+- Sarvam's voice is recorded for these four pages. Spoken questions have not been tried in
+  these languages, and neither has a real book.
 
 ## School maths from class 6 to 12
 
@@ -155,9 +180,10 @@ Tab goes to an equation. Down goes into a fraction, root or power, up comes back
 and left move between parts, and space repeats. An equation that can't be read says so.
 Sarvam's descriptions of pictures carry a warning, because one we checked was wrong.
 
-Add `--voice` for Sarvam's voice on the equations in Hinglish, or `--voice hindi` for pure
-Hindi. It shows the cost and asks first. The button for it only appears in a style that is
-recorded. The same page and the same line are never paid for twice, and audio is not kept in this repo.
+Add `--voice` for Sarvam's voice on the whole page in Hinglish, or `--voice hindi` for pure
+Hindi. It shows the cost and asks first. Its button is there in every style and
+switches to the recorded one. The same page and the same line are never paid for twice, and
+audio is not kept in this repo.
 
 **Tried on one real chapter:** chapter 4 of the NCERT Class 10 maths book in Hindi, 12 pages
 from the PDF, not from photos. The code finds 209 equations, and they match the book. One
@@ -167,6 +193,31 @@ book may do worse. Claude compared the pages; no person has checked them yet. Th
 not kept in this repo.
 
 **Not tried yet:** photos from a real phone, a screen reader, and listening by blind readers.
+
+## The page reads itself
+
+One button, "पूरा पन्ना सुनें या रोकें", reads the page from the title to the end: headings,
+sentences with the equations inside them, lists, tables row by row, and descriptions of
+pictures. So a student does not need a second app for the words between the equations.
+
+- The same button stops it, and then it goes on from the line where it stopped.
+- "धीरे" and "तेज़" change the speed at once, from 0.75 to 2 times, for the recordings and for
+  the voice of the phone. The choice stays for the next page. A screen reader keeps its own speed.
+- Other buttons go one line back or on, or open the equation heard last, part by part.
+  Reading then goes on from that equation.
+- It uses Sarvam's recordings if every line of the page has one, or else the voice of the
+  phone. With neither, the button is not shown.
+- Nothing starts by itself. While the page reads, the focus stays on the button and nothing is
+  announced, so a screen reader should stay silent. **This has not been tried with a real
+  screen reader.**
+- The credit and the instructions of our own page are not read, only the book's page. Of the
+  foot of a page, the page number is read and the web address is not.
+- Some things are said as a person would read them, and stay as printed on the screen: 2.5x,
+  "सेमी²", "कक्षा IX" and a lone "=".
+
+All nine pages of the website are recorded in the first style of their language, and the five
+Hindi pages in pure Hindi too. English comes from the voice of the phone or computer.
+**No person has checked how the recordings sound yet.**
 
 ## The website
 
@@ -184,8 +235,18 @@ on each page. No other book can end up on the site.
 
 - nothing switched on: the screen reader reads, as on any page
 - the voice of the phone or computer itself: free, says every line, also without internet
-- Sarvam's recorded voice: only where all equations of the page are recorded, which so far is
-  p4 in pure Hindi. Lines that are not recorded, such as "क्या बदला", come from the phone.
+- Sarvam's recorded voice, for equations: only where all equations of the page are recorded. That is every
+  page in the first style of its language (Hinglish, Marathi, Bengali, Telugu, Tamil), and p1 to
+  p5 in pure Hindi too. Lines that are not recorded, such as "क्या बदला" and the answers that
+  name what is missing, come from the phone.
+
+`python scripts/make_site.py --voice` makes these recordings. It shows the cost and asks
+first. The last 388 lines, for the Hinglish sentences and pure Hindi, cost about 56 rupees + GST
+on 2026-12-26.
+
+A page with recordings opens in the recorded style, and a tap on an equation plays it at once.
+Moving over an equation with a screen reader still reads it in the screen reader's own voice.
+The button turns the recording off.
 
 Only one of them speaks at a time. A browser voice that would send the text to a company is
 not used. Many Windows computers have no Hindi voice of their own; the page then says so, and

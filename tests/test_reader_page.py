@@ -9,7 +9,8 @@ import pytest
 from sumjho.document import equations_in, read_document, to_latex
 from sumjho.equation import parse
 from sumjho.languages import WORDINGS
-from sumjho.languages.hindi import HINDI_PAGE, UNREADABLE
+from sumjho.languages.hindi import HINDI_PAGE
+from sumjho.languages.hinglish import ASKING
 from sumjho.pages import find_edge
 from sumjho.reader_page import (
     changes_from_previous,
@@ -125,10 +126,10 @@ def test_page_keeps_headings_prose_tables_and_equations_in_order():
     )
 
     order = [
-        "<h2>भाग 1</h2>",
-        "<p>यदि ",
-        "x square बराबर है four",
-        "है &lt;b&gt;</p>",
+        ">भाग 1</span></h2>",
+        ">यदि ",
+        'aria-label="x square बराबर है four"',
+        "है &lt;b&gt;</span></p>",
         "<td>29</td>",
     ]
     positions = [page.index(piece) for piece in order]
@@ -142,14 +143,14 @@ def test_book_has_a_heading_and_a_link_for_every_page():
 
     links = re.findall(r'<a href="#(\w+)">', page)
     assert links == re.findall(r'<h2 id="(\w+)"', page) == ["p1", "p2"]
-    assert "<h3>भाग 1</h3>" in page
+    assert re.search(r"<h3><span [^>]*>भाग 1</span></h3>", page)
     assert HINDI_PAGE.page["empty page"] in page
 
 
 def test_unreadable_equation_says_so_and_is_still_shown():
     page = reader_page("परीक्षा", [formulas(r"\iint x < 1")])
 
-    assert f'aria-label="{UNREADABLE}"' in page
+    assert f'aria-label="{ASKING["unreadable"]}"' in page
     assert r"<code>\iint x &lt; 1</code>" in page
 
 
@@ -181,9 +182,9 @@ KEY_PRESSES = [
     (["ArrowDown", " "], "left side: x"),
     (["ArrowDown", "ArrowLeft"], "यह पहला हिस्सा है"),
     (["ArrowDown", "ArrowDown"], "इसके अंदर और कुछ नहीं है"),
-    (["ArrowUp"], "आप पूरे समीकरण पर हैं"),
+    (["ArrowUp"], "आप पूरी equation पर हैं"),
     (["ArrowRight"], "y square"),
-    (["ArrowRight", "ArrowRight"], "यह आख़िरी समीकरण है"),
+    (["ArrowRight", "ArrowRight"], "यह आख़िरी equation है"),
 ]
 
 # A headless window may get focus late or never, so real focus events are blocked
@@ -203,6 +204,7 @@ window.addEventListener("focus", (event) => {
     return Promise.resolve();
   };
   const results = [];
+  voice.click(); // Off, so the screen reader says each line.
   for (const keys of SEQUENCES) {
     const seen = [];
     equations[0].focus();
@@ -285,6 +287,6 @@ def test_machine_written_picture_descriptions_carry_a_warning():
 
     page = reader_page("परीक्षा", [blocks])
 
-    assert page.count(HINDI_PAGE.page["machine description"]) == 2
-    assert '<span lang="en">A circle</span>' in page
-    assert "<span>एक वृत्त</span>" in page
+    assert page.count(f">{HINDI_PAGE.page['machine description']}</span>") == 2
+    assert re.search(r'<span lang="en"><span [^>]*>A circle</span></span>', page)
+    assert re.search(r"<span><span [^>]*>एक वृत्त</span></span>", page)

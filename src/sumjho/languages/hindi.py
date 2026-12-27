@@ -1,15 +1,34 @@
 """The texts of a page in Hindi. Its three speaking styles are in wording.py."""
 
+from dataclasses import replace
+
 from sumjho.languages.base import ENGLISH_PARTS, Language
+from sumjho.languages.hinglish import hinglish_texts
 
 UNREADABLE = "यह समीकरण पढ़ा नहीं जा सका"
+CLASSES = {"VI": 6, "VII": 7, "VIII": 8, "IX": 9, "X": 10, "XI": 11, "XII": 12}
+READ_AS = (
+    # Two ways in which old Hindi fonts lose a colon.
+    (r"करनारू(?=\s)", "करना:"),
+    (r"ः(?=\s+\d)|(?<=[ािीेो])ः(?=\s)", ":"),
+    (r"['‘]=['’]", "बराबर"),
+    # Quotes and square brackets are not heard.
+    (r"['‘’\[\]]", ""),
+    ("सेमी²", "वर्ग सेंटीमीटर"),
+    ("सेमी³", "घन सेंटीमीटर"),
+    (r"(?<!\S)सेमी(?=[\s,।])", "सेंटीमीटर"),
+    *((rf"कक्षा {roman}(?=\s)", f"कक्षा {n}") for roman, n in CLASSES.items()),
+)
 
-HINDI_PAGE = Language(
+HINDI = Language(
     code="hi",
+    read_as=READ_AS,
     name="हिंदी",
-    styles={"hinglish": "हिंग्लिश", "hindi": "शुद्ध हिंदी", "english": "अंग्रेज़ी"},
+    styles={"hinglish": "हिंग्लिश", "hindi": "शुद्ध हिंदी", "english": "English"},
     help=(
-        "बाकी पन्ना स्क्रीन रीडर से हमेशा की तरह पढ़ें",
+        "“पूरा पन्ना सुनें या रोकें” बटन: पूरा पन्ना ऊपर से नीचे तक सुनें, लिखी हुई बातें भी और समीकरण भी। वही बटन दोबारा दबाने पर आवाज़ रुकती है, और फिर वहीं से चलती है",
+        "“समीकरण खोलें” बटन: अभी सुने हुए समीकरण के अंदर जाएँ",
+        "चाहें तो पन्ना स्क्रीन रीडर से हमेशा की तरह भी पढ़ सकते हैं",
         "फ़ोन पर: समीकरण पर टैप करें, या TalkBack में दो बार टैप करें। फिर नीचे के बटन दबाएँ",
         "टैब: अगले समीकरण पर जाएँ",
         "नीचे तीर: समीकरण के अंदर जाएँ, जैसे भिन्न के ऊपर, नीचे, मूल या घात में",
@@ -25,12 +44,23 @@ HINDI_PAGE = Language(
     ),
     page={
         "help title": "कैसे सुनें",
-        "styles title": "समीकरण किस तरह बोलें",
+        "styles title": "पन्ना किस भाषा में हो",
         "voices title": "कौन सी आवाज़ बोले",
         "voices note": "कोई बटन चालू न हो, तो आपका स्क्रीन रीडर समीकरण पढ़ता है।",
         "recorded voice": "रिकॉर्ड की हुई आवाज़ में सुनें",
         "own voice": "इसी फ़ोन या कंप्यूटर की आवाज़ में सुनें",
         "no voice": "इस फ़ोन या कंप्यूटर में इस भाषा की अपनी आवाज़ नहीं है।",
+        "whole page": "पूरा पन्ना",
+        "read": "पूरा पन्ना सुनें या रोकें",
+        "slower": "धीरे",
+        "faster": "तेज़",
+        "speed": "रफ़्तार",
+        "line back": "पिछली लाइन",
+        "line next": "अगली लाइन",
+        "open equation": "समीकरण खोलें",
+        "book page": "पेज नंबर",
+        "page end": "यह पन्ना यहाँ ख़त्म हुआ।",
+        "translated": "ये शब्द मशीन ने बदले हैं और ग़लत हो सकते हैं। किताब के अपने शब्द “शुद्ध हिंदी” में हैं।",
         "controls": "समीकरण के बटन",
         "go in": "अंदर जाएँ",
         "come out": "बाहर आएँ",
@@ -45,7 +75,7 @@ HINDI_PAGE = Language(
         "page": "पन्ना",
         "pages": "पन्ने",
         "empty page": "इस पन्ने पर कुछ पढ़ा नहीं जा सका।",
-        "machine description": "यहाँ एक चित्र है। आगे का वर्णन मशीन ने लिखा है और ग़लत हो सकता है:",
+        "machine description": "यहाँ एक चित्र है। मशीन ने इसके बारे में यह लिखा है, जो ग़लत हो सकता है:",
         "image": "यहाँ एक चित्र है, जिसका वर्णन नहीं है।",
         "all pages": "Sumjho: सभी पन्ने",
         "our page": "यह पन्ना Sumjho ने लिखा है।",
@@ -115,3 +145,5 @@ HINDI_PAGE = Language(
         },
     },
 )
+
+HINDI_PAGE = replace(HINDI, style_texts={"hinglish": hinglish_texts(HINDI)})

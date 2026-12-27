@@ -4,6 +4,7 @@ import base64
 import hashlib
 import json
 from collections.abc import Iterable
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from sarvamai import SarvamAI
@@ -16,6 +17,9 @@ VOICE = {
     "speaker": "shubh",
     "output_audio_codec": "mp3",
 }
+# Not part of the file name, so lines saved at the old 22050 are not paid for again.
+SAMPLE_RATE = 48000
+LINES_AT_ONCE = 4
 MAX_CHARACTERS = 2500
 # Pay-as-you-go price before GST, from Sarvam's pricing page on 2026-12-25.
 RUPEES_PER_1000_CHARACTERS = 3.0
@@ -51,19 +55,35 @@ def make_audio(
     if too_long:
         raise ReadingError(f"{len(too_long)} lines are too long for Sarvam's voice.")
     folder.mkdir(parents=True, exist_ok=True)
-    for text in needed:
-        answer = call(
-            lambda text=text: client.text_to_speech.convert(
-                text=text, **_voice(language), request_options=NO_SDK_RETRIES
-            )
-        )
-        if len(answer.audios) != 1:
-            raise ReadingError("Sarvam did not send exactly one audio for a line.")
-        # Renamed at the end, so a half-written file never counts as saved.
-        partial = folder / "partial.tmp"
-        partial.write_bytes(base64.b64decode(answer.audios[0]))
-        partial.replace(folder / audio_name(text, language))
+    with ThreadPoolExecutor(LINES_AT_ONCE) as pool:
+        jobs = [
+            pool.submit(_make_line, client, text, folder, language) for text in needed
+        ]
+        try:
+            for job in jobs:
+                job.result()
+        except ReadingError:
+            pool.shutdown(cancel_futures=True)
+            raise
     return len(needed)
+
+
+def _make_line(client: SarvamAI, text: str, folder: Path, language: str) -> None:
+    answer = call(
+        lambda: client.text_to_speech.convert(
+            text=text,
+            **_voice(language),
+            speech_sample_rate=SAMPLE_RATE,
+            request_options=NO_SDK_RETRIES,
+        )
+    )
+    if len(answer.audios) != 1:
+        raise ReadingError("Sarvam did not send exactly one audio for a line.")
+    # Renamed at the end, so a half-written file never counts as saved.
+    saved = folder / audio_name(text, language)
+    partial = saved.with_suffix(".tmp")
+    partial.write_bytes(base64.b64decode(answer.audios[0]))
+    partial.replace(saved)
 
 
 def saved_audio(

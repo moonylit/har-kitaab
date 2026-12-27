@@ -185,7 +185,7 @@ class _Speaker:
             case Sym(name) | Func(name) | Op(name):
                 return self.name(name)
             case Text(text):
-                return self.words.texts.get(text, text)
+                return (self.words.texts | self.words.hindi_words).get(text, text)
             case Row(items):
                 return self.row(items)
             case Group(opening, body, closing):

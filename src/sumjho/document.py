@@ -42,7 +42,10 @@ class Cell:
 
 @dataclass(frozen=True)
 class Block:
-    """kind is heading, text, list, formula, table or image; a table has rows of cells."""
+    """kind is heading, text, list, formula, table, image or footer.
+
+    Only a table has rows of cells.
+    """
 
     kind: str
     lines: tuple[Line, ...] = ()
@@ -97,6 +100,10 @@ JOINING_WORD = re.compile(
 )
 # √(6)x and √10: what the root covers, with at most one bracket inside another.
 ROOT = re.compile(r"√\s*(?:\(((?:[^()]|\([^()]*\))+)\)|(\d+(?:\.\d+)?))")
+
+# A page number, a web address or both. Sarvam may also call a last question a footer.
+FOOT_WORD = r"(?:\d+|(?:https?://|www\.)\S+)"
+FOOT = re.compile(rf"\s*{FOOT_WORD}(?:\s+{FOOT_WORD})*\s*")
 
 # More than any table on a page has, in case a size was read wrongly.
 MOST_CELLS = 50
@@ -354,6 +361,8 @@ def read_block(tag: str, text: str) -> list[Block]:
     if tag == "section-title":
         lines = [split_line(line) for line in text.split("\n") if line.strip()]
         return [Block("heading", (line,)) for line in lines]
+    if FOOT.fullmatch(text) and tag in ("footer", "page-number"):
+        return [Block("footer", (split_line(" ".join(text.split())),))]
     if tag == "formula" and "•" not in text:
         lines = [_formula_line(line) for line in text.split("\n") if line.strip()]
         return [Block("formula", tuple(lines))]
@@ -361,8 +370,17 @@ def read_block(tag: str, text: str) -> list[Block]:
 
 
 def read_document(blocks: list[dict]) -> list[Block]:
-    """Sarvam's blocks in reading order. Nothing it read is left out."""
-    ordered = sorted(blocks, key=lambda block: block.get("reading_order") or 0)
+    """Sarvam's blocks in reading order. Nothing it read is left out.
+
+    Only a header that the next block starts with goes, because it is there twice.
+    """
+    by_order = sorted(blocks, key=lambda block: block.get("reading_order") or 0)
+    texts = [(block.get("text") or "").strip() for block in by_order]
+    ordered = [
+        block
+        for block, text, after in zip(by_order, texts, [*texts, ""][1:], strict=True)
+        if block.get("layout_tag") != "header" or not after.startswith(text)
+    ]
     return [
         block
         for raw in ordered

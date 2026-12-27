@@ -119,6 +119,15 @@ async function run() {
     .find((button) => button.dataset.style === name).click();
   const voice = page.getElementById("voice");
   const about = (element) => [element.getAttribute("aria-label"), element.lang];
+  const inStyle = () => page.querySelector("#styles [aria-pressed=true]").dataset.style;
+  const played = () => {
+    const { src } = frame.contentWindow.eval("player");
+    return src && new URL(src).pathname.startsWith("/audio/");
+  };
+  result.opens = [inStyle(), voice.getAttribute("aria-pressed"), about(first)[0], played()];
+  first.click();
+  result.firstTap = played();
+  await wait(100); // The made-up sound file is refused a moment later.
   result.styles = {};
   for (const name of ["hinglish", "english", "hindi"]) {
     choose(name);
@@ -127,6 +136,11 @@ async function run() {
     result.styles[name] = {label: about(first), said: spoken.textContent,
       saidIn: spoken.lang, voiceHidden: voice.hidden};
   }
+  choose("hinglish");
+  voice.click();
+  result.voiceOn = [voice.getAttribute("aria-pressed"), inStyle()];
+  voice.click();
+  result.voiceStaysOff = voice.getAttribute("aria-pressed");
   const last = [...page.querySelectorAll(".equation")].at(-1);
   choose("hinglish");
   last.click();
@@ -179,6 +193,11 @@ async function run() {
   const sound = Object.values(frame.contentWindow.eval("AUDIO"))[0];
   const soundUrl = new URL(sound, frame.contentWindow.location).href;
   result.soundSaved = await saved(soundUrl);
+  const cache = await caches.open("sumjho");
+  await cache.put("/p4/", new Response("<p>old</p>", {headers: {"Content-Type": "text/html"}}));
+  page = await load("/p4/");
+  result.afterUpdate = page.querySelectorAll(".equation").length;
+  await until(async () => (await (await cache.match("/p4/")).text()) !== "<p>old</p>");
   await fetch("/offline");
   page = await load("/p4/");
   result.offlinePage = page?.querySelectorAll(".equation").length;
@@ -230,7 +249,18 @@ def test_the_page_switches_between_the_three_styles(phone):
         seen = phone["styles"][style]
         assert seen["label"] == [said, language]
         assert (seen["said"], seen["saidIn"]) == (said, language)
-        assert seen["voiceHidden"] == (style != "hindi")
+        assert not seen["voiceHidden"]
+
+
+def test_the_recorded_voice_brings_its_own_style(phone):
+    assert phone["voiceOn"] == ["true", "hindi"]
+    assert phone["voiceStaysOff"] == "false"
+
+
+def test_the_first_tap_speaks_without_choosing_a_voice(phone):
+    # The label stays whole, so a screen reader can read the equation before the tap.
+    assert phone["opens"] == ["hindi", "true", "एक्स बराबर 1 बटा 2", ""]
+    assert phone["firstTap"]
 
 
 def test_the_recorded_voice_stops_in_a_style_without_one(phone):
@@ -276,6 +306,10 @@ def test_buttons_are_big_and_nothing_is_cut_off(phone, boxes, fits):
 
 def test_spoken_text_does_not_cover_a_phone_with_big_text(phone):
     assert phone["spokenHeight"] <= 740 / 3
+
+
+def test_a_changed_page_is_shown_at_once_and_not_its_old_copy(phone):
+    assert phone["afterUpdate"] == 3
 
 
 def test_opened_pages_and_their_voice_work_without_a_network(phone):
