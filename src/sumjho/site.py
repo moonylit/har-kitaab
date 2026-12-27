@@ -17,10 +17,12 @@ from sumjho.translation import Translations
 
 FILES = Path(__file__).with_name("site_files")
 ICON_SIZES = (192, 512)
-ICON_BLUE = "#0b3d91"
+ICON_YELLOW = "#ffc400"
+ICON_INK = "#17124a"
 HEAD = """<link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../icon-192.png">
-<meta name="theme-color" content="#0b3d91">
+<meta name="theme-color" content="#ffc400">
+<link rel="stylesheet" href="../site.css">
 <script src="../app.js" defer></script>"""
 
 
@@ -66,11 +68,11 @@ def _credit(page: SitePage) -> str:
 
 def _icon(size: int) -> Image.Image:
     """An equals sign, inside the middle part that phones never crop."""
-    icon = Image.new("RGB", (size, size), ICON_BLUE)
+    icon = Image.new("RGB", (size, size), ICON_YELLOW)
     draw = ImageDraw.Draw(icon)
     for top in (0.36, 0.54):
         box = [size * 0.27, size * top, size * 0.73, size * (top + 0.1)]
-        draw.rounded_rectangle(box, radius=size * 0.03, fill="white")
+        draw.rounded_rectangle(box, radius=size * 0.03, fill=ICON_INK)
     return icon
 
 
@@ -116,7 +118,7 @@ def _manifest() -> str:
         "scope": "./",
         "display": "standalone",
         "background_color": "#ffffff",
-        "theme_color": ICON_BLUE,
+        "theme_color": ICON_YELLOW,
         "icons": icons,
     }
     return json.dumps(manifest, ensure_ascii=False, indent=2)
@@ -175,7 +177,8 @@ def build_site(
         (folder / page.name / "index.html").write_text(text, encoding="utf-8")
     (folder / "index.html").write_text(_home(readings), encoding="utf-8")
     (folder / "manifest.webmanifest").write_text(_manifest(), encoding="utf-8")
-    for name in ("app.js", "sw.js"):
+    for name in ("app.js", "sw.js", "site.css", "scan.jpg"):
         shutil.copyfile(FILES / name, folder / name)
+    shutil.copytree(FILES / "fonts", folder / "fonts", dirs_exist_ok=True)
     for size in ICON_SIZES:
         _icon(size).save(folder / f"icon-{size}.png")

@@ -4,42 +4,134 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="हिंदी की गणित की किताबें, जिनका हर समीकरण सुना जा सकता है">
-<meta name="theme-color" content="#0b3d91">
+<meta name="theme-color" content="#ffc400">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="site.css">
 <title>Sumjho</title>
 <style>
-body { font: 1.25rem/1.6 "Nirmala UI", "Noto Sans Devanagari", sans-serif; max-width: 42rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; color: #111; background: #fff; overflow-wrap: anywhere; }
-h1 { color: #0b3d91; font-size: 2.25rem; line-height: 1.3; margin: 0; }
-h2 { margin-top: 2.5rem; }
-.pages { padding: 0; list-style: none; border-top: 2px solid #111; }
-h3 { margin: 1.5rem 0 .5rem; }
-.pages li { padding: .5rem 0; border-bottom: 1px solid #767676; }
-.pages a { display: block; min-height: 3rem; font-size: 1.4rem; }
-.pages span { color: #444; }
-a { color: #0b3d91; }
-a:focus-visible { outline: 4px solid #0b57d0; outline-offset: 2px; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 500 1.25rem/1.55 Anek, "Nirmala UI", "Noto Sans Devanagari", sans-serif; color: var(--ink); background: var(--paper); overflow-wrap: anywhere; }
+.in { max-width: 64rem; margin: 0 auto; padding: 0 1.25rem; }
+a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 2px; }
+a:focus-visible, button:focus-visible { outline: 4px solid var(--ink); outline-offset: 4px; }
+.hero { background: var(--yellow); padding: 1.25rem 0 2rem; }
+.name { margin: 0; font-size: 1.5rem; font-weight: 800; }
+h1 { margin: 1.25rem 0 0; font-size: clamp(3.1rem, 14.5vw, 7rem); font-weight: 800; line-height: 1.02; letter-spacing: -.01em; }
+.hero math { display: block; margin: 2rem 0 1.25rem; font-size: clamp(2.1rem, 10vw, 4.5rem); }
+.hero math .on { color: var(--yellow); background: var(--ink); }
+#said { min-height: 5.6rem; margin: 0; padding: .8rem 1rem; color: #fff; background: var(--ink); font-size: 1.4rem; line-height: 1.4; }
+#play { display: grid; grid-template-columns: 5rem 1fr; align-items: stretch; width: 100%; min-height: 5rem; padding: 0; border: 3px solid var(--ink); color: var(--ink); background: #fff; font: inherit; font-size: 1.6rem; font-weight: 800; text-align: start; touch-action: manipulation; }
+#play span { align-self: center; padding: .25rem 1rem; }
+#play::before { content: ""; border-right: 3px solid var(--ink); background: repeating-linear-gradient(90deg, var(--ink) 0 6px, transparent 6px 15px) center / 51px 3rem no-repeat var(--yellow); }
+#play.on::before { background: radial-gradient(circle, var(--ink) 5px, transparent 5.8px) center / 17px 17px var(--yellow); }
+h2 { margin: 0 0 1rem; font-size: clamp(2rem, 8vw, 3.25rem); font-weight: 800; line-height: 1.1; }
+.path { display: grid; grid-template-columns: 2.5rem 1fr; gap: 1.25rem; margin: 3rem 0; }
+.path::before { content: ""; background: repeating-linear-gradient(90deg, var(--ridge) 0 4px, transparent 4px 10px) center / 34px 100% no-repeat var(--yellow); }
+.path img { display: block; width: 100%; border: 1px solid #8c8aa3; }
+.path p { margin: 0 0 .5rem; }
+.path blockquote { margin: 1.5rem 0 0; font-size: 1.45rem; font-weight: 700; line-height: 1.45; }
+.books { padding: 2.5rem 0; color: #fff; background: var(--ink); }
+.books section { display: grid; gap: .25rem 2rem; padding: 1.25rem 0; border-top: 2px solid #6d69a0; }
+.books h3 { margin: 0; color: var(--yellow); font-size: 2.1rem; font-weight: 800; line-height: 1.2; }
+.pages { margin: 0; padding: 0; list-style: none; }
+.pages li { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.pages a { flex: 1; padding: .6rem 0; min-height: 48px; font-size: 1.3rem; font-weight: 600; line-height: 1.35; }
+.pages span { flex: none; color: #cfcde6; font-size: 1.05rem; }
+.books a:focus-visible { outline-color: var(--yellow); }
+.how { padding-top: 3rem; padding-bottom: 3rem; }
+.how ul { margin: 0 0 3rem; padding-left: 1.25rem; }
+.how li { margin-bottom: .75rem; }
+.how li::marker { color: var(--ridge); }
+.how p { max-width: 60ch; }
+@media (min-width: 50rem) {
+  .hero { padding-bottom: 3.5rem; }
+  .demo { display: grid; grid-template-columns: 1fr 1fr; gap: 0 3rem; align-items: center; }
+  .demo math { grid-row: span 2; }
+  .books section { grid-template-columns: 14rem 1fr; }
+  .path { grid-template-columns: 4rem minmax(0, 44rem); }
+}
 </style>
 <script src="app.js" defer></script>
 </head>
 <body>
 <main>
-<h1>Sumjho</h1>
-<p>Sumjho गणित की किताब के पन्ने को ऐसा पन्ना बनाता है जो ख़ुद बोलकर सुनाता है, लिखी हुई बातें भी और समीकरण भी। हिंदी के साथ मराठी, बांग्ला, तेलुगु और तमिल के पन्ने भी हैं। हर समीकरण पन्ने की अपनी भाषा या अंग्रेज़ी में बोला जाता है, और आप उसके अंदर जाकर एक-एक हिस्सा सुन सकते हैं।</p>
-<p>यह उन विद्यार्थियों के लिए है जो छपी किताब नहीं पढ़ सकते।</p>
+<div class="hero"><div class="in">
+<p class="name">Sumjho</p>
+<h1>गणित, जो सुनाई दे</h1>
+<div class="demo">
+<math aria-hidden="true"><mrow id="whole"><mi id="left">x</mi><mo>=</mo><mfrac><mrow id="top"><mo>−</mo><mi>b</mi><mo>±</mo><msqrt><mrow id="root" class="on"><msup><mi>b</mi><mn>2</mn></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></mrow></msqrt></mrow><mrow id="bottom"><mn>2</mn><mi>a</mi></mrow></mfrac></mrow></math>
+<p id="said" role="status">root के अंदर: b square minus four A c</p>
+<button id="play" type="button"><span>यह equation सुनें</span></button>
+</div>
+</div></div>
+<div class="in">
+<div class="path"><div>
+<h2>छपा हुआ पन्ना, बोलता हुआ</h2>
+<p>किताब का स्कैन:</p>
+<img src="scan.jpg" width="900" height="313" alt="हिंदी की गणित की किताब के पन्ने का स्कैन, जिसमें द्विघात समीकरण का सूत्र छपा है">
+<blockquote>“किसी quadratic equation के roots हम उसके coefficients से सीधे निकाल सकते हैं। x बराबर है, fraction शुरू, minus b plus minus root शुरू…”</blockquote>
+<p><a href="p4/">यह पूरा पन्ना खोलें</a></p>
+</div></div>
+</div>
+<div class="books"><div class="in">
 <h2>तैयार पन्ने</h2>
 {{pages}}
+</div></div>
+<div class="in how">
 <h2>फ़ोन पर कैसे चलाएँ</h2>
 <ul>
-<li>“पूरा पन्ना सुनें या रोकें” बटन दबाएँ। पन्ना ऊपर से नीचे तक पढ़ा जाता है। वही बटन दोबारा दबाने पर रुकता है।</li>
-<li>किसी एक समीकरण को समझने के लिए उस पर टैप करें। TalkBack चालू हो तो दो बार टैप करें। फिर अंदर जाने, बाहर आने, आगे, पीछे और दोबारा सुनने के बटन आ जाते हैं।</li>
+<li>“पूरा पन्ना सुनें या रोकें” दबाएँ। वही बटन दोबारा दबाने पर आवाज़ रुकती है।</li>
+<li>किसी समीकरण पर टैप करें, TalkBack में दो बार। फिर बटनों से उसके अंदर जाएँ और एक-एक हिस्सा सुनें।</li>
 <li>होम स्क्रीन पर रखने के लिए ब्राउज़र के मेनू में Add to Home screen चुनें।</li>
 <li>जो पन्ना आप एक बार खोल चुके हैं, वह बिना इंटरनेट के भी खुलता है।</li>
 </ul>
 <h2>अभी क्या बाकी है</h2>
 <p>यह शुरुआती रूप है। इसे अभी किसी दृष्टिबाधित विद्यार्थी ने नहीं परखा है, और बोलने के शब्द भी किसी ने नहीं जाँचे हैं। मराठी, बांग्ला, तेलुगु और तमिल के शब्द उस भाषा के जानकार से जँचवाने बाकी हैं।</p>
 <p lang="en">Sumjho turns maths book pages in Hindi, Marathi, Bengali, Telugu and Tamil into pages that read themselves aloud, words and equations, and open every equation part by part.</p>
+</div>
 </main>
+<script>
+// The same words the reader page says for this equation, one part at a time.
+const PARTS = [
+  ["whole", "x बराबर है fraction शुरू, minus b plus minus root शुरू, b square minus four A c, root खत्म, upon, two A, fraction खत्म"],
+  ["left", "left side: x"],
+  ["top", "ऊपर: minus b plus minus root शुरू, b square minus four A c, root खत्म"],
+  ["root", "root के अंदर: b square minus four A c"],
+  ["bottom", "नीचे: two A"],
+];
+const said = document.getElementById("said");
+const play = document.getElementById("play");
+let turn = 0;
+function stop() {
+  turn += 1;
+  window.speechSynthesis?.cancel();
+  play.classList.remove("on");
+  play.firstElementChild.textContent = "यह equation सुनें";
+}
+function step(number) {
+  if (number === PARTS.length) return stop();
+  const mine = turn;
+  const next = () => { if (mine === turn) setTimeout(() => mine === turn && step(number + 1), 400); };
+  const [id, text] = PARTS[number];
+  document.querySelector("math .on")?.classList.remove("on");
+  document.getElementById(id).classList.add("on");
+  // Only a voice on the phone itself is used. Without one the screen reader says the line.
+  const own = window.speechSynthesis?.getVoices().find((one) => one.localService && one.lang.startsWith("hi"));
+  said.setAttribute("aria-live", own ? "off" : "polite");
+  said.textContent = text;
+  if (!own) return setTimeout(next, 1500 + text.length * 60);
+  const line = new SpeechSynthesisUtterance(text);
+  Object.assign(line, { voice: own, lang: own.lang, onend: next, onerror: next });
+  window.speechSynthesis.speak(line);
+}
+play.addEventListener("click", () => {
+  if (play.classList.contains("on")) return stop();
+  play.classList.add("on");
+  play.firstElementChild.textContent = "रोकें";
+  step(0);
+});
+</script>
 </body>
 </html>

@@ -6,40 +6,57 @@
 <title>{{title}}</title>
 {{head}}
 <style>
-body { font: 1.25rem/1.6 "Nirmala UI", "Noto Sans Devanagari", sans-serif; max-width: 50rem; margin: 2rem auto; padding: 0 1rem var(--controls, 0px); color: #111; background: #fff; overflow-wrap: anywhere; }
+:root { --yellow: #ffc400; --ink: #17124a; }
+body { font: 500 1.3rem/1.6 Anek, "Nirmala UI", "Noto Sans Devanagari", sans-serif; max-width: 50rem; margin: 0 auto; padding: 0 1.25rem var(--controls, 0px); color: var(--ink); background: #fff; overflow-wrap: anywhere; }
 li { margin-bottom: .5rem; }
+a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 2px; }
+/* The yellow runs to both edges of the screen, behind the name of the page. */
+header { padding: 1rem 0 1.5rem; background: var(--yellow); box-shadow: 0 0 0 100vmax var(--yellow); clip-path: inset(0 -100vmax); }
+header p { margin: 0; font-weight: 700; }
+h1 { margin: 1.25rem 0 0; font-size: clamp(2.5rem, 11vw, 4.5rem); font-weight: 800; line-height: 1.08; }
+:lang(ta) h1, :lang(te) h1 { font-size: clamp(1.9rem, 8.4vw, 4rem); }
+h2 { margin: 2.25rem 0 .75rem; font-size: 1.9rem; font-weight: 800; line-height: 1.2; }
+summary { padding: .75rem 0; cursor: pointer; }
+summary h2 { display: inline; font-size: 1.3rem; }
+details { border-block: 2px solid var(--ink); }
 .table { overflow-x: auto; }
 table { overflow-wrap: normal; border-collapse: collapse; }
 th, td { border: 1px solid #767676; padding: .5rem .75rem; text-align: start; }
 th { background: #f1f3f4; }
-article { border-top: 2px solid #111; margin-top: 2rem; }
+article { margin-top: 1rem; }
 nav ul { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; padding: 0; list-style: none; }
 nav a { display: inline-block; padding: .25rem 0; }
 [hidden] { display: none !important; }
 #styles, #voices { display: flex; flex-wrap: wrap; gap: .5rem; }
+#styles { gap: 0; margin: 1.5rem 0; border: 3px solid var(--ink); }
+#styles button { flex: 1 1 auto; border: 0; background: #fff; }
 #styles button, #voices button { min-height: 48px; }
 a:focus-visible { outline: 4px solid #0b57d0; outline-offset: 2px; }
-button { font: inherit; padding: .5rem 1rem; }
-button[aria-pressed="true"] { color: #fff; background: #0b57d0; }
+button { font: inherit; padding: .5rem 1rem; color: var(--ink); }
+button[aria-pressed="true"], #styles button[aria-pressed="true"] { color: #fff; background: var(--ink); }
 button:focus-visible { outline: 4px solid #0b57d0; outline-offset: 2px; }
-.equation { display: inline-block; max-width: 100%; box-sizing: border-box; vertical-align: middle; margin: .15rem; padding: .4rem .6rem; border: 2px solid #767676; border-radius: .25rem; overflow: auto hidden; scroll-margin: 9rem 0 calc(8rem + var(--controls, 0px)); }
+.equation { display: inline-block; max-width: 100%; box-sizing: border-box; vertical-align: middle; margin: .15rem; padding: .3rem .5rem; border: 0; border-bottom: 5px solid var(--yellow); overflow: auto hidden; scroll-margin: 9rem 0 calc(8rem + var(--controls, 0px)); }
 .equation:focus { outline: 4px solid #0b57d0; outline-offset: 2px; }
-.equation.current { border-color: #0b57d0; background: #e8f0fe; }
+.equation.current { color: var(--yellow); background: var(--ink); }
+p > .equation:only-child, article > .equation { font-size: 1.25em; }
 math { font-size: 1.5rem; }
-#reader { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: .25rem; padding: .25rem; background: #111; }
+#reader { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: .25rem; padding: .25rem; background: var(--ink); }
 /* A long word moves its button to the next row and is never cut. */
-#reader button { flex: 1 1 30%; min-width: min-content; min-height: max(3rem, 48px); padding: .25rem; border: 0; border-radius: .25rem; color: #111; background: #fff; font-size: min(1em, 5vw); line-height: 1.3; overflow-wrap: normal; touch-action: manipulation; }
+#reader button { flex: 1 1 30%; min-width: min-content; min-height: max(3rem, 48px); padding: .25rem; border: 0; color: var(--ink); background: #fff; font-size: min(1em, 5vw); line-height: 1.3; overflow-wrap: normal; touch-action: manipulation; }
 #reader button:focus-visible { outline-offset: -4px; }
-#reader #read { flex-basis: 45%; font-weight: bold; }
 #reader #slower, #reader #faster { flex-basis: 20%; }
 /* The Tamil words are so long that beside others this button gets five lines high. */
 :lang(ta) #reader #read { flex-basis: 100%; }
 #reader button[aria-disabled="true"] { color: #595959; background: #ddd; }
-.read, .read th { background: #fde293; }
-#controls { position: fixed; inset: auto 0 0; z-index: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: .25rem; padding: .25rem; background: #111; }
-#controls > button { grid-column: span 2; min-width: 0; min-height: max(3rem, 48px); padding: .25rem; border: 0; border-radius: .25rem; color: #111; background: #fff; font-size: min(1em, 7vw); line-height: 1.3; overflow-wrap: normal; touch-action: manipulation; }
+.read, .read th { background: var(--yellow); }
+/* As on the yellow tiles of a station platform: bars mean go, dots mean stop. */
+#reader #read { position: relative; flex-basis: 100%; padding-left: 5rem; min-height: 4.5rem; font-size: min(1.25em, 6vw); font-weight: 800; text-align: start; background: var(--yellow); }
+#read::before { content: ""; position: absolute; inset: .6rem auto .6rem 1rem; width: 51px; background: repeating-linear-gradient(90deg, var(--ink) 0 6px, transparent 6px 15px); }
+#reader.reading #read::before { background: radial-gradient(circle, var(--ink) 5px, transparent 5.8px) center / 17px 17px; }
+#controls { position: fixed; inset: auto 0 0; z-index: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: .25rem; padding: .25rem; background: var(--ink); }
+#controls > button { grid-column: span 2; min-width: 0; min-height: max(3rem, 48px); padding: .25rem; border: 0; color: var(--ink); background: #fff; font-size: min(1em, 7vw); line-height: 1.3; overflow-wrap: normal; touch-action: manipulation; }
 #controls > button:nth-child(-n+2) { grid-column: span 3; }
-#controls > #ask-open, #controls > #change { grid-column: span 3; font-weight: bold; }
+#controls > #ask-open, #controls > #change { grid-column: span 3; font-weight: 800; background: var(--yellow); }
 #ask { grid-column: 1 / -1; max-height: 40vh; overflow-y: auto; padding: .5rem; color: #fff; }
 #ask button, #ask input { font: inherit; box-sizing: border-box; width: 100%; min-height: 48px; margin: .25rem 0; }
 #ask p { margin: .25rem 0; }
@@ -47,14 +64,16 @@ math { font-size: 1.5rem; }
 #ask input:focus-visible { outline: 4px solid #0b57d0; outline-offset: -4px; }
 /* On a very low screen the buttons stay in the text, so they do not cover it. */
 @media (max-height: 26em) { #controls, #reader { position: static; } }
-#spoken { max-height: 30vh; box-sizing: border-box; overflow-y: auto; position: sticky; bottom: var(--controls, 0px); min-height: 3.2rem; margin: 0; padding: .75rem 1rem; color: #fff; background: #111; }
+#spoken { max-height: 30vh; box-sizing: border-box; overflow-y: auto; position: sticky; bottom: var(--controls, 0px); min-height: 3.2rem; margin: 0; padding: .75rem 1rem; font-size: 1.4rem; line-height: 1.35; color: #fff; background: var(--ink); }
 #spoken:empty { background: none; }
 </style>
 </head>
 <body>
 <main>
+<header>
 {{top}}
 <h1>{{heading}}</h1>
+</header>
 <div id="reader" role="group" aria-label="{{whole page}}" hidden>
 <button type="button" id="read">{{read}}</button>
 <button type="button" id="slower">{{slower}}</button>
@@ -63,24 +82,24 @@ math { font-size: 1.5rem; }
 <button type="button" id="line-next">{{line next}}</button>
 <button type="button" id="open-equation">{{open equation}}</button>
 </div>
-<section aria-labelledby="help-title">
-<h2 id="help-title">{{help title}}</h2>
-<ul id="help">
-{{help}}
-</ul>
-<h2 id="styles-title">{{styles title}}</h2>
+<h2 id="styles-title" hidden>{{styles title}}</h2>
 <div id="styles" role="group" aria-labelledby="styles-title">
 {{styles}}
 </div>
 <p id="translated" hidden>{{translated}}</p>
+<p id="no-voice" hidden>{{no voice}}</p>
+<details>
+<summary><h2 id="help-title">{{help title}}</h2></summary>
+<ul id="help">
+{{help}}
+</ul>
 <h2 id="voices-title">{{voices title}}</h2>
 <p id="voices-note">{{voices note}}</p>
 <div id="voices" role="group" aria-labelledby="voices-title" aria-describedby="voices-note">
 <button id="voice" type="button" aria-pressed="false" hidden>{{recorded voice}}</button>
 <button id="phone-voice" type="button" aria-pressed="false" hidden>{{own voice}}</button>
 </div>
-<p id="no-voice" hidden>{{no voice}}</p>
-</section>
+</details>
 {{body}}
 <div id="controls" role="group" aria-label="{{controls}}" hidden>
 <button type="button" data-key="ArrowDown">{{go in}}</button>
@@ -176,6 +195,7 @@ const languageOf = (text, name = style) =>
 function quiet() {
   turn += 1;
   isReading = false;
+  reader.classList.remove("reading");
   player.pause();
   window.speechSynthesis?.cancel();
   clearTimeout(timer);
@@ -285,6 +305,7 @@ function readFrom(index) {
   element.scrollIntoView({ block: "center" });
   spoken.textContent = "";
   isReading = true;
+  reader.classList.add("reading");
   const failed = () => {
     quiet();
     announce(text);
