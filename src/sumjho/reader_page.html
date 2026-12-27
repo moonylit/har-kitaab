@@ -48,7 +48,9 @@ math { font-size: 1.5rem; }
 /* The Tamil words are so long that beside others this button gets five lines high. */
 :lang(ta) #reader #read { flex-basis: 100%; }
 #reader button[aria-disabled="true"] { color: #595959; background: #ddd; }
-.read, .read th { background: var(--yellow); }
+.can-start [data-said] { cursor: pointer; }
+.can-start [data-said]:hover, .can-start [data-said]:hover th { background: #fff1b8; }
+.can-start [data-said].read, .read, .read th { background: var(--yellow); }
 /* As on the yellow tiles of a station platform: bars mean go, dots mean stop. */
 #reader #read { position: relative; flex-basis: 100%; padding-left: 5rem; min-height: 4.5rem; font-size: min(1.25em, 6vw); font-weight: 800; text-align: start; background: var(--yellow); }
 #read::before { content: ""; position: absolute; inset: .6rem auto .6rem 1rem; width: 51px; background: repeating-linear-gradient(90deg, var(--ink) 0 6px, transparent 6px 15px); }
@@ -419,6 +421,18 @@ document.getElementById("read").addEventListener("click", () => {
   if (isReading) quiet();
   else startReading(lineNow);
 });
+// A click on any line reads on from there, and a second one on it stops. The equations have
+// their own click, and marking words with the mouse is no click. There is one listener for
+// all, because a screen reader says "clickable" at every line that has its own.
+document.addEventListener("click", (event) => {
+  const isOther = event.target.closest(".equation, a, button, #controls");
+  if (isOther || reader.hidden || String(window.getSelection())) return;
+  const line = event.target.closest("[data-said]");
+  if (!line) return;
+  const index = lines.findIndex(({ element }) => element === line);
+  if (isReading && index === lineNow) quiet();
+  else startReading(index);
+});
 document.getElementById("line-back").addEventListener("click", () => startReading(lineNow - 1));
 document.getElementById("line-next").addEventListener("click", () => startReading(lineNow + 1));
 // The equation heard last, or the first one if none was heard yet.
@@ -502,7 +516,7 @@ function ask(text) {
   if (change) moves.get(current).KeyB();
   else if (move) moves.get(current)[move === "next" ? "ArrowRight" : "ArrowLeft"]();
   else if (!parts.length) go(path());
-  else if (at([]).text === ASKING.unreadable) go([]);
+  else if (at([]).plain) go([]);
   else {
     // "Doosra" counts from the start of the equation, not from where the student is.
     const found = findParts(at([]), order ? [] : path(), parts, letter);
@@ -677,7 +691,8 @@ function offerVoices() {
     if (button.hidden) button.setAttribute("aria-pressed", "false");
   });
   reader.hidden = !readable() && !phoneCanRead(style);
-  document.querySelectorAll("#help li:nth-child(-n+2)").forEach((line) => { line.hidden = reader.hidden; });
+  document.body.classList.toggle("can-start", !reader.hidden);
+  document.querySelectorAll("#help li:nth-child(-n+3)").forEach((line) => { line.hidden = reader.hidden; });
   document.getElementById("open-equation").hidden = !equations.length;
   label();
 }
