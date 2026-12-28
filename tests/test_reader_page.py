@@ -147,11 +147,12 @@ def test_book_has_a_heading_and_a_link_for_every_page():
     assert HINDI_PAGE.page["empty page"] in page
 
 
-def test_unreadable_equation_says_so_and_is_still_shown():
-    page = reader_page("परीक्षा", [formulas(r"\iint x < 1")])
+def test_an_equation_with_an_unknown_sign_is_said_as_written_and_still_shown():
+    page = reader_page("परीक्षा", [formulas(r"\nosuchsign x < 1")])
 
-    assert f'aria-label="{ASKING["unreadable"]}"' in page
-    assert r"<code>\iint x &lt; 1</code>" in page
+    said = f"{ASKING['as written']} nosuchsign x less than one"
+    assert f'aria-label="{said}"' in page
+    assert "<math" in page and "<mi>x</mi>" in page
 
 
 def test_equations_in_a_table_are_compared_in_the_order_of_the_page():

@@ -124,7 +124,7 @@ def _manifest() -> str:
     return json.dumps(manifest, ensure_ascii=False, indent=2)
 
 
-def _home(readings: dict[str, list[Block]]) -> str:
+def _home(readings: dict[str, list[Block]], voice_at: str) -> str:
     """The Hindi pages first, then every other language under its own name."""
     groups = []
     for language in LANGUAGES.values():
@@ -140,7 +140,9 @@ def _home(readings: dict[str, list[Block]]) -> str:
             f'<ul class="pages">\n{items}\n</ul></section>'
         )
     template = (FILES / "home.html").read_text(encoding="utf-8")
-    return template.replace("{{pages}}", "\n".join(groups))
+    return template.replace("{{pages}}", "\n".join(groups)).replace(
+        "{{voiceAt}}", json.dumps(voice_at)
+    )
 
 
 def build_site(
@@ -148,10 +150,12 @@ def build_site(
     audio: Path,
     folder: Path,
     translations: dict[str, Translations] | None = None,
+    voice_at: str = "",
 ) -> None:
     """readings has the blocks of exactly the pages in SITE_PAGES.
 
     translations has the words of the pages in their other styles, for each language.
+    voice_at is only for the site on this computer, where a server can make a line.
     """
     names = {page.name for page in SITE_PAGES}
     if wrong := sorted(names ^ readings.keys()):
@@ -171,11 +175,12 @@ def build_site(
             top=f"<p>{link}</p>",
             foot=_credit(page),
             ask_at=voice,
+            voice_at=voice_at,
             language=language,
         )
         (folder / page.name).mkdir(exist_ok=True)
         (folder / page.name / "index.html").write_text(text, encoding="utf-8")
-    (folder / "index.html").write_text(_home(readings), encoding="utf-8")
+    (folder / "index.html").write_text(_home(readings, voice_at), encoding="utf-8")
     (folder / "manifest.webmanifest").write_text(_manifest(), encoding="utf-8")
     for name in ("app.js", "sw.js", "site.css", "scan.jpg", "chapters.css"):
         shutil.copyfile(FILES / name, folder / name)

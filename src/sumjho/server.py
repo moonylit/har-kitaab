@@ -1,17 +1,25 @@
 """The website on this computer, with the student's own books and spoken questions."""
 
+import json
 import re
+import sys
 from email.parser import BytesParser
 from email.policy import HTTP
 from urllib.parse import urlsplit
 
 from sumjho.library import Library, NotABook, Upload
 from sumjho.questions import SiteWithQuestions
+from sumjho.reader import ReadingError
+from sumjho.voice import ADDRESS as VOICE
+from sumjho.voice import CODES, LimitReached, VoiceDesk
 
 BOOKS = "/books"
 MAX_UPLOAD_BYTES = 200_000_000
+MAX_LINE_BYTES = 20_000
 ONE_BOOK = re.compile(r"^/books/([0-9a-f]{12})/$")
 ONE_CHAPTER = re.compile(r"^/books/([0-9a-f]{12})/(\d{1,3})/(state)?$")
+ONE_COVER = re.compile(r"^/books/([0-9a-f]{12})/(\d{1,3})/cover\.jpg$")
+ONE_SCAN = re.compile(r"^/books/([0-9a-f]{12})/(\d{1,3})/scan-(\d{1,3})\.jpg$")
 
 
 def parse_form(kind: str, body: bytes) -> tuple[list[Upload], dict[str, str]]:
@@ -30,10 +38,19 @@ def parse_form(kind: str, body: bytes) -> tuple[list[Upload], dict[str, str]]:
 
 
 class SumjhoSite(SiteWithQuestions):
-    """Without a library the site has only its ready pages."""
+    """Without a library the site has only its ready pages.
 
-    def __init__(self, *args, library: Library | None = None, **options):
-        self.library = library
+    Without a voice desk only the saved recordings are in Sarvam's voice.
+    """
+
+    def __init__(
+        self,
+        *args,
+        library: Library | None = None,
+        voice: VoiceDesk | None = None,
+        **options,
+    ):
+        self.library, self.voice = library, voice
         super().__init__(*args, **options)
 
     def do_GET(self):
@@ -46,6 +63,11 @@ class SumjhoSite(SiteWithQuestions):
                 self._answer(200, {"books": self.library.books()})
             elif one := ONE_BOOK.match(path):
                 self._page(self.library.book_page(one[1]))
+            elif one := ONE_COVER.match(path):
+                self._send("image/jpeg", self.library.cover(one[1], int(one[2])))
+            elif one := ONE_SCAN.match(path):
+                scan = self.library.scan(one[1], int(one[2]), int(one[3]))
+                self._send("image/jpeg", scan)
             elif one := ONE_CHAPTER.match(path):
                 code, number = one[1], int(one[2])
                 state = self.library.state(code, number)
@@ -65,7 +87,9 @@ class SumjhoSite(SiteWithQuestions):
 
     def do_POST(self):
         path = urlsplit(self.path).path
-        if not self.library or not path.startswith(BOOKS):
+        if path == VOICE and self.voice:
+            self._say(self.voice)
+        elif not self.library or not path.startswith(BOOKS):
             super().do_POST()
         elif not self._is_from_this_site():
             self._refuse(403, "not from this site")
@@ -79,6 +103,36 @@ class SumjhoSite(SiteWithQuestions):
                 self._refuse(404, "no such chapter")
         else:
             self._refuse(404, "no such place")
+
+    def _say(self, voice: VoiceDesk) -> None:
+        """One line as sound. The page is told why if there is none."""
+        size = self.headers.get("Content-Length", "")
+        # Another website, open in the same browser, must not spend the credits.
+        if not self._is_from_this_site():
+            self._refuse(403, "not from this site")
+            return
+        if not size.isdecimal() or not 0 < int(size) <= MAX_LINE_BYTES:
+            self._refuse(413, "the line is empty or too long")
+            return
+        try:
+            asked = json.loads(self.rfile.read(int(size)))
+            text, language = asked["text"], CODES[asked["language"]]
+        except (ValueError, KeyError, TypeError):
+            self._refuse(400, "not a line")
+            return
+        if not isinstance(text, str) or not text.strip():
+            self._refuse(400, "not a line")
+            return
+        try:
+            sound = voice.sound(text, language)
+        except LimitReached as error:
+            print(error, file=sys.stderr)
+            self._refuse(402, "voice limit")
+        except ReadingError as error:
+            print(error, file=sys.stderr)
+            self._refuse(502, "voice failed")
+        else:
+            self._send("audio/mpeg", sound)
 
     def _take_book(self, library: Library) -> None:
         kind = self.headers.get("Content-Type", "")
@@ -97,9 +151,11 @@ class SumjhoSite(SiteWithQuestions):
                 self._answer(422, {"error": str(error)})
 
     def _page(self, text: str) -> None:
-        body = text.encode("utf-8")
+        self._send("text/html; charset=utf-8", text.encode("utf-8"))
+
+    def _send(self, kind: str, body: bytes) -> None:
         self.send_response(200)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()

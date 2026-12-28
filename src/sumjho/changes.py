@@ -3,6 +3,7 @@
 Only what is different is said, and nothing about why it changed.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 from sumjho.equation import (
@@ -21,7 +22,7 @@ from sumjho.equation import (
 )
 from sumjho.languages import WORDINGS
 from sumjho.parts import parts, place_name, terms_of
-from sumjho.speech import speak
+from sumjho.speech import speaker
 
 # A longer part is not repeated, because the student has just heard it.
 MOST_WORDS_REPEATED = 4
@@ -180,14 +181,14 @@ def _nothing_kept(before: Node, after: Node, changes: list[Change]) -> bool:
     return changes == [Change((place,), old, new) for (place, old), (_, new) in sides]
 
 
-def _by_place(changes: list[Change], whole: Node, style: str) -> dict[tuple, list[str]]:
+def _by_place(
+    changes: list[Change], say: Callable[[Node], str], style: str
+) -> dict[tuple, list[str]]:
     """What is said about each place, without what sounds the same as before."""
     forms = WORDINGS[style].forms
     said: dict[tuple, list[str]] = {}
     for change in changes:
-        old, new = (
-            node and speak(node, style, whole) for node in (change.before, change.after)
-        )
+        old, new = (node and say(node) for node in (change.before, change.after))
         if change.done:
             line = forms[change.done].format(part=old or new)
         elif old == new:
@@ -216,14 +217,15 @@ def what_changed(before: Node, after: Node, style: str) -> str:
         return forms["swapped"]
     # Both lines together, so that A in one and a in the other are told apart.
     whole = Relation((before, after), ("implies",))
-    if speak(before, style, whole) == speak(after, style, whole):
+    say = speaker(whole, style)
+    if say(before) == say(after):
         return forms["nothing changed"]
     changes = _changes(before, after)
     if _nothing_kept(before, after, changes):
         has_same_sides = isinstance(before, Relation) and before.sides == after.sides
         kind = "new sign" if has_same_sides else "new line"
-        return forms[kind].format(after=speak(after, style, whole))
-    said = _by_place(changes, whole, style)
+        return forms[kind].format(after=say(after))
+    said = _by_place(changes, say, style)
     if said.keys() == {("left",), ("right",)} and said["left",] == said["right",]:
         return f"{forms['both sides']}: {', '.join(said['left',])}"
     lines = []

@@ -19,7 +19,7 @@ EQUATIONS = {
     "mixed": r"2\frac{1}{3}",
     "sum": r"\sum_{i=1}^{n} x_i",
     "choose": "{}^{n}C_{r}",
-    "unreadable": r"\iint x",
+    "unreadable": r"\nosuchsign x",
     "after unreadable": "x+5=7",
     "next line": "x=7-5",
     "steps": r"x=\frac{8}{2}=4",
@@ -27,6 +27,7 @@ EQUATIONS = {
     "x twice": "x^2=x^3+a_1^2",
 }
 ASKING = HINDI_PAGE.texts("hinglish").asking
+AS_WRITTEN = f"{ASKING['as written']} nosuchsign x"
 NOT_UNDERSTOOD = ASKING["notUnderstood"]
 MOVED = "left side: plus five हटा। right side: minus five जुड़ा"
 # The equation, the questions one after the other, and the last answer.
@@ -120,7 +121,7 @@ ANSWERS = [
     ("nested", ["second denominator"], "नीचे: c"),
     ("half", ["doosra denominator"], "इस equation में denominator सिर्फ़ 1 है।"),
     ("half", ["teesra root"], "इस equation में root नहीं है।"),
-    ("unreadable", ["denominator"], ASKING["unreadable"]),
+    ("unreadable", ["denominator"], AS_WRITTEN),
     ("next line", ["kya badla"], MOVED),
     ("next line", ["पिछली लाइन से क्या बदला?"], MOVED),
     ("next line", ["is line me kya change hua"], MOVED),

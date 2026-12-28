@@ -319,6 +319,44 @@ def test_the_buttons_are_big_and_their_words_fit(read):
         assert height >= 48 and fits
 
 
+CLICKS = """
+  hold = true;
+  const line = (n) => document.querySelectorAll("[data-said]")[n];
+  line(3).click();
+  result.fromMiddle = [isReading, take(), line(3).classList.contains("read")];
+  line(3).click();
+  result.again = [isReading, take()];
+  line(7).querySelector("td").click();
+  result.row = take();
+  // Words marked with the mouse, to copy them, are no wish to hear them.
+  window.getSelection().selectAllChildren(line(2));
+  line(1).click();
+  result.marking = take();
+  window.getSelection().removeAllRanges();
+  equations[0].click();
+  result.equation = take();
+  hold = false;
+  line(6).click();
+  result.toTheEnd = await finish(3);
+  result.pointer = getComputedStyle(line(2)).cursor;
+"""
+
+
+def test_a_click_on_any_line_reads_on_from_there(tmp_path):
+    every = [*LINES, *spoken_texts(read_document(BLOCKS), "hinglish")]
+    audio = {text: f"audio/{n}.mp3" for n, text in enumerate(dict.fromkeys(every))}
+
+    clicked = try_page(page_with(audio), CLICKS, tmp_path)
+
+    assert clicked["fromMiddle"] == [True, [LINES[3]], True]
+    assert clicked["again"] == [False, []]
+    assert clicked["row"] == [LINES[7]]
+    assert clicked["marking"] == []
+    assert clicked["equation"] == ["x square बराबर है four"]
+    assert clicked["toTheEnd"] == LINES[6:]
+    assert clicked["pointer"] == "pointer"
+
+
 PHONE_VOICE = """
   window.speechSynthesis.getVoices = () => [{localService: true, lang: "hi-IN"}];
   window.SpeechSynthesisUtterance = function (text) { this.text = text; };

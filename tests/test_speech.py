@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 
+from sumjho import signs
 from sumjho.equation import (
     FUNCTIONS,
     JOINERS,
@@ -172,7 +173,9 @@ def test_every_name_the_parser_accepts_can_be_spoken(style):
     words = WORDINGS[style]
     every = FUNCTIONS | OPERATORS | JOINERS | SYMBOLS
     # The colon of a function has its own form, not a word.
-    assert every - {"map"} == words.names.keys() | words.comparisons.keys()
+    ours = words.names.keys() | words.comparisons.keys()
+    assert every - {"map"} - ours <= signs.NAMES.keys()
+    assert ours <= every
 
 
 def test_every_style_has_the_same_words_and_forms():

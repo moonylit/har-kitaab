@@ -163,9 +163,9 @@ our own for 88 chapters, and all of them are read in all three styles.
   that list is not from NCERT's own site.
 - In a table, each cell is linked to the names of its row and column, so a screen reader can
   say them. This has not been tried with a screen reader.
-- Diagrams, graphs, number lines, constructions, long division and sums written in columns
-  are not read.
-- A sign we don't know is never guessed. The page says the equation can't be read.
+- Diagrams, graphs, number lines and constructions are not read.
+- A sign we don't know is never guessed. The page says that it did not fully understand the
+  equation, and then says it sign by sign, as it is written.
 - Letters are only called capital when the same equation also has the small letter.
 
 ## From a PDF or a page picture to a reader page
@@ -197,24 +197,67 @@ not kept in this repo.
 ## Your own book
 
 ```powershell
-python scripts/make_site.py --serve --books 40
+python scripts/make_site.py --serve --books 40 --live-voice 20
 ```
 
-The home page then takes a PDF, or many photos of pages at once. The number is the most pages
+The home page then takes a PDF, or many photos of pages at once, chosen or dropped on it. The number is the most pages
 that may be sent to Sarvam; the cost is shown and agreed to first.
 
 - A PDF is split into chapters by its bookmarks, or by lines such as "अध्याय 4" and "Chapter 4".
   Without either it is cut into parts of 10 pages, named after their pages. Several PDFs
   together become the chapters of one book.
-- While a chapter is open, all chapters are listed beside it, or below it on a phone.
+- On a wide screen the page of the book stands beside its text. A mark on it moves along with
+  the reading, paragraph by paragraph, and a click on the page reads on from there. On a phone
+  the page comes up from below while it is read, and can be closed. A screen reader leaves the
+  picture out.
+- All chapters are listed beside the open one on a very wide screen, and otherwise below it.
 - Photos stay in the order of their names. A photo that is too dark is refused at once.
 - Only the chapter that is opened is sent, and no page is paid for twice.
 - The books stay in `output/books/` on this computer and never become part of the website.
-- An uploaded book is heard in the voice of the phone or computer, and its words are not
-  translated.
+- With `--live-voice` an uploaded book is heard in Sarvam's voice, or else in the voice of the
+  phone or computer. Its words are not translated.
 
-**Not tried yet:** a real book sent to Sarvam this way. The tests use made-up answers. A public
-website would need its own server with a limit for each visitor.
+**Tried once:** a real Hindi book was uploaded and its text was read. Nobody has compared its
+equations with the book yet, and the tests use made-up answers. A public website would need its own server with a limit for each visitor.
+
+## Sarvam's voice for every line
+
+`--live-voice 20` with `--serve` lets Sarvam say every line that has no recording: uploaded
+books, English, "क्या बदला", the answers to questions and the example on the home page. The
+number is the most rupees, before GST, that may be spent until the server is started again. The
+script says so and asks first.
+
+- A line is made when it is played. While a page reads itself, the next two lines are made too,
+  so there is no wait between them.
+- Every line is saved in `output/audio/`, so it is never paid for twice.
+- Without the internet, or when the rupees are used up, the page says so and the voice of the
+  phone or computer goes on. Without that voice either, the text is left to the screen reader.
+- The key stays on the server, and another website cannot ask for a line.
+- A question that was not understood is repeated, so its typed words go to Sarvam as well.
+- A screen reader keeps its own voice.
+
+**Not tried yet:** the real Sarvam voice this way. The tests use a made-up one. The two new
+texts in Marathi, Bengali, Telugu and Tamil have not been checked by a speaker.
+
+## What a scanned exam book has
+
+- A long division, the LCM table, factors, and sums under each other are told step by step, as a
+  teacher does: "437 को 368 से भाग दिया, भागफल 1 आया। 437 में से 368 घटाया, 69 बचा।" Every step is
+  worked out again first. A misread number is said and put right, and a sum that does not come
+  out is only read as it stands.
+- Working in the margin is heard after the answer it belongs to. This is done only if the page
+  shows a question on the left and no question on the right.
+- Answers to choose from, (a) to (e) or (1) to (5), are heard one by one, even if Sarvam puts
+  them all in one equation.
+- म०स० and ल०स० are said in full, or as HCF and LCM. The small ring often comes back as a zero, and "का म0स0 = 23" was
+  once heard as "0 = 23".
+- About 100 signs from outside school maths are said by their English names, in every style.
+- If both sides are plain numbers and do not come out equal, the page says so. If one
+  look-alike sign would make them equal, such as ÷ for +, it is suggested and never put in. In
+  a blurred scan the dots of ÷ touch its line, and Sarvam then reads +. An equation with
+  letters is not checked this way.
+
+These came from one real scanned Hindi book. The tests use its lines, retyped, not its pages.
 
 ## The page reads itself
 
@@ -227,8 +270,11 @@ pictures. So a student does not need a second app for the words between the equa
   the voice of the phone. The choice stays for the next page. A screen reader keeps its own speed.
 - Other buttons go one line back or on, or open the equation heard last, part by part.
   Reading then goes on from that equation.
-- It uses Sarvam's recordings if every line of the page has one, or else the voice of the
-  phone. With neither, the button is not shown.
+- It uses Sarvam's voice if every line of the page has a recording or can be made now, or else
+  the voice of the phone. With neither, the button is not shown.
+- A click or tap on any line reads on from there, and a second one on the same line stops it.
+- What is heard is also shown in words, for those who look as well. The space bar starts and stops
+  the reading, unless something on the page has the focus.
 - Nothing starts by itself. While the page reads, the focus stays on the button and nothing is
   announced, so a screen reader should stay silent. **This has not been tried with a real
   screen reader.**

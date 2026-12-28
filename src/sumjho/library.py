@@ -6,6 +6,7 @@ import json
 import sys
 import threading
 import uuid
+from collections import OrderedDict
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -25,6 +26,9 @@ RUPEES_PER_PAGE = 0.5
 # PDFium may only be used by one thread at a time.
 PDF_LOCK = threading.Lock()
 MOST_PAGES = 800
+PAGES_KEPT = 12
+SCAN_SIDE = 1400
+COVER_SIDE = 320
 LONGEST_SIDE = 3000
 BOOK_PAGE = Path(__file__).with_name("site_files") / "book.html"
 HEAD = """<meta name="theme-color" content="#ffc400">
@@ -62,15 +66,34 @@ def _save_photo(upload: Upload, number: int, path: Path) -> None:
         )
 
 
-class Library:
-    """most is how many pages may be sent to Sarvam until the server is started again."""
+def _save_whole(picture: Image.Image, path: Path) -> None:
+    """Two requests may come at once, and none may see half a picture."""
+    half = path.with_suffix(f".{uuid.uuid4().hex}")
+    picture.save(half, "JPEG", quality=80)
+    half.replace(path)
 
-    def __init__(self, client: SarvamAI, folder: Path, results: Path, most: int):
+
+class Library:
+    """most is how many pages may be sent to Sarvam until the server is started again.
+
+    voice_at is where the chapters ask for Sarvam's voice, or empty without it.
+    """
+
+    def __init__(
+        self,
+        client: SarvamAI,
+        folder: Path,
+        results: Path,
+        most: int,
+        voice_at: str = "",
+    ):
         self.client, self.folder, self.results = client, folder, results
-        self.left = most
+        self.left, self.voice_at = most, voice_at
         self.lock = threading.Lock()
         self.reading: set[tuple[str, int]] = set()
         self.problems: dict[tuple[str, int], str] = {}
+        # The chapters opened last. A chapter that was read never changes.
+        self.opened: OrderedDict[tuple[str, int], str] = OrderedDict()
 
     def add(self, uploads: list[Upload], language: str) -> str:
         """Nothing is sent yet. Several PDFs are taken as the chapters of one book."""
@@ -258,8 +281,56 @@ class Library:
                 if problem:
                     self.problems[(code, number)] = problem
 
+    def scan(self, code: str, number: int, page: int) -> bytes:
+        """A small picture of one page of a chapter, to be seen beside its text."""
+        pictures = self._drawn(code, number)
+        if not pictures or not 1 <= page <= len(pictures):
+            raise KeyError(page)
+        small = pictures[page - 1].with_suffix(".small")
+        if not small.exists():
+            with Image.open(pictures[page - 1]) as opened:
+                picture = opened.convert("RGB")
+            picture.thumbnail((SCAN_SIDE, SCAN_SIDE))
+            _save_whole(picture, small)
+        return small.read_bytes()
+
+    def cover(self, code: str, number: int) -> bytes:
+        """A small picture of the first page of a chapter, also before it is read."""
+        folder, chapter = self.folder / code, self._chapter(code, number)
+        small = folder / f"cover-{number}.small"
+        if not small.exists():
+            name, page = self.about(code)["pages"][chapter["first"]]
+            if page is None:
+                with Image.open(folder / name) as opened:
+                    picture = opened.convert("RGB")
+            else:
+                with PDF_LOCK:
+                    pdf = pypdfium2.PdfDocument(folder / name)
+                    try:
+                        drawn = pdf[page]
+                        scale = COVER_SIDE / max(drawn.get_size())
+                        picture = drawn.render(scale=scale).to_pil().convert("RGB")
+                    finally:
+                        pdf.close()
+            picture.thumbnail((COVER_SIDE, COVER_SIDE))
+            _save_whole(picture, small)
+        return small.read_bytes()
+
     def chapter_page(self, code: str, number: int) -> str:
         """The same reader as on every other page. Only for a chapter that is ready."""
+        key = (code, number)
+        with self.lock:
+            if page := self.opened.get(key):
+                self.opened.move_to_end(key)
+                return page
+        page = self._make_chapter_page(code, number)
+        with self.lock:
+            self.opened[key] = page
+            while len(self.opened) > PAGES_KEPT:
+                self.opened.popitem(last=False)
+        return page
+
+    def _make_chapter_page(self, code: str, number: int) -> str:
         about, chapter = self.about(code), self._chapter(code, number)
         language = LANGUAGES[about["language"]]
         pages = [
@@ -279,6 +350,9 @@ class Library:
             '<aside id="chapters" aria-labelledby="chapters-title">\n'
             f'<h2 id="chapters-title">सभी अध्याय</h2>\n<ol>\n{items}\n</ol></aside>'
         )
+        scans = [
+            f"/books/{code}/{number}/scan-{n}.jpg" for n in range(1, len(pages) + 1)
+        ]
         return reader_page(
             chapter["title"],
             pages,
@@ -286,15 +360,22 @@ class Library:
             top=f'<p><a href="/books/{code}/">{html.escape(about["title"])}</a></p>',
             foot=side,
             ask_at=ask_at,
+            voice_at=self.voice_at,
+            scans=scans,
             language=language,
         )
+
+    def _is_read(self, code: str, number: int) -> str:
+        return ", तैयार" if self.state(code, number)["state"] == "ready" else ""
 
     def book_page(self, code: str) -> str:
         about = self.about(code)
         items = "\n".join(
             f'<li id="c{n}"><button type="button" data-number="{n}">'
-            f"<b>{html.escape(c['title'])}</b> "
-            f"<span>{c['last'] - c['first'] + 1} पन्ने</span></button></li>"
+            f'<img src="/books/{code}/{n}/cover.jpg" alt="" loading="lazy">'
+            f"<span><b>{html.escape(c['title'])}</b> "
+            f"<small>{c['last'] - c['first'] + 1} पन्ने{self._is_read(code, n)}</small>"
+            "</span></button></li>"
             for n, c in enumerate(about["chapters"], 1)
         )
         return (

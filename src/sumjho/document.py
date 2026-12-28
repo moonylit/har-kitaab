@@ -4,9 +4,26 @@ import re
 from dataclasses import dataclass, replace
 from html.parser import HTMLParser
 
-from sumjho.equation import Node, Num, ParseError, Sym, parse
+from sumjho.equation import Node, Num, ParseError, Sym, Text, parse
+from sumjho.layout import (
+    Columns,
+    cut_columns,
+    cut_options,
+    with_lost_marks,
+    with_short_forms,
+)
 from sumjho.notation import plain_form
 from sumjho.tokens import BARE_FUNCTIONS
+from sumjho.working import (
+    Steps,
+    column_steps,
+    cut_division,
+    division_steps,
+    is_division,
+    ladder_steps,
+    ladders_beside,
+    plain,
+)
 
 # Books may print the digits of their own script: Hindi, Bengali, Telugu and Tamil.
 DIGITS = str.maketrans(
@@ -50,6 +67,10 @@ class Block:
     kind: str
     lines: tuple[Line, ...] = ()
     rows: tuple[tuple[Cell, ...], ...] = ()
+    # Left, top, right and bottom on the picture of the page, each from 0 to 1.
+    place: tuple[float, ...] = ()
+    # What is said for each line or row of a sum worked out on paper, if it is one.
+    steps: tuple[Steps, ...] = ()
 
 
 INLINE = re.compile(
@@ -61,6 +82,7 @@ INLINE = re.compile(
 )
 MATHS_SIGN = re.compile(
     r"[=+<>/^√×÷±∓≠≤≥≈≡≅∝∠△∥∦⊥²³¹⁰⁴-⁹ⁿ⁻₀-₉∼−–-]|[∴∵→⇒⇔∈∉⊂⊆⊄⊃⊇∪∩∀∃∘∞∑∏∫½¼¾⅓⅔]"
+    r"|[∆➔⟶⟹⟺←↔↦⇌∧∨¬⊕⊖⊗⊙∂∇≪≫≃≍≜≮≯≢≇≁≲≳≦≧⩽⩾⊊⊋⊈⊅∋∄∖⋂⋃⟨⟩⌊⌋⌈⌉‖∣∤∬∭∮∐∡⊤⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞∛∜\u2200-\u22ff\u2a00-\u2aff]"
     r"|<su[pb]>|\\[a-z]"
 )
 # Units, ranges such as 10-12 and dates such as 25/12/2026 are not equations.
@@ -76,7 +98,14 @@ PART_INSIDE = re.compile(rf"(?:(?<=\s)|^)({PART})(?=\s)")
 STARTS_ITEM = rf"(?:{PART}|\([a-h\u0900-\u0d7f]\)|[1-9]\d?\.)\s"
 NEXT_PART = re.compile(rf"\s+(?={PART}\s+[^\s\u0900-\u0d7f])")
 REMARK = re.compile(r"\s*\(\s*[\u0900-\u0d7f][\u0900-\u0d7f\s?!,]*\)\s*$")
+# "हल :" before an equation is no ratio.
+LABEL = re.compile(r"\s*[\u0900-\u0d7f][\u0900-\u0d7f\s]*:\s")
 INDIAN_WORDS = re.compile(r"[\u0900-\u0d7f]+(?:\s+[\u0900-\u0d7f]+)*")
+WORDS_IN_FONT = re.compile(
+    r"\\(?:math(?:rm|bf|it|sf)|text(?:bf|it|rm|sf)|[mhf]box|operatorname)"
+    r"\s*\{([^{}]*[\u0900-\u0d7f][^{}]*)\}"
+)
+TEXT_COMMAND = re.compile(r"(\\text\s*\{[^{}]*\})")
 SPLIT_DECIMAL = re.compile(r"([-+=(/×−–]\s*\d+)\.\s+(?=\d)")
 # b/2a means b over 2a, but 25/4x² means 25/4 times x².
 LETTER_OVER = re.compile(r"(?<=[A-Za-z)²³])\s*/\s*(\d+[a-z][²³]?)(?![A-Za-z(^])")
@@ -85,7 +114,8 @@ BARE_FUNCTION = re.compile(
     rf"(?<![\\a-z])({'|'.join(BARE_FUNCTIONS)}(?![a-z][a-z]))"
 )
 DISPLAY = re.compile(
-    r"\$\$(.+?)\$\$|\\\[(.+?)\\\]|(\\begin\{(\w+\*?)\}.+?\\end\{\4\})", re.DOTALL
+    r"\$\$(.+?)\$\$|\\\[(.+?)\\\]|(\\begin\{(\w+\*?)\}.+?\\end\{\4\})|\$([^$]+)\$",
+    re.DOTALL,
 )
 STEPS = re.compile(
     r"\\begin\{(aligned|align\*?|gathered|split)\}(.+)\\end\{\1\}", re.DOTALL
@@ -105,8 +135,20 @@ ROOT = re.compile(r"√\s*(?:\(((?:[^()]|\([^()]*\))+)\)|(\d+(?:\.\d+)?))")
 FOOT_WORD = r"(?:\d+|(?:https?://|www\.)\S+)"
 FOOT = re.compile(rf"\s*{FOOT_WORD}(?:\s+{FOOT_WORD})*\s*")
 
+# The longest working on one page, in lines.
+MOST_LINES = 60
 # More than any table on a page has, in case a size was read wrongly.
 MOST_CELLS = 50
+
+
+def _named_words(latex: str) -> str:
+    """Indian words inside LaTeX as \\text, so an equation with words can be read."""
+    latex = WORDS_IN_FONT.sub(r"\\text{\1}", latex)
+    pieces = TEXT_COMMAND.split(latex)
+    return "".join(
+        piece if n % 2 else INDIAN_WORDS.sub(lambda m: rf"\text{{{m[0]}}}", piece)
+        for n, piece in enumerate(pieces)
+    )
 
 
 def to_latex(text: str) -> str:
@@ -126,7 +168,15 @@ def _tree(latex: str) -> Node | None:
 
 def _marked(source: str) -> list[Part]:
     """Maths that Sarvam marked itself, such as x = 2 or two equations joined by या."""
-    latex = to_latex(source)
+    options = cut_options(source)
+    if len(options) > 1:
+        return [
+            part
+            for n, piece in enumerate(options)
+            for part in ([Prose(f" {piece} ")] if n % 2 else _marked(piece))
+            if piece.strip()
+        ]
+    latex = to_latex(_named_words(source))
     pieces = JOINING_WORD.split(latex)
     if len(pieces) == 1 or any(_tree(piece) is None for piece in pieces[::2]):
         return [_equation(latex)]
@@ -140,7 +190,10 @@ def _equation(latex: str) -> Part:
     """A lone x or 5 reads fine as prose."""
     tree = _tree(latex)
     if isinstance(tree, Num) or (isinstance(tree, Sym) and len(tree.name) == 1):
-        return Prose(latex)
+        lone = tree.text if isinstance(tree, Num) else tree.name
+        return Prose(lone if "\\" in latex else latex)
+    if isinstance(tree, Text):
+        return Prose(f" {tree.text} ")
     return Equation(latex)
 
 
@@ -185,6 +238,15 @@ def _bare_piece(run: str) -> list[Part]:
 
 
 def split_line(text: str) -> Line:
+    options = cut_options(text)
+    if len(options) > 1:
+        return _joined(
+            [
+                part
+                for n, piece in enumerate(options)
+                for part in ([Prose(piece)] if n % 2 else split_line(piece))
+            ]
+        )
     parts: list[Part] = []
     position = 0
     for match in INLINE.finditer(text):
@@ -208,8 +270,11 @@ def _joined(parts: list[Part]) -> Line:
 def _formula_line(text: str) -> Line:
     """A line Sarvam calls a formula, where Indian words belong to the equation."""
     is_marked = "$" in text or r"\(" in text or r"\[" in text
-    if is_marked or not MATHS_SIGN.search(text) or PART_INSIDE.search(_trim(text)):
+    has_parts = PART_INSIDE.search(_trim(text)) or len(cut_options(text)) > 1
+    if is_marked or not MATHS_SIGN.search(text) or has_parts:
         return split_line(text)
+    if label := LABEL.match(text):
+        return _joined([Prose(label[0]), *_formula_line(text[label.end() :])])
     if remark := REMARK.search(text):
         return _joined([*_formula_line(text[: remark.start()]), Prose(remark[0])])
     core = _trim(text)
@@ -235,7 +300,12 @@ def _join_steps(lines: list[str]) -> list[str]:
 def _one_line_each(match: re.Match) -> str:
     """Marked maths written over several lines, as one marked line per equation."""
     source = next(group for group in match.groups() if group).strip()
+    if is_division(source.split(r"\\")[0]):
+        lines = [line.strip() for line in NEW_ROW.split(source) if line.strip()]
+        return "\n".join(f"$${line}$$" for line in lines)
     steps = STEPS.fullmatch(source)
+    if match[5] and not steps:
+        return match[0]
     rows = NEW_ROW.split(steps[2].replace("&", " ")) if steps else [source]
     lines = [" ".join(row.split()) for row in rows if row.strip()]
     return "\n".join(f"$${line}$$" for line in _join_steps(lines))
@@ -326,6 +396,26 @@ def _table(text: str) -> Block | None:
     return Block("table", rows=_with_heads(rows)) if rows else None
 
 
+def _cell_line(text: str) -> Line:
+    """12, 15, 18 is a list of numbers; everything else may be maths."""
+    if not text or re.fullmatch(r"[\d\s,.]+", text):
+        return (Prose(text),) if text else ()
+    return split_line(text if "$" in text else f"${text}$")
+
+
+def _columns_block(columns: Columns) -> Block:
+    """One column is working line by line, such as a long division."""
+    joined = [" ".join(filter(None, row)) for row in columns.rows]
+    is_working = any(map(is_division, joined)) or column_steps(joined)
+    if is_working or all(sum(map(bool, row)) <= 1 for row in columns.rows):
+        return Block("formula", tuple(filter(None, map(_cell_line, joined))))
+    width = max(map(len, columns.rows))
+    rows = [[*row, *[""] * (width - len(row))] for row in columns.rows]
+    return Block(
+        "table", rows=_with_heads([[Cell(_cell_line(c)) for c in row] for row in rows])
+    )
+
+
 def _paragraphs(text: str) -> list[str]:
     """Blank lines, bullets and numbered parts start a new paragraph."""
     parts = re.split(rf"\n\s*\n|\n?(?=•)|\n(?=\s*{STARTS_ITEM})", text)
@@ -356,6 +446,17 @@ def read_block(tag: str, text: str) -> list[Block]:
         return [Block("image")] if tag == "image" else []
     if tag == "image":
         return [Block("image", ((Prose(" ".join(text.split())),),))]
+    pieces = cut_columns(with_lost_marks(text))
+    if any(isinstance(piece, Columns) for piece in pieces):
+        return [
+            block
+            for piece in pieces
+            for block in (
+                [_columns_block(piece)]
+                if isinstance(piece, Columns)
+                else read_block(tag, piece)
+            )
+        ]
     text = DISPLAY.sub(_one_line_each, text)
     text = "\n".join(_join_steps(text.split("\n")))
     if tag == "section-title":
@@ -374,20 +475,147 @@ def read_document(blocks: list[dict]) -> list[Block]:
 
     Only a header that the next block starts with goes, because it is there twice.
     """
-    by_order = sorted(blocks, key=lambda block: block.get("reading_order") or 0)
+    by_order = _side_work_after_answer(
+        sorted(blocks, key=lambda block: block.get("reading_order") or 0)
+    )
     texts = [(block.get("text") or "").strip() for block in by_order]
     ordered = [
         block
         for block, text, after in zip(by_order, texts, [*texts, ""][1:], strict=True)
         if block.get("layout_tag") != "header" or not after.startswith(text)
     ]
-    return [
-        block
-        for raw in ordered
-        for block in read_block(
-            raw.get("layout_tag") or "", (raw.get("text") or "").translate(DIGITS)
-        )
+    return _with_steps(
+        [
+            replace(block, place=tuple(raw.get("bbox_norm") or ()))
+            for raw in ordered
+            for block in read_block(
+                raw.get("layout_tag") or "",
+                with_short_forms((raw.get("text") or "").translate(DIGITS)),
+            )
+        ]
+    )
+
+
+# A question or a solved example, and the working that a book puts beside its answer.
+ASKS = re.compile(
+    r"[\s*#$]*(?:प्रश्न|प्रश्‍न|उदाहरण|उदा|সমস্যা|উদাহরণ|প্রশ্ন|ఉదాహరణ|ప్రశ్న|எடுத்துக்காட்டு|கேள்வி"
+    r"|Question|Example|Ques|Q)[\s.:]*\d"
+)
+IS_WORKING = re.compile(
+    r"overline\s*\{\s*\\?\)|longdiv|\barray|<table|^\s*\d*\s*\|\s*\d", re.MULTILINE
+)
+# Where the right half of a page starts, and how much two places may differ.
+RIGHT_HALF = 0.5
+NEARLY = 0.012
+
+
+def _side_work_after_answer(blocks: list[dict]) -> list[dict]:
+    """The working on the right of an answer is heard after it, not in the middle of it.
+
+    Only if the page shows it clearly: a question on the left, and beside it a sum with
+    no question of its own. Any other page keeps the order in which Sarvam read it.
+    """
+    places = [tuple(block.get("bbox_norm") or ()) for block in blocks]
+    if any(len(place) != 4 for place in places):
+        return blocks
+    texts = [block.get("text") or "" for block in blocks]
+    is_right = [place[0] >= RIGHT_HALF for place in places]
+    asks = [bool(ASKS.match(text)) for text in texts]
+    if any(right and ask for right, ask in zip(is_right, asks, strict=True)):
+        return blocks
+    tops = sorted(place[1] for place, ask in zip(places, asks, strict=True) if ask)
+
+    def question(n: int) -> int:
+        """The question beside which a block stands; 0 is above the first one."""
+        middle = (places[n][1] + places[n][3]) / 2
+        return sum(top - NEARLY <= middle for top in tops)
+
+    moved: dict[int, list[int]] = {}
+    for number in range(1, len(tops) + 1):
+        side = [
+            n for n, right in enumerate(is_right) if right and question(n) == number
+        ]
+        left = [
+            n for n, right in enumerate(is_right) if not right and question(n) == number
+        ]
+        if left and any(IS_WORKING.search(texts[n]) for n in side):
+            moved[left[-1]] = sorted(side, key=lambda n: places[n][1])
+    taken = {n for side in moved.values() for n in side}
+    order = [
+        n
+        for block in range(len(blocks))
+        if block not in taken
+        for n in (block, *moved.get(block, ()))
     ]
+    return [blocks[n] for n in order]
+
+
+def _source(line: Line) -> str:
+    return "".join(p.latex if isinstance(p, Equation) else p.text for p in line)
+
+
+def _with_steps(blocks: list[Block]) -> list[Block]:
+    """Tells a sum worked out on paper step by step; Sarvam may cut it anywhere."""
+    blocks = [part for block in blocks for part in _cut_working(block)]
+    places = [
+        (n, number)
+        for n, block in enumerate(blocks)
+        for number in range(len(block.lines))
+    ]
+    said: dict[tuple[int, int], Steps] = {}
+    position = 0
+    while position < len(places):
+        run = []
+        last = places[position][0]
+        for n, number in places[position : position + MOST_LINES]:
+            # A table or a picture in between has no lines, but ends the working.
+            if blocks[n].kind not in ("formula", "text") or n > last + 1:
+                break
+            last = n
+            run.append(_source(blocks[n].lines[number]))
+        steps = division_steps(run) if run and is_division(run[0]) else []
+        said |= zip(places[position:], steps, strict=False)
+        position += len(steps) or 1
+    told = []
+    for n, block in enumerate(blocks):
+        steps = tuple(said.get((n, number), ()) for number in range(len(block.lines)))
+        if block.kind == "table":
+            steps = tuple(ladder_steps(_cell_sources(block)))
+        elif block.kind == "formula" and not any(steps):
+            steps = tuple(column_steps(list(map(_source, block.lines))))
+        told.append(replace(block, steps=steps) if any(steps) else block)
+    return told
+
+
+def _cell_sources(block: Block) -> list[tuple[str, ...]]:
+    is_plain = all(c.columns == c.rows == 1 for row in block.rows for c in row)
+    return (
+        [tuple(_source(c.line) for c in row) for row in block.rows] if is_plain else []
+    )
+
+
+def _cut_working(block: Block) -> list[Block]:
+    """Tables side by side each on their own, and a division as the lines of the book."""
+    if block.kind in ("formula", "text") and len(block.lines) == 1:
+        pieces = cut_division(_source(block.lines[0]))
+        if len(pieces) > 1:
+            return [
+                replace(block, kind="formula", lines=tuple(map(_cell_line, pieces)))
+            ]
+    rows = _cell_sources(block)
+    if not rows or len({len(row) for row in rows}) > 1:
+        return [block]
+    return [
+        replace(
+            block,
+            rows=tuple(
+                (row[left], row[right])
+                for row in block.rows
+                if row[left].line or row[right].line
+            ),
+        )
+        for left, right in ladders_beside([list(map(plain, row)) for row in rows])
+    ] or [block]
 
 
 def _all_lines(blocks: list[Block]) -> list[Line]:

@@ -15,13 +15,21 @@ a { color: inherit; font-weight: 700; text-underline-offset: .2em; }
 h1 { margin: 1.25rem 0 0; font-size: clamp(2.3rem, 10vw, 4rem); font-weight: 800; line-height: 1.1; }
 h2 { margin: 2rem 0 .75rem; font-size: 1.9rem; font-weight: 800; }
 ol { margin: 0; padding: 0; list-style: none; border-top: 3px solid var(--ink); }
-li button { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; width: 100%; min-height: 4.25rem; padding: 1rem .5rem; border: 0; border-bottom: 3px solid var(--ink); color: inherit; background: #fff; font: inherit; text-align: start; touch-action: manipulation; }
-li b { font-size: 1.35rem; font-weight: 700; line-height: 1.3; }
-li span { flex: none; }
+li button { display: grid; grid-template-columns: 4.5rem 1fr; align-items: center; gap: 1rem; width: 100%; padding: .75rem .5rem; cursor: pointer; border: 0; border-bottom: 3px solid var(--ink); color: inherit; background: #fff; font: inherit; text-align: start; touch-action: manipulation; }
+li button:hover { background: #fff3c4; }
+li img { display: block; width: 100%; height: 5.75rem; object-fit: cover; object-position: top; border: 2px solid var(--ink); background: #f4f3f8; }
+li b { display: block; font-size: 1.4rem; font-weight: 800; line-height: 1.3; }
+li small { font-size: 1.1rem; }
 li button.on { background: var(--yellow); }
 a:focus-visible, button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 #status { position: sticky; bottom: 0; margin: 1.5rem 0 0; padding: 1rem; color: #fff; background: var(--ink); font-size: 1.35rem; }
 #status:empty { padding: 0; }
+progress { display: block; width: 100%; height: .9rem; margin: 1.5rem 0 0; border: 3px solid var(--ink); background: #fff; appearance: none; }
+progress::-webkit-progress-bar { background: #fff; }
+progress::-webkit-progress-value { background: var(--yellow); transition: width .4s; }
+progress::-moz-progress-bar { background: var(--yellow); }
+progress + #status { margin-top: 0; }
+[hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -35,11 +43,13 @@ a:focus-visible, button:focus-visible { outline: 4px solid var(--ink); outline-o
 <ol>
 {{chapters}}
 </ol>
+<progress id="progress" aria-hidden="true" hidden></progress>
 <p id="status" role="status"></p>
 </div>
 </main>
 <script>
 const status = document.getElementById("status");
+const progress = document.getElementById("progress");
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 let busy = false;
 function say(text) { if (status.textContent !== text) status.textContent = text; }
@@ -54,7 +64,8 @@ async function open(button) {
     let now = await (await fetch(`${place}state`)).json();
     if (now.state === "new") now = await (await fetch(place, { method: "POST" })).json();
     while (now.state === "reading") {
-      say(`पन्ने पढ़े जा रहे हैं: ${now.total} में से ${now.done} तैयार।`);
+      Object.assign(progress, { hidden: false, max: now.total, value: now.done });
+      say(`पन्ने पढ़े जा रहे हैं: ${now.total} में से ${now.done} तैयार। यह सिर्फ़ पहली बार होता है।`);
       await wait(1500);
       now = await (await fetch(`${place}state`)).json();
     }
@@ -67,6 +78,7 @@ async function open(button) {
   } catch {
     say("Sumjho से संपर्क टूट गया। दोबारा कोशिश करें।");
   }
+  progress.hidden = true;
   button.classList.remove("on");
   busy = false;
 }

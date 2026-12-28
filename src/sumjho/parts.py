@@ -8,6 +8,7 @@ from sumjho.equation import (
     Frac,
     Group,
     Listing,
+    LongDivision,
     Matrix,
     Mixed,
     Node,
@@ -89,6 +90,9 @@ def parts(node: Node) -> list[tuple[str, Node]]:
             return [
                 (f"{place} {n}", _cells(row, kind)) for n, row in enumerate(rows, 1)
             ]
+        case LongDivision(dividend, divisor, quotient):
+            named = [dividend, divisor, quotient]
+            return [("", part) for part in named if part is not None]
         case Script(sup=Sym("circ"), sub=None):
             return []
         case Script(Group(opening="[") as body, sub, sup) if sub and sup:

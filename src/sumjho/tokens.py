@@ -22,7 +22,7 @@ CASES_ARRAY = re.compile(
     re.DOTALL,
 )
 LOOKS = "displaystyle|textstyle|limits|nolimits|left|right|quad|qquad"
-SPACING = re.compile(rf"\\(?:[,;:! ]|{LOOKS}|[bB]igg?[lr]?)")
+SPACING = re.compile(rf"\\(?:[,;:!> ]|{LOOKS}|[bB]igg?[lrm]?|middle)")
 NEGATED = {
     "=": r"\ne ",
     r"\in": r"\notin ",
@@ -37,7 +37,7 @@ LONG_NUMBER = (
 )
 RECURRING = r"\d+\.\d*\\(?:overline|bar|dot)\s*\{\s*\d+\s*\}"
 TOKEN = re.compile(
-    r"\\text\{[^{}]*\}"
+    r"\\text\{[^{}]*\}|\\\|"
     r"|\\begin\{array\}\s*\{[^{}]*\}|\\(?:begin|end)\{\w+\}"
     r"|\\\\|\\[A-Za-z]+|\\[,;:! {}|%]"
     rf"|{RECURRING}|{LONG_NUMBER}|{NUMBER}"
@@ -53,6 +53,26 @@ def _without_font(match: re.Match) -> str:
         return rf"\{body} "
     is_word = len(body) > 1 and body.isalpha() and not body.isupper()
     return rf"\text{{{body}}}" if is_word else f" {body} "
+
+
+# 23 \overline{)69(3} and 23 \overline{)69} (3 are both 69 divided by 23 on paper.
+LONG_DIVISION = re.compile(
+    r"\s*([^=]+?)\s*(?:\\overline\s*\{\s*\\?\)|\\?\)\s*\\overline\s*\{)"
+    r"([^(){}]+)\}?\s*(?:\(\s*([^(){}]*))?\}?\s*[.,]?\s*"
+)
+# Only for how it looks: lines, gaps, colours and boxes. What is inside them stays.
+DRAWN = r"boxed|fbox|mathop|smash|ensuremath"
+LAYOUT = re.compile(
+    r"\\(?:h?phantom|vphantom|hspace\*?|vspace\*?|label|tag\*?|cline|color|kern)"
+    r"\s*\{[^{}]*\}"
+    r"|\\(?:hline|allowbreak|nonumber|notag|noindent|centering|(?:math)?strut|enspace|thinspace)"
+    rf"(?![A-Za-z])|\\(?:{DRAWN})(?=\s*\{{)"
+)
+
+
+def _long_division(match: re.Match) -> str:
+    parts = [match[2], match[1], match[3]]
+    return r"\longdiv" + "".join(f"{{{p.strip()}}}" for p in parts if p and p.strip())
 
 
 REWRITES = (
@@ -77,6 +97,9 @@ REWRITES = (
 
 
 def tokens(latex: str) -> list[str]:
+    latex = LAYOUT.sub(" ", latex)
+    if division := LONG_DIVISION.fullmatch(latex):
+        latex = _long_division(division)
     for pattern, new in REWRITES:
         latex = pattern.sub(new, latex)
     if re.search(r"\\(?:left|right)\s*\.", latex):

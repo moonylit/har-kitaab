@@ -3,7 +3,9 @@
 import html
 import json
 import re
-from itertools import pairwise
+from collections.abc import Callable, Sequence
+from functools import lru_cache
+from itertools import pairwise, zip_longest
 from pathlib import Path
 
 from latex2mathml.converter import convert
@@ -14,8 +16,12 @@ from sumjho.equation import Node, ParseError, Relation, Sym, parse
 from sumjho.languages import LANGUAGES, WORDINGS
 from sumjho.languages.base import Language
 from sumjho.parts import parts, place_name
-from sumjho.speech import speak
+from sumjho.plain import say_as_written, with_named_signs
+from sumjho.speech import SHORTENED, full_names, speak, speaker
+from sumjho.sums import is_wrong, likely_print
+from sumjho.tokens import LAYOUT
 from sumjho.translation import INDIAN, can_be_translated, in_other_words, words_of
+from sumjho.working import Steps, read_division
 
 TEMPLATE = Path(__file__).with_name("reader_page.html")
 QUESTIONS = Path(__file__).with_name("questions.js")
@@ -30,24 +36,40 @@ NUMBER = re.compile(r"\d+(?:\.\d+)?")
 SAID = re.compile(r'data-said="([^"]*)"')
 
 
-def _part_tree(place: str, node: Node, whole: Node, style: str) -> dict:
-    said = speak(node, style, whole)
+def _part_tree(place: str, node: Node, say: Callable[[Node], str], style: str) -> dict:
+    said = say(node)
     # Lets "x ki power" find the power of x.
     letter = {"letter": node.name.lower()} if isinstance(node, Sym) else {}
     return letter | {
         "place": place.partition(" ")[0] if place[-1:].isdecimal() else place,
         "text": f"{place_name(place, style)}: {said}" if place else said,
-        "parts": [_part_tree(name, part, whole, style) for name, part in parts(node)],
+        "parts": [_part_tree(name, part, say, style) for name, part in parts(node)],
     }
 
 
 def equation_tree(latex: str, style: str, language: Language = HINDI_PAGE) -> dict:
-    """What is said for the equation and for every part inside it."""
+    """What is said for the equation and for every part inside it. Not to be changed."""
+    return _equation_tree(latex, style, language.code)
+
+
+# A page asks for the same equation several times: to show it, to say it and in its line.
+@lru_cache(maxsize=4096)
+def _equation_tree(latex: str, style: str, code: str) -> dict:
+    language = LANGUAGES[code]
     whole = _tree_or_none(latex)
+    asking = language.texts(style).asking
     if whole is None:
-        unreadable = language.texts(style).asking["unreadable"]
-        return {"place": "", "text": unreadable, "parts": []}
-    return _with_changes(_part_tree("", whole, whole, style), whole, style)
+        said = say_as_written(latex, style)
+        text = f"{asking['as written']} {said}" if said else asking["unreadable"]
+        return {"place": "", "text": text, "parts": [], "plain": True}
+    tree = _with_changes(
+        _part_tree("", whole, speaker(whole, style), style), whole, style
+    )
+    if is_wrong(whole):
+        tree["text"] += f". {asking['not equal']}"
+        if printed := likely_print(whole):
+            tree["text"] += f" {asking['perhaps']} {speak(printed, style)}"
+    return tree
 
 
 def _with_changes(tree: dict, whole: Node, style: str) -> dict:
@@ -74,6 +96,7 @@ def changes_from_previous(
     ]
 
 
+@lru_cache(maxsize=4096)
 def _tree_or_none(latex: str) -> Node | None:
     try:
         return parse(latex)
@@ -132,13 +155,24 @@ def _script_json(value: dict | list | str) -> str:
     return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c")
 
 
+def _picture(latex: str) -> str:
+    """The equation as it is printed, or its LaTeX if it can't be drawn."""
+    if division := read_division(latex):
+        divisor, dividend, quotient = division
+        after = "" if quotient is None else f" ( {quotient}"
+        return f'{divisor} ) <span class="divided">{dividend}</span>{after}'
+    try:
+        return convert(LAYOUT.sub(" ", latex))
+    except Exception:  # noqa: BLE001 - broken LaTeX makes the library fail in many ways
+        return f"<code>{html.escape(latex)}</code>"
+
+
 def _equation_html(latex: str, language: Language) -> str:
     trees = {style: equation_tree(latex, style, language) for style in language.styles}
     text = next(iter(trees.values()))["text"]
     texts = language.texts(next(iter(trees)))
     data = html.escape(json.dumps(trees, ensure_ascii=False))
-    is_readable = text != texts.asking["unreadable"]
-    picture = convert(latex) if is_readable else f"<code>{html.escape(latex)}</code>"
+    picture = _picture(latex)
     return (
         '<span class="equation" tabindex="0" role="application" '
         f'aria-roledescription="{texts.page["equation"]}" '
@@ -172,21 +206,27 @@ def _sentences(line: Line) -> list[Line]:
 def _said_words(text: str, style: str, language: Language) -> str:
     for printed, said in language.read_as:
         text = re.sub(printed, said, text)
+    text = with_named_signs(text, style)
     return LETTER.sub(lambda found: speak(parse(found[0]), style), text)
 
 
 def _line_text(line: Line, style: str, language: Language) -> str:
     # An English "a" is not a letter of an equation.
     is_ours = any(isinstance(p, Prose) and INDIAN.search(p.text) for p in line)
+    pauses = [
+        ", " if isinstance(before, Equation) and isinstance(part, Equation) else ""
+        for before, part in pairwise((None, *line))
+    ]
     text = "".join(
-        f" {equation_tree(part.latex, style, language)['text']} "
+        f"{pause} {equation_tree(part.latex, style, language)['text']} "
         if isinstance(part, Equation)
         else _said_words(part.text, style, language)
         if is_ours
         else part.text
-        for part in line
+        for pause, part in zip(pauses, line, strict=True)
     )
-    return re.sub(r"\s+([,;:।?!.)])", r"\1", " ".join(text.split()))
+    text = " ".join(full_names(text, style).replace(SHORTENED, " ").split())
+    return re.sub(r"\s+([,;:।?!.)])", r"\1", text)
 
 
 def _data(name: str, value: dict) -> str:
@@ -286,13 +326,38 @@ def _cell_text(cell: Cell, style: str, language: Language) -> str:
     return speak(parse(text), style) if is_maths else text
 
 
-def _table_html(rows: tuple[tuple[Cell, ...], ...], language: Language) -> str:
+def _steps_text(steps: Steps, style: str) -> str:
+    """One step after the other, with its numbers said like all others on the page."""
+    words = WORDINGS[style]
+
+    def said(number: int | tuple[int, ...]) -> str:
+        if isinstance(number, tuple):
+            return ", ".join(map(said, number))
+        return speak(parse(str(number)), style)
+
+    lines = []
+    for step in steps:
+        numbers = {name: said(number) for name, number in step.numbers.items()}
+        if factors := step.numbers.get("factors"):
+            numbers["factors"] = f" {words.names['times']} ".join(map(said, factors))
+        lines.append(words.steps[step.name].format(**numbers))
+    return " ".join(lines)
+
+
+def _table_html(
+    rows: tuple[tuple[Cell, ...], ...],
+    language: Language,
+    steps: tuple[Steps, ...] = (),
+) -> str:
     """Each row is one line, and its cells are said with the names of their columns."""
     is_plain = all(cell.columns == cell.rows == 1 for row in rows for cell in row)
     # shortcut: no names if any cell is wide or tall, until such a table must be heard.
     names = rows[0] if is_plain and all(cell.head == "col" for cell in rows[0]) else ()
 
-    def row_text(row: tuple[Cell, ...], style: str) -> str:
+    def row_text(n: int, style: str) -> str:
+        row = rows[n]
+        if steps and steps[n]:
+            return _steps_text(steps[n], style)
         texts = [_cell_text(cell, style, language) for cell in row]
         heads = [_cell_text(name, style, language) for name in names]
         return ", ".join(
@@ -305,26 +370,35 @@ def _table_html(rows: tuple[tuple[Cell, ...], ...], language: Language) -> str:
 
     said = "".join(
         _said(
-            {style: row_text(row, style) for style in language.styles},
+            {style: row_text(n, style) for style in language.styles},
             "".join(_cell_html(cell, language) for cell in row),
             "tr",
         )
         if any(cell.line for cell in row)
         else f"<tr>{''.join(_cell_html(cell, language) for cell in row)}</tr>"
-        for row in rows
+        for n, row in enumerate(rows)
     )
     return f'<div class="table"><table>{said}</table></div>'
 
 
 def _block_html(block: Block, heading: str, language: Language) -> str:
-    lines = [_sentences_html(line, language) for line in block.lines]
+    lines = [
+        _said(
+            {style: _steps_text(steps, style) for style in language.styles},
+            _line_html(line, language),
+        )
+        if steps
+        else _sentences_html(line, language)
+        for line, steps in zip_longest(block.lines, block.steps)
+        if line is not None
+    ]
     match block.kind:
         case "heading":
             return "".join(f"<{heading}>{line}</{heading}>" for line in lines)
         case "list":
             return "<ul>" + "".join(f"<li>{line}</li>" for line in lines) + "</ul>"
         case "table":
-            return _table_html(block.rows, language)
+            return _table_html(block.rows, language, block.steps)
         case "image":
             return _image_html(block, language)
         case "footer":
@@ -335,7 +409,17 @@ def _block_html(block: Block, heading: str, language: Language) -> str:
 def _page_html(blocks: list[Block], heading: str, language: Language) -> str:
     if not blocks:
         return f"<p>{_page_text('empty page', language)}</p>"
-    return "\n".join(_block_html(block, heading, language) for block in blocks)
+    return "\n".join(
+        _placed(block, _block_html(block, heading, language)) for block in blocks
+    )
+
+
+def _placed(block: Block, text: str) -> str:
+    """Tells the picture of the page where this text stands on it."""
+    if len(block.place) != 4:
+        return text
+    place = " ".join(f"{min(max(side, 0), 1):.4f}" for side in block.place)
+    return f'<div data-place="{place}">{text}</div>'
 
 
 def _book_html(pages: list[list[Block]], language: Language) -> str:
@@ -438,12 +522,16 @@ def reader_page(
     top: str = "",
     foot: str = "",
     ask_at: str = "",
+    voice_at: str = "",
+    scans: Sequence[str] = (),
     language: Language = HINDI_PAGE,
 ) -> str:
     """audio maps a spoken line to its sound file; other lines stay with the reader.
 
     head, top and foot are ready HTML that a website adds around the page. ask_at is the
     address for spoken questions; without it questions can only be typed.
+    voice_at is the address that makes Sarvam's voice for a line without a recording.
+    scans has the address of the picture of each page, to show it beside the text.
     """
     template = _with_texts(TEMPLATE.read_text(encoding="utf-8"), language)
     equations = equations_in([block for blocks in pages for block in blocks])
@@ -458,6 +546,8 @@ def reader_page(
         .replace("{{microphone}}", MICROPHONE.read_text(encoding="utf-8"))
         .replace("{{words}}", _script_json(_own_words(language)))
         .replace("{{askAt}}", _script_json(ask_at))
+        .replace("{{voiceAt}}", _script_json(voice_at))
+        .replace("{{scans}}", _script_json(list(scans)))
         .replace(
             "{{changes}}", _script_json(changes_from_previous(equations, language))
         )
