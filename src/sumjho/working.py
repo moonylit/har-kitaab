@@ -251,22 +251,34 @@ def _ladder(cells: list[tuple[str, str]]) -> list[Steps]:
     if not is_sure or not (all(right) or is_misread):
         return []
     said: list[list[Step]] = []
+    has_told_same = False
+    # Every row says the numbers printed in it and no others, so none is heard twice.
     for n, (divisor, numbers) in enumerate(zip(divisors, lists, strict=True)):
+        goes_on = n > 0 and right[n - 1]
         if divisor is None:
-            said.append([Step("ladder end", {"nums": numbers})])
-            continue
-        after = _next_row(numbers, divisor)
-        if after == numbers or (n < len(right) and not right[n]):
+            steps = [Step("ladder end", {"nums": numbers})]
+        elif _next_row(numbers, divisor) == numbers or not all(right[n : n + 1]):
             as_read = Step("ladder as read", {"d": divisor, "nums": numbers})
-            said.append([as_read, Step("check with book")])
-            continue
-        steps = [Step("ladder", {"d": divisor, "nums": numbers, "next": after})]
-        same = tuple(number for number in numbers if number % divisor)
-        if same:
-            steps.append(Step("ladder same", {"d": divisor, "same": same}))
+            steps = [as_read, Step("check with book")]
+        elif goes_on:
+            steps = [Step("ladder gives", {"nums": numbers})]
+        else:
+            steps = [Step("ladder", {"nums": numbers, "d": divisor})]
+        if goes_on and not has_told_same:
+            above = divisors[n - 1]
+            if same := tuple(number for number in lists[n - 1] if number % above):
+                # Once is enough to learn the rule.
+                steps.append(Step("ladder same", {"d": above, "same": same}))
+                has_told_same = True
+        if steps[0].name == "ladder gives":
+            steps.append(Step("ladder next", {"d": divisor}))
         said.append(steps)
     said[0].insert(0, Step("start"))
     if all(right):
+        if last is not None:
+            # The book stops before the last result, so no row below says it.
+            below = _next_row(lists[-1], last)
+            said[-1] += [Step("ladder gives", {"nums": below})] * (below != lists[-1])
         said[-1] += _ladder_result(divisors, lists)
     return [tuple(steps) for steps in said]
 

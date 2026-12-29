@@ -219,7 +219,8 @@ that may be sent to Sarvam; the cost is shown and agreed to first.
 - While a chapter is read, one small page fills for each page that is ready. If something goes
   wrong, the page says what, with a button to try again.
 - Photos stay in the order of their names. A photo that is too dark is refused at once.
-- Only the chapter that is opened is sent, and no page is paid for twice.
+- Only the chapter that is opened is sent, and a page that was read is not paid for again. Only the
+  first page of a scanned book may be read twice, as told below.
 - The books stay in `output/books/` on this computer and never become part of the website.
 - With `--live-voice` an uploaded book is heard in Sarvam's voice, or else in the voice of the
   phone or computer.
@@ -232,8 +233,9 @@ nothing is sent for that. A scan or a photo has none, so its first page is read 
 Sarvam a language. The words that come back settle it, and the other pages are read with it. If a
 page has only equations, the next one decides, and if none does, the app asks. The page of the
 book says which language was found, and it can be corrected there without reading a page again.
-Sarvam asks for a language of its own for English, so an English page that was read without it is
-read a second time, for half a rupee.
+Sarvam reads best when it knows the language, so the page that settled it is read a second time,
+for half a rupee. A single Indian page is not, because the wait would be twice as long: pick the
+language of the book before opening it, and it is read with it at once.
 
 In an English book maths that is written without any mark, as in "If x = 2", is found between the
 English words.
@@ -289,7 +291,7 @@ new texts in Marathi, Bengali, Telugu and Tamil have not been checked by a speak
 - A long division, the LCM table, factors, and sums under each other are told step by step, as a
   teacher does: "437 को 368 से भाग दिया, भागफल 1 आया। 437 में से 368 घटाया, 69 बचा।" Every step is
   worked out again first. A misread number is said and put right, and a sum that does not come
-  out is only read as it stands.
+  out is only read as it stands. In a table with rows, each row is said once, while it is marked.
 - Working in the margin is heard after the answer it belongs to. This is done only if the page
   shows a question on the left and no question on the right.
 - Answers to choose from, (a) to (e) or (1) to (5), are heard one by one, even if Sarvam puts

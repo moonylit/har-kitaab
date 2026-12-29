@@ -163,7 +163,8 @@ class Library:
     def _find_language(self, code: str, pictures: list[Path]) -> Language:
         """That of the book, or else the one of the first page that shows it.
 
-        These pages are read without telling Sarvam a language, and are not read again.
+        These pages are read without telling Sarvam a language. The one that shows it is read
+        again with it, because without it a table of the working can go missing.
         """
         for picture in pictures:
             if language := self.about(code)["language"]:
@@ -173,15 +174,16 @@ class Library:
             text = "\n".join(block.get("text") or "" for block in blocks)
             if found := language_in(text):
                 self.set_language(code, found)
-                if found == "en":
+                # One page alone would take twice as long. The others are read meanwhile.
+                if found == "en" or len(pictures) > 1:
                     self._read_again(picture)
                 return LANGUAGES[found]
         raise NotABook("which language")
 
     def _read_again(self, picture: Path) -> None:
-        """Without a language Sarvam expects Indian letters, and asks for en-IN in English.
+        """Sarvam reads best when it is told the language, and English is only read well then.
 
-        So the page that showed the language is read once more, if one is left to be sent.
+        This costs one more page for each book, and is only done if one is left to be sent.
         """
         with self.lock:
             if self.left < 1:

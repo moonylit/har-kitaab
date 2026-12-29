@@ -7,9 +7,11 @@ import re
 import pytest
 
 from sumjho.document import read_document
-from sumjho.languages import LANGUAGES, WORDINGS
+from sumjho.equation import parse
+from sumjho.languages import LANGUAGES, STYLE_CODES, WORDINGS
 from sumjho.reader_page import reader_page, reading_texts
-from sumjho.working import column_steps, division_steps, ladder_steps
+from sumjho.speech import speak
+from sumjho.working import Step, column_steps, division_steps, ladder_steps
 
 EUCLID = [
     r"$$368 \overline{)437(1}$$",
@@ -175,7 +177,8 @@ def test_a_table_whose_marks_were_lost_is_a_table_again():
     lines = said(blocks)
 
     assert blocks[0].kind == "table" and len(blocks[0].rows) == 4
-    assert "12, 15, 18, 27 को 3 से भाग देने पर यह आया: 4, 5, 6, 9।" in lines[0]
+    assert "12, 15, 18, 27 को 3 से भाग दिया।" in lines[0]
+    assert lines[1] == "यह आया: 4, 5, 6, 9। अब 2 से भाग दिया।"
     assert "यही 12, 15, 18, 27 का लघुत्तम समापवर्त्य है।" in lines[3]
     assert lines[4].endswith("बराबर 540")
     assert not re.search("array|&", " ".join(lines))
@@ -194,7 +197,8 @@ def test_finding_the_factors_ends_with_their_product(text):
     lines = said(page(text))
 
     assert len(lines) == 4
-    assert "84 को 2 से भाग देने पर यह आया: 42।" in lines[0]
+    assert "84 को 2 से भाग दिया।" in lines[0]
+    assert lines[1] == "यह आया: 42। अब 2 से भाग दिया।"
     assert "इसलिए 84 बराबर 2 गुणा 2 गुणा 3 गुणा 7।" in lines[3]
 
 
@@ -220,6 +224,33 @@ def test_three_tables_side_by_side_are_told_one_after_another():
     assert "140 बराबर 2 गुणा 2 गुणा 5 गुणा 7।" in said(blocks)[-1]
 
 
+FROM_THE_BOOK = [
+    ("3", "15, 18, 24, 27, 36"),
+    ("3", "5, 6, 8, 9, 12"),
+    ("2", "5, 2, 8, 3, 4"),
+    ("2", "5, 1, 4, 3, 2"),
+    ("", "5, 1, 2, 3, 1"),
+]
+
+
+@pytest.mark.parametrize("style", WORDINGS)
+def test_the_rows_of_a_table_are_not_said_twice(style):
+    """A listener heard 5, 1, 2, 3, 1 again and again, and could not follow the working."""
+    rows = "".join(f"<tr><td>{a}</td><td>{b}</td></tr>" for a, b in FROM_THE_BOOK)
+    blocks = page(f"<table>{rows}</table>", tag="table")
+    language = LANGUAGES[STYLE_CODES[style]] if style != "english" else LANGUAGES["hi"]
+    lines = reading_texts("क", [blocks], style, language)[1:-1]
+
+    for n, (divisor, numbers) in enumerate(FROM_THE_BOOK):
+        printed = ", ".join(speak(parse(one), style) for one in numbers.split(", "))
+        # Each row is said while it is marked, and only there; the first is also in the answer.
+        assert [printed in line for line in lines] == [
+            row == n or (row == 4 and n == 0) for row in range(5)
+        ]
+        assert lines[n].count(printed) == 1
+        assert not divisor or speak(parse(divisor), style) in lines[n]
+
+
 @pytest.mark.parametrize("seed", range(5))
 def test_any_lcm_table_comes_out(seed):
     mix = random.Random(seed)
@@ -237,6 +268,13 @@ def test_any_lcm_table_comes_out(seed):
         steps = ladder_steps(rows)
 
         assert len(steps) == len(rows) and all(steps)
+        for (divisor, printed), row in zip(rows, steps, strict=True):
+            told = [step.numbers.get("nums") for step in row if step.name != "lcm"]
+            assert told.count(tuple(map(int, printed.split(", ")))) == 1
+            assert not divisor or int(divisor) in [
+                step.numbers.get("d") for step in row if step.name != "ladder same"
+            ]
+        assert sum(step.name == "ladder same" for row in steps for step in row) <= 1
         results = [step for step in steps[-1] if step.name == "lcm"]
         assert all(step.numbers["lcm"] == math.lcm(*numbers) for step in results)
 
@@ -264,6 +302,25 @@ def test_a_misread_row_of_a_table_is_not_explained_wrongly():
     end_wrong = [("2", "84"), ("2", "42"), ("3", "21"), ("", "1")]
     steps = ladder_steps(end_wrong)
     assert [step.name for step in steps[2]] == ["ladder as read", "check with book"]
+    assert [step.name for step in steps[3]] == ["ladder end"]
+
+    middle_wrong = [("2", "84"), ("2", "42"), ("3", "27"), ("3", "9"), ("", "3")]
+    steps = ladder_steps(middle_wrong)
+    # The row after the misread one does not claim to come from it.
+    assert [step.name for step in steps[1]] == ["ladder as read", "check with book"]
+    assert steps[2] == (Step("ladder", {"nums": (27,), "d": 3}),)
+
+
+def test_a_table_that_stops_before_its_last_result_still_says_it():
+    steps = ladder_steps([("2", "12, 18"), ("3", "6, 9"), ("2", "2, 3")])
+
+    assert [step.name for step in steps[2]] == [
+        "ladder gives",
+        "ladder next",
+        "ladder gives",
+        "lcm",
+    ]
+    assert steps[2][2].numbers == {"nums": (1, 3)}
 
 
 @pytest.mark.parametrize(
