@@ -1,0 +1,6 @@
+/* Anek by Ek Type (SIL Open Font License): one design for every script we use. */
+@font-face { font-family: Anek; src: url(fonts/devanagari.woff2) format("woff2"); font-weight: 100 800; font-display: swap; unicode-range: U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF; }
+@font-face { font-family: Anek; src: url(fonts/bengali.woff2) format("woff2"); font-weight: 100 800; font-display: swap; unicode-range: U+0980-09FE,U+200C-200D,U+25CC; }
+@font-face { font-family: Anek; src: url(fonts/tamil.woff2) format("woff2"); font-weight: 100 800; font-display: swap; unicode-range: U+0B82-0BFA,U+200C-200D,U+25CC; }
+@font-face { font-family: Anek; src: url(fonts/telugu.woff2) format("woff2"); font-weight: 100 800; font-display: swap; unicode-range: U+0C00-0C7F,U+200C-200D,U+25CC; }
+@font-face { font-family: Anek; src: url(fonts/latin.woff2) format("woff2"); font-weight: 100 800; font-display: swap; unicode-range: U+0000-00FF,U+2013-2014,U+2018-201D,U+2026,U+2212; }

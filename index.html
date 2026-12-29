@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" data-ui-content="description" content="Maths की किताबें, जिनकी हर equation सुनी जा सकती है">
+<meta name="theme-color" content="#5b34b5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="site.css">
+<title data-ui="home page title">Sumjho: maths, जो सुनाई दे</title>
+<style>
+/* Sumjho's look: violet, lime and lavender, flat, in one typeface. Every page has it inside.
+   Contrast: lime on violet 6.4, lavender on violet 6.8, violet on lavender 6.8, violet on
+   lime 6.4. Lime on lavender is only 1.1, so there it is never text or the edge of a
+   control, but a fill behind violet words. */
+:root {
+  --violet: #5b34b5; --lime: #d2f24b; --lavender: #f0e9ff; --round: 14px; --sheet: 24px;
+  /* Icons are masks, so they take the colour of the words beside them. */
+  --i-play: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 3.5l14 8.5-14 8.5z'/%3E%3C/svg%3E");
+  --i-pause: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5.5 4h5v16h-5zM13.5 4h5v16h-5z'/%3E%3C/svg%3E");
+  --i-before: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 4h3.5v16H4zM21 4v16L8.5 12z'/%3E%3C/svg%3E");
+  --i-after: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16.5 4H20v16h-3.5zM3 4l12.5 8L3 20z'/%3E%3C/svg%3E");
+  --i-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v15M5 12l7 7 7-7'/%3E%3C/svg%3E");
+  --i-up: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20V5M5 12l7-7 7 7'/%3E%3C/svg%3E");
+  --i-left: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12H5M12 5l-7 7 7 7'/%3E%3C/svg%3E");
+  --i-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h15M12 5l7 7-7 7'/%3E%3C/svg%3E");
+  --i-again: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19.5 12a7.5 7.5 0 1 1-2.2-5.3L20 9.4M20 4v5.4h-5.4'/%3E%3C/svg%3E");
+  --i-plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E");
+  --i-minus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
+  --i-ask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 8.5a4 4 0 1 1 6 3.4c-1.3.8-2 1.5-2 3.1M12 20h.01'/%3E%3C/svg%3E");
+  --i-change: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4'/%3E%3C/svg%3E");
+  --i-upload: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V4M6 10l6-6 6 6M4 20.5h16'/%3E%3C/svg%3E");
+  --i-root: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 13h3l3.5 7L14 4h7'/%3E%3C/svg%3E");
+  --i-wide: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 4H4v6M14 20h6v-6'/%3E%3C/svg%3E");
+  --i-close: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 5l14 14M19 5L5 19'/%3E%3C/svg%3E");
+  --i-mic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3'/%3E%3C/svg%3E");
+  --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='70 20 940 950'%3E%3Cpath fill='%23d2f24b' d='M455 200a385 385 0 1 0 0 770 385 385 0 0 0 0-770zM347 392l312 193-312 193zM812 20h95v102h102v95h-102v102h-95v-102h-102v-95h102z'/%3E%3C/svg%3E");
+}
+*, ::before, ::after { box-sizing: border-box; }
+html { color-scheme: light; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; font: 500 1.25rem/1.55 Anek, "Anek Devanagari", "Nirmala UI", "Noto Sans Devanagari", sans-serif; color: var(--violet); background: var(--lavender); overflow-wrap: anywhere; }
+h1, h2, h3 { margin: 0; font-weight: 800; line-height: 1.15; text-wrap: balance; }
+/* Words of these two scripts are the longest, and must not break inside. */
+:root:lang(ta), :root:lang(te) { --longest: 7.2vw; }
+@media (min-width: 60rem) { :root:lang(ta), :root:lang(te) { --longest: 3.6vw; } }
+a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: .22em; }
+button, input, select { font: inherit; color: inherit; }
+i { font-style: normal; }
+button { border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+[hidden] { display: none !important; }
+::selection { color: var(--violet); background: var(--lime); }
+:focus-visible { outline: 4px solid var(--violet); outline-offset: 3px; }
+.violet { color: var(--lavender); background: var(--violet); }
+.violet :focus-visible { outline-color: var(--lime); }
+.only-heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.logo { display: block; width: auto; height: 2.75rem; }
+.logo .word { fill: var(--violet); }
+.logo .sign { fill: var(--violet); }
+.logo .play { fill: var(--lavender); }
+.violet .logo .word { fill: var(--lavender); }
+.violet .logo .sign { fill: var(--lime); }
+.violet .logo .play { fill: var(--violet); }
+.home { display: inline-block; padding: .35rem 0; border-radius: 6px; }
+
+/* The one thing to do next on a page. */
+.go { display: flex; align-items: center; justify-content: space-between; gap: min(1rem, 4vw); width: 100%; min-height: 4rem; padding: 1rem min(1.4rem, 6vw) .6rem; border: 3px solid var(--violet); border-radius: var(--round); color: var(--lavender); background: var(--violet); font-size: min(1.4rem, 8.5vw); font-weight: 800; line-height: 1.25; text-align: start; text-decoration: none; cursor: pointer; }
+.violet .go { border-color: var(--lime); color: var(--violet); background: var(--lime); }
+.go:hover { color: var(--violet); background: var(--lavender); }
+.violet .go:hover { border-color: var(--lavender); }
+.go.less { border-color: currentColor; color: inherit; background: none; font-size: 1.2rem; }
+.go.less:hover { color: var(--violet); background: var(--lavender); }
+
+/* A choice from a list, with its name beside it. */
+.pick { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; margin: 0; }
+.pick label { padding-top: .25rem; }
+.pick span { position: relative; }
+.pick select { max-width: 100%; min-height: 48px; padding: .45rem 2.75rem .15rem 1.1rem; border: 2px solid; border-radius: 99px; font-weight: 700; appearance: none; background: none; cursor: pointer; }
+.pick option { color: var(--violet); background: var(--lavender); }
+.pick span::after { content: ""; position: absolute; right: 1.1rem; top: 50%; width: .8rem; height: .8rem; border: solid; border-width: 0 3px 3px 0; transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+/* There the logo is beside it, and its name is only for a screen reader. */
+.top label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.icon::before, .go::after { content: ""; flex: none; width: min(1.5rem, 8vw); height: min(1.5rem, 8vw); background: currentColor; mask: var(--icon) center / contain no-repeat; -webkit-mask: var(--icon) center / contain no-repeat; }
+.go { --icon: var(--i-right); }
+
+/* Equations in the same letters as the words, large and upright, so no letter is thin. */
+math { font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math; font-weight: 600; }
+mi, mn, mtext, mo { font-family: Anek, "Anek Devanagari", "Cambria Math", "STIX Two Math", math; }
+mi { text-transform: none; font-style: normal; }
+mo[stretchy="true"], mo[fence="true"], munderover > mo, munder > mo { font-family: "Cambria Math", "STIX Two Math", math; font-weight: 400; }
+
+/* With the colours of Windows' high contrast an icon would vanish with its background. */
+@media (forced-colors: active) {
+  .icon::before, .go::after, .rows li::after, .chapters button::after, summary::after,
+  #reader button::before, #controls button::before, #scan button::before { background: ButtonText; forced-color-adjust: none; }
+  [aria-pressed="true"], [aria-current], .here, .read, .current, .on, .part { color: HighlightText !important; background: Highlight !important; forced-color-adjust: none; }
+  .go { border: 2px solid; }
+}
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+html { scroll-behavior: smooth; }
+.in { width: min(100%, 80rem); margin: 0 auto; padding: 0 min(1.25rem, 6vw); }
+/* Each part of the page is a sheet that lies on the one before it. */
+.sheet { position: relative; margin-top: calc(-1 * var(--sheet)); padding: 2.5rem 0 calc(3rem + var(--sheet)); border-radius: var(--sheet) var(--sheet) 0 0; }
+.sheet h2 { font-size: min(clamp(2rem, 5vw, 3.25rem), var(--longest, 3.25rem)); }
+.light { background: var(--lavender); }
+
+.hero { padding: 1rem 0 calc(2.25rem + var(--sheet)); }
+.hero .app { justify-content: flex-end; margin-bottom: 1rem; }
+.hero .logo { width: min(17rem, 100%); height: auto; }
+h1 { margin-top: .9rem; white-space: pre-line; font-size: clamp(1.6rem, 7.5vw, 3.4rem); }
+:lang(ta) h1 { font-size: min(clamp(1.6rem, 7.5vw, 3.4rem), 8vw); }
+#own, #ready-first { margin-top: 1.5rem; }
+.upload { --icon: var(--i-upload); position: relative; min-height: 5rem; font-size: min(1.6rem, 8.5vw); }
+.upload::after, #start::after { width: min(2rem, 9vw); height: min(2rem, 9vw); }
+.upload input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.upload:has(:focus-visible) { outline: 4px solid var(--lime); outline-offset: 4px; }
+.upload.less:has(:focus-visible) { outline-color: var(--lavender); }
+.hint { margin: .75rem 0 0; font-size: 1.1rem; }
+.dropping .upload { outline: 5px dashed var(--lime); outline-offset: 6px; }
+#tray { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: .75rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+#tray:empty { display: none; }
+#tray img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; object-position: top; border-radius: var(--round) var(--round) 0 0; background: var(--lavender); }
+#tray button { width: 100%; min-height: 48px; border-radius: 0 0 var(--round) var(--round); color: var(--violet); background: var(--lavender); font-weight: 700; }
+#tray button:hover { background: var(--lime); }
+#start { --icon: var(--i-play); margin-bottom: 1rem; min-height: 5rem; font-size: min(1.6rem, 8.5vw); }
+#own-status { margin: 1rem 0 0; padding: 1rem 1.25rem; border-radius: var(--round); color: var(--violet); background: var(--lavender); font-size: 1.3rem; font-weight: 700; line-height: 1.4; }
+#own-status:empty { display: none; }
+#own.busy .upload, #own.busy #start, #own.busy .hint, #own.busy #tray { display: none; }
+#own.busy #own-status { font-size: 1.6rem; }
+#own.busy #own-status::after { content: ""; display: block; height: .8rem; margin-top: .9rem; border-radius: 99px; background: linear-gradient(90deg, var(--violet) 40%, #0000 0) 0 0 / 250% 100%; animation: wait 1.6s linear infinite; }
+@keyframes wait { from { background-position: 165% 0; } to { background-position: 0 0; } }
+
+/* A piece of the reading page, to be heard before anything is uploaded. */
+.demo { container-type: inline-size; display: flex; flex-direction: column; margin-top: 2.5rem; border-radius: var(--sheet); color: var(--violet); background: var(--lavender); }
+.demo math { margin: auto; padding: 2.5rem 0 1.75rem; font-size: min(9.6cqw, 3.4rem); }
+.demo math .on { border-radius: 8px; background: var(--lime); box-shadow: 0 .06em 0 .04em var(--lime); }
+#said { min-height: 5.4rem; margin: 0; padding: 0 1.5rem; font-size: 1.3rem; font-weight: 700; line-height: 1.35; text-align: center; }
+#play { display: flex; align-items: center; justify-content: center; gap: min(.9rem, 3vw); margin: .5rem min(1.25rem, 4vw) 1.5rem; padding: 0; border-radius: 99px; font-size: min(1.3rem, 8cqi); font-weight: 800; text-align: start; }
+#play i { flex: none; display: grid; place-items: center; width: min(4.1rem, 20cqi); height: min(4.1rem, 20cqi); border-radius: 50%; color: var(--lime); background: var(--violet); }
+#play i::before { width: min(1.8rem, 9cqi); height: min(1.8rem, 9cqi); --icon: var(--i-play); }
+#play.on i::before { --icon: var(--i-pause); }
+#play:hover i { color: var(--violet); background: var(--lime); }
+#play:focus-visible, .light :focus-visible { outline-color: var(--violet); }
+.demo :focus-visible { outline-color: var(--violet); }
+
+.rows { margin: 1.25rem 0 0; padding: 0; list-style: none; }
+.rows li { position: relative; display: flex; align-items: center; gap: min(1rem, 4vw); min-height: 5rem; padding: .75rem 0; border-top: 2px solid; }
+.rows .number { flex: none; min-width: min(2.25rem, 10vw); font-size: min(2.4rem, 11vw); font-weight: 800; line-height: 1; }
+.rows img { flex: none; width: min(3.5rem, 15vw); aspect-ratio: 7/9; object-fit: cover; object-position: top; border: 2px solid; border-radius: 8px; }
+.rows .about { flex: 1; min-width: 0; line-height: 1.3; }
+.rows a { display: block; font-size: min(1.35rem, 8.5vw); font-weight: 700; text-decoration: none; }
+/* The whole row is the link. */
+.rows a::after { content: ""; position: absolute; inset: 0; border-radius: var(--round); }
+.rows a:focus-visible { outline: none; }
+.rows a:focus-visible::after { outline: 4px solid; outline-offset: 2px; }
+.rows li::after { content: ""; flex: none; width: min(1.6rem, 8vw); height: min(1.6rem, 8vw); background: currentColor; mask: var(--i-play) center / contain no-repeat; -webkit-mask: var(--i-play) center / contain no-repeat; }
+.rows li:has(a:hover) a { text-decoration: underline; text-decoration-thickness: 3px; }
+
+.languages section { display: grid; gap: 0 3rem; margin-top: 2.25rem; }
+.languages h3 { color: var(--lime); font-size: clamp(2.5rem, 7vw, 4.25rem); }
+.languages .rows { margin-top: .75rem; }
+
+.help { display: grid; gap: 3rem; }
+.help ol { margin: 1.25rem 0 0; padding: 0; list-style: none; counter-reset: step; }
+.help li { display: flex; gap: 1rem; padding: .9rem 0; border-top: 2px solid; counter-increment: step; }
+.help li::before { content: counter(step); flex: none; min-width: 2.25rem; font-size: 2.4rem; font-weight: 800; line-height: 1; }
+.help p { margin: 1.25rem 0 0; }
+
+@media (min-width: 60rem) {
+  :root { --sheet: 40px; }
+  .in { padding: 0 3rem; }
+  :lang(ta) h1 { font-size: min(3.1rem, 3.9vw); }
+  .sheet { padding-top: 4rem; }
+  .hero { display: flex; flex-direction: column; min-height: min(100vh - 1.5rem, 58rem); padding-top: 1.25rem; }
+  .hero .in:last-child { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 4.5rem; align-items: center; flex: 1; }
+  .hero .app { justify-content: flex-end; margin-bottom: 1rem; }
+.hero .logo { width: min(100%, 31rem); }
+  .demo { align-self: stretch; margin: .5rem 0 0; min-height: 26rem; max-height: 36rem; }
+  .demo math { font-size: min(clamp(3.4rem, 5vw, 4.4rem), 11.5cqi); }
+  #mine ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 4rem; }
+  .languages section { grid-template-columns: 17rem 1fr; margin-top: 2.75rem; }
+  .help { grid-template-columns: 1.2fr 1fr; gap: 5rem; }
+}
+</style>
+<script src="app.js" defer></script>
+</head>
+<body>
+<main>
+<div class="hero violet">
+<div class="in"><p class="pick app"><label for="app-language" data-ui="app language">Language</label>
+<span><select id="app-language" data-language-choice></select></span></p></div>
+<div class="in">
+<div>
+<svg class="logo" viewBox="50 -1560 6675 1930" role="img" aria-label="Sumjho"><path class="word" d="M516 29Q428 29 350 18Q272 7 207 -10Q142 -28 92 -47L61 -375Q141 -341 250 -310Q359 -280 479 -280Q586 -280 628 -302Q671 -324 671 -373V-377Q671 -410 650 -432Q630 -453 582 -472Q534 -492 453 -518Q322 -560 232 -610Q142 -659 96 -734Q50 -808 50 -924V-939Q50 -1118 174 -1212Q297 -1307 534 -1307Q673 -1307 774 -1284Q876 -1261 950 -1228L981 -922Q901 -958 803 -982Q705 -1005 597 -1005Q526 -1005 486 -996Q447 -986 432 -968Q417 -949 417 -922V-919Q417 -891 436 -870Q454 -848 503 -826Q552 -804 643 -775Q773 -734 862 -689Q950 -644 995 -574Q1040 -503 1040 -383V-369Q1040 -170 911 -70Q782 29 516 29ZM1164 -985H1518V-419Q1518 -372 1530 -338Q1541 -304 1569 -286Q1597 -268 1645 -268Q1683 -268 1712 -281Q1740 -294 1760 -316Q1781 -338 1793 -364L1847 -218H1790Q1775 -150 1740 -95Q1704 -40 1641 -8Q1578 24 1478 24Q1371 24 1301 -18Q1231 -60 1198 -144Q1164 -229 1164 -358ZM1789 -985H2143V0H1791L1802 -253L1789 -289ZM3867 0H3513V-576Q3513 -620 3502 -652Q3492 -683 3467 -700Q3442 -717 3398 -717Q3363 -717 3336 -704Q3310 -691 3292 -670Q3273 -648 3263 -621L3232 -767H3262Q3277 -836 3311 -890Q3345 -945 3406 -977Q3468 -1009 3565 -1009Q3669 -1009 3736 -968Q3802 -927 3834 -844Q3867 -762 3867 -637ZM2667 0H2313V-985H2665L2654 -705L2667 -696ZM3267 0H2913V-576Q2913 -620 2902 -652Q2892 -683 2867 -700Q2842 -717 2798 -717Q2763 -717 2736 -704Q2710 -691 2692 -670Q2673 -648 2663 -621L2609 -767H2666Q2681 -836 2714 -890Q2748 -945 2809 -977Q2870 -1009 2965 -1009Q3102 -1009 3172 -938Q3241 -867 3258 -733Q3260 -713 3264 -682Q3267 -651 3267 -628ZM4397 -162H4043V-985H4397ZM4034 362Q3989 362 3950 358Q3911 353 3882 345L3857 66Q3875 71 3894 74Q3912 77 3931 77Q4000 77 4022 41Q4043 5 4043 -56V-206H4397V-31Q4397 87 4362 175Q4328 263 4249 312Q4170 362 4034 362ZM5545 0H5191V-566Q5191 -613 5180 -647Q5168 -681 5140 -699Q5113 -717 5064 -717Q5027 -717 4998 -704Q4969 -691 4949 -670Q4929 -648 4917 -621L4845 -767H4925Q4940 -836 4974 -890Q5009 -945 5072 -977Q5134 -1009 5231 -1009Q5339 -1009 5408 -967Q5478 -925 5512 -840Q5545 -756 5545 -627ZM4920 0H4566V-1319H4918V-1033L4913 -691L4920 -663Z"/><path class="sign" d="M4145-1540h150v175h175v150h-175v175h-150v-175h-175v-150h175z"/><circle class="sign" cx="6190" cy="-495" r="535"/><path class="play" d="M6040-762L6474-495L6040-228Z"/></svg>
+<h1 data-ui="slogan in two lines">किताब डालो,
+maths सुनो।</h1>
+<form id="own" hidden>
+<ol id="tray"></ol>
+<button id="start" class="go" type="submit" data-ui="start reading" hidden>पढ़ना start करें</button>
+<label class="go upload"><span id="choose" data-ui="choose files">PDF या photo डालें</span><input id="files" type="file" accept="application/pdf,.pdf,image/jpeg,image/png" multiple></label>
+<p class="hint" data-ui="what to choose">पूरी किताब की PDF, या उसके pages की कई photos एक साथ।</p>
+<p id="own-status" role="status"></p>
+</form>
+<a id="ready-first" class="go" href="#ready" data-ui="hear ready pages">Ready pages सुनें</a>
+</div>
+<div class="demo">
+<math aria-hidden="true"><mrow id="whole"><mi id="left">x</mi><mo>=</mo><mfrac><mrow id="top"><mo>−</mo><mi>b</mi><mo>±</mo><msqrt><mrow id="root" class="on"><msup><mi>b</mi><mn>2</mn></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></mrow></msqrt></mrow><mrow id="bottom"><mn>2</mn><mi>a</mi></mrow></mfrac></mrow></math>
+<p id="said" role="status" data-ui="example root">root के अंदर: b square minus four A c</p>
+<button id="play" type="button"><i class="icon" aria-hidden="true"></i><span data-ui="hear example">यह equation सुनें</span></button>
+</div>
+</div>
+</div>
+<section id="mine" class="sheet light" aria-labelledby="mine-title" hidden><div class="in">
+<h2 id="mine-title" data-ui="my books">मेरी किताबें</h2>
+<ul class="rows"></ul>
+</div></section>
+<section id="ready" class="sheet violet languages" aria-labelledby="ready-title"><div class="in">
+<h2 id="ready-title" data-ui="ready pages">Ready pages</h2>
+<section lang="hi"><h3>हिंदी</h3>
+<ul class="rows">
+<li><div class="about"><a href="p1/" data-ui-own="{&quot;hinglish&quot;: &quot;Equation solve करने के rules&quot;, &quot;english&quot;: &quot;Rules for solving equations&quot;, &quot;marathi&quot;: &quot;समीकरणे सोडवण्याचे नियम&quot;, &quot;bengali&quot;: &quot;সমীকরণ সমাধানের নিয়ম&quot;, &quot;telugu&quot;: &quot;సమీకరణాలను సాధించే నియమాలు&quot;, &quot;tamil&quot;: &quot;சமன்பாடுகளைத் தீர்க்கும் விதிகள்&quot;, &quot;hindi&quot;: &quot;समीकरण हल करने के नियम&quot;, &quot;printed&quot;: &quot;समीकरण हल करने के नियम&quot;, &quot;lang&quot;: &quot;hi&quot;}">समीकरण हल करने के नियम</a> <span data-ui="equations count" data-ui-values="{&quot;count&quot;: 18}">18 equations</span></div></li>
+<li><div class="about"><a href="p2/" data-ui-own="{&quot;hinglish&quot;: &quot;Equation बनाना और उसकी कहानी सोचना&quot;, &quot;english&quot;: &quot;Creating an equation and thinking about its story&quot;, &quot;marathi&quot;: &quot;समीकरण तयार करणे आणि त्याची गोष्ट सुचवणे&quot;, &quot;bengali&quot;: &quot;সমীকরণ তৈরি করা আর তার গল্প ভাবা&quot;, &quot;telugu&quot;: &quot;సమీకరణం తయారు చేయడం, దాని కథ ఆలోచించడం&quot;, &quot;tamil&quot;: &quot;சமன்பாட்டை உருவாக்கி அதன் கதையை யோசித்தல்&quot;, &quot;hindi&quot;: &quot;समीकरण बनाना और उसकी कहानी सोचना&quot;, &quot;printed&quot;: &quot;समीकरण बनाना और उसकी कहानी सोचना&quot;, &quot;lang&quot;: &quot;hi&quot;}">समीकरण बनाना और उसकी कहानी सोचना</a> <span data-ui="equations count" data-ui-values="{&quot;count&quot;: 12}">12 equations</span></div></li>
+<li><div class="about"><a href="p3/" data-ui-own="{&quot;hinglish&quot;: &quot;Algebra की identities&quot;, &quot;english&quot;: &quot;Algebraic identities&quot;, &quot;marathi&quot;: &quot;बीजगणितीय नित्य समानता&quot;, &quot;bengali&quot;: &quot;বীজগাণিতিক অভেদ&quot;, &quot;telugu&quot;: &quot;బీజగణిత సర్వసమీకరణాలు&quot;, &quot;tamil&quot;: &quot;இயற்கணித முற்றொருமைகள்&quot;, &quot;hindi&quot;: &quot;बीजगणितीय सर्वसमिकाएँ&quot;, &quot;printed&quot;: &quot;बीजगणितीय सर्वसमिकाएँ&quot;, &quot;lang&quot;: &quot;hi&quot;}">बीजगणितीय सर्वसमिकाएँ</a> <span data-ui="equations count" data-ui-values="{&quot;count&quot;: 8}">8 equations</span></div></li>
+<li><div class="about"><a href="p4/" data-ui-own="{&quot;hinglish&quot;: &quot;Algebra की revision&quot;, &quot;english&quot;: &quot;Algebra revision&quot;, &quot;marathi&quot;: &quot;बीजगणिताची उजळणी&quot;, &quot;bengali&quot;: &quot;বীজগণিতের পুনরালোচনা&quot;, &quot;telugu&quot;: &quot;బీజగణిత పునశ్చరణ&quot;, &quot;tamil&quot;: &quot;இயற்கணித மீள்பார்வை&quot;, &quot;hindi&quot;: &quot;बीजगणित की दोहराई&quot;, &quot;printed&quot;: &quot;बीजगणित की दोहराई&quot;, &quot;lang&quot;: &quot;hi&quot;}">बीजगणित की दोहराई</a> <span data-ui="equations count" data-ui-values="{&quot;count&quot;: 12}">12 equations</span></div></li>
+<li><div class="about"><a href="p5/" data-ui-own="{&quot;hinglish&quot;: &quot;Trigonometry और geometry की revision&quot;, &quot;english&quot;: &quot;Trigonometry and Geometry Revision&quot;, &quot;marathi&quot;: &quot;त्रिकोणमिती आणि भूमितीची उजळणी&quot;, &quot;bengali&quot;: &quot;ত্রিকোণমিতি আর জ্যামিতির পুনরালোচনা&quot;, &quot;telugu&quot;: &quot;త్రికోణమితి, జ్యామితి పునశ్చరణ&quot;, &quot;tamil&quot;: &quot;முக்கோணவியல், வடிவியல் மீள்பார்வை&quot;, &quot;hindi&quot;: &quot;त्रिकोणमिति और ज्यामिति की दोहराई&quot;, &quot;printed&quot;: &quot;त्रिकोणमिति और ज्यामिति की दोहराई&quot;, &quot;lang&quot;: &quot;hi&quot;}">त्रिकोणमिति और ज्यामिति की दोहराई</a> <span data-ui="equations count" data-ui-values="{&quot;count&quot;: 12}">12 equations</span></div></li>
+</ul></section>
+<section lang="mr"><h3>मराठी</h3>
+<ul class="rows">
+<li><div class="about"><a href="mr/" data-ui-own="{&quot;english&quot;: &quot;Revision of equations&quot;, &quot;hinglish&quot;: &quot;Equations का revision&quot;, &quot;hindi&quot;: &quot;समीकरणों की दोहराई&quot;, &quot;bengali&quot;: &quot;সমীকরণের পুনরালোচনা&quot;, &quot;telugu&quot;: &quot;సమీకరణాల పునశ్చరణ&quot;, &quot;tamil&quot;: &quot;சமன்பாடுகளின் மீள்பார்வை&quot;, &quot;marathi&quot;: &quot;समीकरणांची उजळणी&quot;, &quot;printed&quot;: &quot;समीकरणांची उजळणी&quot;, &quot;lang&quot;: &quot;mr&quot;}">समीकरणांची उजळणी</a> <span data-ui="equations count" data-ui-values="{&quot;count&quot;: 9}">9 equations</span></div></li>
+</ul></section>
+<section lang="bn"><h3>বাংলা</h3>
+<ul class="rows">
+<li><div class="about"><a href="bn/" data-ui-own="{&quot;english&quot;: &quot;Revision of equations&quot;, &quot;hinglish&quot;: &quot;Equations का revision&quot;, &quot;hindi&quot;: &quot;समीकरणों की दोहराई&quot;, &quot;marathi&quot;: &quot;समीकरणांची उजळणी&quot;, &quot;telugu&quot;: &quot;సమీకరణాల పునశ్చరణ&quot;, &quot;tamil&quot;: &quot;சமன்பாடுகளின் மீள்பார்வை&quot;, &quot;bengali&quot;: &quot;সমীকরণের পুনরালোচনা&quot;, &quot;printed&quot;: &quot;সমীকরণের পুনরালোচনা&quot;, &quot;lang&quot;: &quot;bn&quot;}">সমীকরণের পুনরালোচনা</a> <span data-ui="equations count" data-ui-values="{&quot;count&quot;: 9}">9 equations</span></div></li>
+</ul></section>
+<section lang="te"><h3>తెలుగు</h3>
+<ul class="rows">
+<li><div class="about"><a href="te/" data-ui-own="{&quot;english&quot;: &quot;Revision of equations&quot;, &quot;hinglish&quot;: &quot;Equations का revision&quot;, &quot;hindi&quot;: &quot;समीकरणों की दोहराई&quot;, &quot;marathi&quot;: &quot;समीकरणांची उजळणी&quot;, &quot;bengali&quot;: &quot;সমীকরণের পুনরালোচনা&quot;, &quot;tamil&quot;: &quot;சமன்பாடுகளின் மீள்பார்வை&quot;, &quot;telugu&quot;: &quot;సమీకరణాల పునశ్చరణ&quot;, &quot;printed&quot;: &quot;సమీకరణాల పునశ్చరణ&quot;, &quot;lang&quot;: &quot;te&quot;}">సమీకరణాల పునశ్చరణ</a> <span data-ui="equations count" data-ui-values="{&quot;count&quot;: 9}">9 equations</span></div></li>
+</ul></section>
+<section lang="ta"><h3>தமிழ்</h3>
+<ul class="rows">
+<li><div class="about"><a href="ta/" data-ui-own="{&quot;english&quot;: &quot;Revision of equations&quot;, &quot;hinglish&quot;: &quot;Equations का revision&quot;, &quot;hindi&quot;: &quot;समीकरणों की दोहराई&quot;, &quot;marathi&quot;: &quot;समीकरणांची उजळणी&quot;, &quot;bengali&quot;: &quot;সমীকরণের পুনরালোচনা&quot;, &quot;telugu&quot;: &quot;సమీకరణాల పునశ్చరణ&quot;, &quot;tamil&quot;: &quot;சமன்பாடுகளின் மீள்பார்வை&quot;, &quot;printed&quot;: &quot;சமன்பாடுகளின் மீள்பார்வை&quot;, &quot;lang&quot;: &quot;ta&quot;}">சமன்பாடுகளின் மீள்பார்வை</a> <span data-ui="equations count" data-ui-values="{&quot;count&quot;: 9}">9 equations</span></div></li>
+</ul></section>
+</div></section>
+<section id="help" class="sheet light" data-ui-label="help" aria-label="Help"><div class="in help">
+<div>
+<h2 data-ui="how to listen">कैसे सुनें</h2>
+<ol>
+<li><span data-ui="listen to all">“पूरा page सुनें या रोकें” दबाएँ। वही button दोबारा दबाने पर आवाज़ रुकती है।</span></li>
+<li><span data-ui="listen inside">किसी equation पर tap करें, TalkBack में दो बार। फिर buttons से उसके अंदर जाएँ और एक-एक part सुनें।</span></li>
+<li><span data-ui="keep on phone">Home screen पर रखने के लिए browser के menu में Add to Home screen चुनें।</span></li>
+<li><span data-ui="without internet">जो page आप एक बार खोल चुके हैं, वह बिना internet के भी खुलता है।</span></li>
+</ol>
+</div>
+<div>
+<h2 data-ui="still to do">अभी क्या बाकी है</h2>
+<p data-ui="not checked yet">यह शुरुआती version है। इसे अभी किसी blind student ने नहीं परखा है, और बोलने के words भी किसी ने check नहीं किए हैं। मराठी, बांग्ला, तेलुगु और तमिल के words उस language के जानकार से check करवाने बाकी हैं।</p>
+<p data-ui="about">Sumjho हिंदी, English, मराठी, बांग्ला, तेलुगु और तमिल की maths की किताबों के pages words और equations के साथ पढ़कर सुनाता है, और हर equation को एक-एक part में खोलता है।</p>
+</div>
+</div></section>
+</main>
+<script src="language.js"></script>
+<script>
+// Own books need the Sumjho server. On a plain website this part stays hidden.
+const own = document.getElementById("own");
+const tray = document.getElementById("tray");
+const start = document.getElementById("start");
+const ownStatus = document.getElementById("own-status");
+const chosen = document.getElementById("files");
+let photos = [];
+
+async function findServer() {
+  let books;
+  try {
+    ({ books } = await (await fetch("books", { cache: "no-store" })).json());
+  } catch {
+    return;
+  }
+  own.hidden = false;
+  document.getElementById("ready-first").hidden = true;
+  document.getElementById("mine").hidden = !books.length;
+  document.querySelector("#mine ul").append(...books.map(({ id, names, chapters }, index) => {
+    const item = document.createElement("li");
+    const number = document.createElement("span");
+    number.className = "number";
+    number.ariaHidden = "true";
+    number.textContent = index + 1;
+    const cover = document.createElement("img");
+    cover.src = `books/${id}/1/cover.jpg`;
+    cover.alt = "";
+    cover.loading = "lazy";
+    const about = document.createElement("div");
+    about.className = "about";
+    const link = document.createElement("a");
+    link.href = `books/${id}/`;
+    const count = document.createElement("span");
+    appLanguage.showOwn(link, names);
+    appLanguage.show(count, "chapters count", { count: chapters });
+    about.append(link, count);
+    item.append(number, cover, about);
+    return item;
+  }));
+}
+findServer();
+
+async function send(files) {
+  const form = new FormData();
+  files.forEach((file) => form.append("files", file, file.name));
+  appLanguage.show(ownStatus, "preparing");
+  start.disabled = true;
+  own.classList.add("busy");
+  try {
+    const answer = await (await fetch("books", { method: "POST", body: form })).json();
+    if (answer.id) {
+      location.href = `books/${answer.id}/#new`;
+      return;
+    }
+    appLanguage.show(ownStatus, answer.text.name, answer.text.values);
+  } catch {
+    appLanguage.show(ownStatus, "book not sent");
+  }
+  own.classList.remove("busy");
+  start.disabled = false;
+  // A disabled button loses the focus, and then a keyboard starts at the top again.
+  (photos.length ? start : chosen).focus();
+}
+
+function showTray() {
+  tray.querySelectorAll("img").forEach((picture) => URL.revokeObjectURL(picture.src));
+  tray.replaceChildren(...photos.map((file, number) => {
+    const item = document.createElement("li");
+    const picture = document.createElement("img");
+    const remove = document.createElement("button");
+    picture.src = URL.createObjectURL(file);
+    Object.assign(picture.dataset, { uiAlt: "picture of page", uiValues: JSON.stringify({ number: number + 1 }) });
+    picture.alt = appLanguage.text("picture of page", { number: number + 1 });
+    remove.type = "button";
+    appLanguage.show(remove, "remove picture", { number: number + 1 });
+    remove.addEventListener("click", () => {
+      photos.splice(number, 1);
+      showTray();
+      (tray.querySelectorAll("button")[number] ?? chosen).focus();
+    });
+    item.append(picture, remove);
+    return item;
+  }));
+  // The next thing to do is the bright button, and only one is bright.
+  start.hidden = !photos.length;
+  chosen.parentElement.classList.toggle("less", photos.length > 0);
+  appLanguage.show(document.getElementById("choose"), photos.length ? "more photos" : "choose files");
+  appLanguage.show(ownStatus, photos.length ? "pictures chosen" : "", { count: photos.length });
+}
+
+// Chapters that were saved as separate files go in the order of their names.
+const inOrder = (files) => [...files].sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }));
+function take(list) {
+  const files = inOrder(list);
+  if (!files.length || own.classList.contains("busy")) return;
+  const isPdf = (file) => file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+  const isPhoto = (file) => /^image\/(jpeg|png)$/.test(file.type);
+  if (files.every(isPdf)) {
+    send(files);
+  } else if (files.every(isPhoto)) {
+    photos.push(...files);
+    showTray();
+  } else {
+    const isKnown = files.every((file) => isPdf(file) || isPhoto(file));
+    appLanguage.show(ownStatus, isKnown ? "not together" : "wrong files");
+  }
+}
+chosen.addEventListener("change", () => {
+  const files = [...chosen.files];
+  chosen.value = "";
+  take(files);
+});
+// A file dropped beside the button would otherwise replace this page.
+const hasFiles = (event) => !own.hidden && event.dataTransfer?.types.includes("Files");
+document.addEventListener("dragover", (event) => {
+  if (!hasFiles(event)) return;
+  event.preventDefault();
+  own.classList.add("dropping");
+});
+document.addEventListener("dragleave", (event) => {
+  if (!event.relatedTarget) own.classList.remove("dropping");
+});
+document.addEventListener("drop", (event) => {
+  if (!hasFiles(event)) return;
+  event.preventDefault();
+  own.classList.remove("dropping");
+  take(event.dataTransfer.files);
+});
+own.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (photos.length) send(photos);
+});
+
+// The same words the reader page says for this equation, one part at a time.
+const PARTS = ["whole", "left", "top", "root", "bottom"];
+// Where the server makes Sarvam's voice for a line, if there is one.
+const VOICE_AT = "";
+const player = new Audio();
+const said = document.getElementById("said");
+const play = document.getElementById("play");
+let turn = 0;
+function stop() {
+  turn += 1;
+  player.pause();
+  window.speechSynthesis?.cancel();
+  play.classList.remove("on");
+  appLanguage.show(play.lastElementChild, "hear example");
+}
+// A voice needs a capital A to say the letter a. On the screen it stands as in the equation.
+function showSaid(id) {
+  appLanguage.show(said, `example ${id}`);
+  said.textContent = said.textContent.replace(/(?<![A-Za-z])A(?![A-Za-z])/g, "a");
+}
+function startAgain() {
+  stop();
+  showSaid(document.querySelector("math .on").id);
+}
+document.addEventListener("languagechosen", startAgain);
+startAgain();
+function step(number) {
+  if (number === PARTS.length) return stop();
+  const mine = turn;
+  const next = () => { if (mine === turn) setTimeout(() => mine === turn && step(number + 1), 400); };
+  const id = PARTS[number];
+  const text = appLanguage.text(`example ${id}`);
+  document.querySelector("math .on")?.classList.remove("on");
+  document.getElementById(id).classList.add("on");
+  showSaid(id);
+  if (VOICE_AT) sayWithSarvam(text, next, () => mine === turn && sayOnPhone(text, next));
+  else sayOnPhone(text, next);
+}
+async function sayWithSarvam(text, next, failed) {
+  const mine = turn;
+  said.setAttribute("aria-live", "off");
+  try {
+    const answer = await fetch(VOICE_AT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, language: appLanguage.code === "en" ? "en-IN" : appLanguage.code }),
+    });
+    if (!answer.ok) throw new Error(answer.status);
+    const sound = URL.createObjectURL(await answer.blob());
+    if (mine !== turn) return;
+    player.src = sound;
+    player.onended = next;
+    await player.play();
+  } catch {
+    failed();
+  }
+}
+// Only a voice on the phone itself is used. Without one the screen reader says the line.
+function sayOnPhone(text, next) {
+  const own = window.speechSynthesis?.getVoices().find((one) => one.localService && one.lang.startsWith(appLanguage.code));
+  said.setAttribute("aria-live", own ? "off" : "polite");
+  if (!own) return setTimeout(next, 1500 + text.length * 60);
+  const line = new SpeechSynthesisUtterance(text);
+  Object.assign(line, { voice: own, lang: own.lang, onend: next, onerror: next });
+  window.speechSynthesis.speak(line);
+}
+play.addEventListener("click", () => {
+  if (play.classList.contains("on")) return stop();
+  play.classList.add("on");
+  appLanguage.show(play.lastElementChild, "stop");
+  step(0);
+});
+</script>
+</body>
+</html>
