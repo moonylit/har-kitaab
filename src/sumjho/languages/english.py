@@ -41,6 +41,7 @@ ENGLISH_TEXTS = Texts(
         "Left arrow: previous part",
         "Space: hear it again",
         "B, or the “What changed” button on a phone: hear only the difference from the equation before",
+        "G, or the “Hear the graph” button on a phone: for an equation such as y = 2x + 3, a tone follows the curve from the left ear to the right, higher where the curve is higher. Then its shape and its points are said. Press it again to stop",
         "Enter, or the “Ask a question” button on a phone: ask about a part, such as “say the second denominator”, “what is the power of x” or “say the denominator slowly”",
     ),
     page={
@@ -71,6 +72,7 @@ ENGLISH_TEXTS = Texts(
         "next": "Next",
         "again": "Again",
         "change": "What changed",
+        "hear graph": "Hear the graph",
         "ask": "Ask a question",
         "close": "Close",
         "question": "Write a question, such as: say the denominator again",
@@ -93,6 +95,7 @@ ENGLISH_TEXTS = Texts(
         "firstPart": "This is the first part",
     },
     asking={
+        "noGraph": "This equation has no graph that can be heard here.",
         "unreadable": "This equation could not be read",
         "as written": "This part was not fully understood, so as it is written:",
         "not equal": "Take care, the two sides do not come out equal. Check it with the book.",

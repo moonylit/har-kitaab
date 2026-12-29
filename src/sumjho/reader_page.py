@@ -14,6 +14,7 @@ from sumjho.brand import dressed
 from sumjho.changes import what_changed
 from sumjho.document import Block, Cell, Equation, Line, Prose, equations_in
 from sumjho.equation import Node, ParseError, Relation, Sym, parse
+from sumjho.graph import read_graph, say_graph
 from sumjho.languages import APP_TEXTS, LANGUAGES, STYLE_CODES, UNCHECKED, WORDINGS
 from sumjho.languages.base import ASKED_LETTERS, Language
 from sumjho.languages.english import Texts
@@ -34,6 +35,7 @@ from sumjho.working import Steps, read_division
 TEMPLATE = Path(__file__).with_name("reader_page.html")
 QUESTIONS = Path(__file__).with_name("questions.js")
 MICROPHONE = Path(__file__).with_name("microphone.js")
+GRAPH = Path(__file__).with_name("graph.js")
 SHOWN_PART = Path(__file__).with_name("shown_part.js")
 HINDI_PAGE = LANGUAGES["hi"]
 # Our other texts that the reading page uses too.
@@ -199,6 +201,20 @@ def _picture(latex: str) -> str:
         return f"<code>{html.escape(latex)}</code>"
 
 
+def _graph_data(latex: str, language: Language) -> str:
+    """What the page needs to play and draw the graph of the equation, if it has one."""
+    graph = read_graph(latex)
+    if graph is None:
+        return ""
+    curve = {
+        "heights": graph.heights,
+        "xAxis": graph.x_axis,
+        "yAxis": graph.y_axis,
+        "said": {style: say_graph(graph, style) for style in language.styles},
+    }
+    return _data("graph", curve)
+
+
 def _equation_html(latex: str, language: Language) -> str:
     trees = {style: equation_tree(latex, style, language) for style in language.styles}
     text = next(iter(trees.values()))["text"]
@@ -207,7 +223,8 @@ def _equation_html(latex: str, language: Language) -> str:
     return (
         '<span class="equation" tabindex="0" role="application" '
         f'aria-roledescription="{texts.page["equation"]}" '
-        f'aria-label="{html.escape(text)}"{_data("parts", trees)}><span aria-hidden="true">{picture}</span></span>'
+        f'aria-label="{html.escape(text)}"{_data("parts", trees)}'
+        f'{_graph_data(latex, language)}><span aria-hidden="true">{picture}</span></span>'
     )
 
 
@@ -667,6 +684,7 @@ def reader_page(
         .replace("{{foot}}", foot)
         .replace("{{questions}}", QUESTIONS.read_text(encoding="utf-8"))
         .replace("{{shown part}}", SHOWN_PART.read_text(encoding="utf-8"))
+        .replace("{{graph}}", GRAPH.read_text(encoding="utf-8"))
         .replace("{{microphone}}", MICROPHONE.read_text(encoding="utf-8"))
         .replace(
             "{{words}}",

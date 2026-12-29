@@ -140,10 +140,20 @@ main:has(#controls:not([hidden])) #open-equation { visibility: hidden; }
 #change { --icon: var(--i-change); }
 #ask-open { --icon: var(--i-ask); }
 #controls-close { --icon: var(--i-close); }
+/* The curve is drawn below its button once it is heard. */
+#controls > button#hear-graph { --icon: var(--i-graph); grid-column: 1 / -1; }
+#graph { position: relative; grid-column: 1 / -1; height: clamp(4rem, 14vh, 9rem); margin: .25rem .5rem; }
+#graph svg { display: block; width: 100%; height: 100%; overflow: visible; }
+#graph svg * { fill: none; stroke: var(--violet); stroke-width: 5px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+#graph line { stroke-width: 1.5px; }
+/* On a low screen the equation itself matters more. */
+@media (max-height: 42em) { #graph { display: none; } }
+@media (max-height: 46em) { #controls[data-layout~="pairs"] > #graph { display: none; } }
+#curve-place { position: absolute; width: 1.1rem; height: 1.1rem; border: 3px solid var(--violet); border-radius: 50%; translate: -50% -50%; background: var(--lavender); }
 #mic { --icon: var(--i-mic); }
 #ask { grid-column: 1 / -1; }
 /* While a question is asked, only what is needed for it is on the screen. */
-#controls:has(#ask:not([hidden])) > button:not(#ask-open, #controls-close) { display: none; }
+#controls:has(#ask:not([hidden])) > :is(button:not(#ask-open, #controls-close), #graph) { display: none; }
 #controls:has(#ask:not([hidden])) > button#ask-open { grid-column: span 9; }
 #ask button, #ask input { width: 100%; min-height: 52px; margin: .35rem 0; }
 #ask p { margin: .35rem 0; font-size: 1.1rem; }
@@ -276,6 +286,12 @@ main:has(#controls:not([hidden])) #spoken { max-height: max(2.6em + 1.4rem + var
 <button type="button" id="change" data-key="KeyB">{{change}}</button>
 <button type="button" id="ask-open" aria-expanded="false" aria-controls="ask">{{ask}}</button>
 <button type="button" id="controls-close"><span>{{close}}</span></button>
+<button type="button" id="hear-graph" hidden>{{hear graph}}</button>
+<!-- Only for the eyes: the tone and the words after it tell the same. -->
+<div id="graph" aria-hidden="true" hidden>
+<svg viewBox="0 0 1000 1000" preserveAspectRatio="none"><line id="x-axis" x1="0" x2="1000"/><line id="y-axis" y1="0" y2="1000"/><path id="curve"/></svg>
+<i id="curve-place"></i>
+</div>
 <form id="ask" hidden>
 <p id="ask-note"></p>
 <button type="button" id="mic" aria-describedby="ask-note" hidden>{{start talking}}</button>
@@ -402,6 +418,7 @@ function quiet() {
   isReading = false;
   reader.classList.remove("reading");
   player.pause();
+  stopTone();
   window.speechSynthesis?.cancel();
   clearTimeout(timer);
 }
@@ -547,6 +564,7 @@ function announce(text) {
 // screen reader reaches, and on the screen they stay at the bottom.
 function useControls(element) {
   if (element !== current) dropClip();
+  if (element !== current || controls.hidden) offerGraph(element);
   current?.classList.remove("current");
   current = element;
   current.classList.add("current");
@@ -816,6 +834,8 @@ document.addEventListener("keydown", (event) => {
 });
 
 async function openAsk(isOpen) {
+  // The microphone must not hear the graph.
+  stopTone();
   if (!isOpen) dropClip();
   askForm.hidden = !isOpen;
   askOpen.setAttribute("aria-expanded", String(isOpen));
@@ -837,6 +857,8 @@ askForm.addEventListener("submit", (event) => {
   event.preventDefault();
   if (question.value.trim() && ask(question.value)) question.value = "";
 });
+
+{{graph}}
 
 {{microphone}}
 
@@ -933,6 +955,7 @@ equations.forEach((element, number) => {
     " ": () => go(path),
     // The place of the key, so it also works on a Hindi keyboard.
     KeyB: sayChange,
+    KeyG: () => toggleGraph(element),
   };
   moves.set(element, keys);
   places.set(element, { at, go, path: () => path });
@@ -979,6 +1002,7 @@ function label() {
     element.lang = languageOf(text);
     element.setAttribute("aria-roledescription", TEXTS[element.lang === CODES[style] ? style : PRINTED].page.equation);
     element.setAttribute("aria-label", pageSays(text) ? `${number + 1}` : text);
+    if (graphs.has(element)) element.setAttribute("aria-description", `${TEXTS[style].page["hear graph"]}: G`);
   });
 }
 
@@ -1139,6 +1163,7 @@ function useSpeed(chosen) {
 function changeSpeed(step) {
   useSpeed(SPEEDS[Math.min(Math.max(SPEEDS.indexOf(speed) + step, 0), SPEEDS.length - 1)]);
   remember(SPEED_KEY, speed);
+  stopTone();
   // A recording changes while it plays, but the voice of a phone must say its line again.
   if (isReading && !isOn(voice)) readFrom(lineNow);
   player.playbackRate = speed;
