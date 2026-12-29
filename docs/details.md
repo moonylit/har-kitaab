@@ -1,18 +1,6 @@
-# Sumjho
+# Sumjho in detail
 
-**Maths you can hear.** Sumjho takes a scanned maths book and turns it into a book a blind
-student can listen to: one button reads the whole page aloud, words and equations together,
-and every equation opens part by part. It started with Hindi and also reads books in English,
-Marathi, Bengali, Telugu and Tamil.
-
-The name is "sum" + "samjho" (understand). In the logo the dot of the j is a plus sign and
-the o is a play button.
-
-![The home page: the name, one large button for a PDF or photos, and an equation to listen to](docs/home.png)
-
-![The reading page: the scan beside its text, an equation opened part by part, and the player below](docs/reading.png)
-
-**Who it's for:** blind students who study maths in Indian languages.
+Every feature, test and limit, longer than in the [README](../README.md).
 
 **Status:** nine pages work on a computer. No blind student has tried it yet.
 
@@ -56,7 +44,7 @@ Result of one run on 2026-12-25: **GO**, with 49 of 50 scan equations right (40 
 | Scan | 47 of 50 | 49 of 50 | 1 |
 | Clean | 49 of 50 | 50 of 50 | 0 |
 
-Four rows were not exact matches. Claude suggested how to mark them and Ayaan approved
+Four rows were not exact matches. An AI assistant suggested how to mark them and Ayaan approved
 the marks, so they were not judged independently:
 
 - p3 scan, number 2: wrong. Sarvam wrote `2X` where the book has `2x`.
@@ -144,7 +132,7 @@ has two styles, the language's own words and English.
 | Telugu | ఎక్స్ వర్గం ప్లస్ 5 ఎక్స్ సమానం 0 |
 | Tamil | x வர்க்கம் கூட்டல் 5 x சமம் 0 |
 
-- **No speaker of these four languages has checked the words yet.** Claude wrote them.
+- **No speaker of these four languages has checked the words yet.** An AI assistant wrote them.
 - Digits of the script, such as ३ or ৩, are read as numbers.
 - Tamil equations keep English letters, because Tamil writes b and p, or d and t, alike.
 - `data/language_pages/` has one page of our own in each language, with the 8 equations of
@@ -195,7 +183,7 @@ audio is not kept in this repo.
 from the PDF, not from photos. The code finds 209 equations, and they match the book. One
 more, the quadratic formula in the summary, lost its fraction line in Sarvam's text, so it
 is shown as plain text. The rules were improved while looking at this chapter, so another
-book may do worse. Claude compared the pages; no person has checked them yet. The book is
+book may do worse. An AI assistant compared the pages; no person has checked them yet. The book is
 not kept in this repo.
 
 **Not tried yet:** photos from a real phone, a screen reader, and listening by blind readers.
@@ -206,7 +194,7 @@ not kept in this repo.
 python scripts/make_site.py --serve --books 40 --live-words 20 --live-voice 20
 ```
 
-The home page then takes a PDF, or many photos of pages at once, chosen or dropped on it. The number is the most pages
+The home page then takes a PDF, or many photos of pages at once, chosen with one button or dropped on it. The number is the most pages
 that may be sent to Sarvam; the cost is shown and agreed to first.
 
 - A PDF is split into chapters by its bookmarks, or by lines such as "अध्याय 4" and "Chapter 4".
@@ -270,8 +258,9 @@ script says so and asks first.
 - A question that was not understood is repeated, so its typed words go to Sarvam as well.
 - A screen reader keeps its own voice.
 
-**Not tried yet:** the real Sarvam voice this way. The tests use a made-up one. The two new
-texts in Marathi, Bengali, Telugu and Tamil have not been checked by a speaker.
+**Tried once:** on 29 December 2026 it read a whole page of an uploaded Hindi book on a laptop, and
+Ayaan found that it worked. The other uses are not tried yet; the tests use a made-up voice. The two
+new texts in Marathi, Bengali, Telugu and Tamil have not been checked by a speaker.
 
 ## What a scanned exam book has
 
@@ -433,7 +422,3 @@ them. Without this server, the page says that voice is off.
 **Not tried yet:** a real question sent to Sarvam, a screen reader, and a real phone. The
 tests use a made-up microphone and made-up answers from Sarvam. A public website would need
 its own HTTPS server for the key, with a limit on how much each visitor can ask.
-
-Built for the Sarvam year-end hackathon.
-
-Built with Claude Code
