@@ -199,6 +199,8 @@ async function send(files) {
   }
   own.classList.remove("busy");
   start.disabled = false;
+  // A disabled button loses the focus, and then a keyboard starts at the top again.
+  (photos.length ? start : document.getElementById("pdf")).focus();
 }
 
 function showTray() {

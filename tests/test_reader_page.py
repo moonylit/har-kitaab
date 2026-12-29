@@ -8,8 +8,7 @@ import pytest
 
 from sumjho.document import equations_in, read_document, to_latex
 from sumjho.equation import parse
-from sumjho.languages import WORDINGS
-from sumjho.languages.hindi import HINDI_PAGE
+from sumjho.languages import LANGUAGES, WORDINGS
 from sumjho.languages.hinglish import ASKING
 from sumjho.pages import find_edge
 from sumjho.reader_page import (
@@ -20,6 +19,8 @@ from sumjho.reader_page import (
 
 TABLE = "<table><tr><td>29</td><td>3/5</td></tr></table>"
 QUADRATIC = r"x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}"
+
+HINDI_PAGE = LANGUAGES["hi"]
 
 
 def texts(tree):

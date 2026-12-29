@@ -3,9 +3,32 @@
 import re
 from dataclasses import dataclass, field
 
-from sumjho.languages.english import ENGLISH_PARTS, ENGLISH_TEXTS, Texts
+from sumjho.languages.english import ENGLISH_PARTS, Texts
 
-__all__ = ["ENGLISH_PARTS", "Language", "QuestionWords"]
+__all__ = ["ENGLISH_PARTS", "STYLE_CODES", "Language", "QuestionWords", "script_of"]
+
+# The styles in which a page can be shown and heard, and the language each one is in.
+STYLE_CODES = {
+    "hinglish": "hi",
+    "hindi": "hi",
+    "english": "en",
+    "marathi": "mr",
+    "bengali": "bn",
+    "telugu": "te",
+    "tamil": "ta",
+}
+# The letters of a language, without the signs that others borrow, such as "।".
+SCRIPTS = {
+    "hi": "\u0900-\u0963\u0966-\u097f",  # Marathi has the same ones.
+    "bn": "\u0980-\u09ff",
+    "te": "\u0c00-\u0c7f",
+    "ta": "\u0b80-\u0bff",
+}
+
+
+def script_of(text: str) -> str:
+    """The language whose letters these are, or nothing if they are only Latin ones."""
+    return next((c for c, s in SCRIPTS.items() if re.search(f"[{s}]", text)), "")
 
 
 @dataclass(frozen=True)
@@ -21,8 +44,6 @@ class QuestionWords:
 class Language:
     code: str
     name: str
-    # Styles of speaking an equation and their buttons. The first one is the default.
-    styles: dict[str, str]
     # The style in which the words of the book stay as they are printed.
     printed: str
     help: tuple[str, ...]
@@ -37,7 +58,9 @@ class Language:
 
     # For each style, the words of the book in it. Without them the page stays as printed.
     translations: dict[str, dict[str, str]] = field(default_factory=dict)
-    # Our own texts in another style of this language, such as Hinglish.
+    # Filled in __init__.py, where all languages are known: the names on the buttons of the
+    # styles, the first one being the default, and our own texts in each of them.
+    styles: dict[str, str] = field(default_factory=dict)
     style_texts: dict[str, Texts] = field(default_factory=dict)
 
     @property
@@ -45,18 +68,14 @@ class Language:
         """What the book is printed in."""
         return f"{self.code}-IN"
 
-    @property
-    def spoken_code(self) -> str:
-        """What is spoken outside the English style; an English book is heard in Hindi."""
-        return "hi" if self.code == "en" else self.code
-
-    def texts(self, style: str) -> "Texts | Language":
+    def texts(self, style: str) -> Texts:
         """The help, buttons and messages of the page while this style is chosen."""
-        return (
-            ENGLISH_TEXTS if style == "english" else self.style_texts.get(style, self)
-        )
+        return self.style_texts[style]
 
     def voice_code(self, text: str, style: str) -> str:
-        """An English voice cannot say words of the book that are not translated."""
-        is_english = style == "english" and not re.search(r"[\u0900-\u0d7f]", text)
-        return "en-IN" if is_english else f"{self.spoken_code}-IN"
+        """A voice cannot say words in the letters of another language."""
+        chosen, script = STYLE_CODES[style], script_of(text)
+        if script and script != ("hi" if chosen == "mr" else chosen):
+            is_ours = script == ("hi" if self.code == "mr" else self.code)
+            chosen = self.code if is_ours else script
+        return f"{chosen}-IN"

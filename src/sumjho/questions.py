@@ -42,11 +42,7 @@ PARTS = ("numerator", "denominator", "root", "power", "change")
 
 def keyterms(language: Language) -> list[str]:
     """The English words, and those of the pure style of the language."""
-    names = next(
-        n
-        for style, n in reversed(language.asking["names"].items())
-        if style != "english"
-    )
+    names = language.asking["names"][language.printed]
     return [*KEYTERMS, *(names[part] for part in PARTS)]
 
 
@@ -62,7 +58,7 @@ def words_in(client: SarvamAI, clip: bytes, kind: str, language: Language) -> st
             file=(CLIP_NAMES[kind], clip, kind),
             model=MODEL,
             mode="codemix",
-            language_code=f"{language.spoken_code}-IN",
+            language_code=language.sarvam_code,
             keyterms=keyterms(language),
             request_options={"max_retries": 0, "timeout_in_seconds": TIMEOUT_SECONDS},
         )

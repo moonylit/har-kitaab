@@ -17,11 +17,14 @@ ASKED = re.compile(r'(<[^<>]*\sdata-ui="([^"]*)"[^<>]*>)(?=</)')
 ASKED_BY = {"label": "aria-label", "alt": "alt", "content": "content"}
 ASKED_ATTRIBUTE = re.compile(rf'\sdata-ui-({"|".join(ASKED_BY)})="([^"]*)"')
 # The names we give to parts of a book, as they may stand in an older book.json.
-OUR_NAMES = ("first pages", "some pages", "all pages", "my book", "chapter number")
+OUR_NAMES = (
+    *("first pages", "some pages", "all pages", "chapter number"),
+    *("my book", "my book number"),
+)
 
 
 def text(name: str, style: str = FIRST, **values: object) -> str:
-    texts = APP_TEXTS.get(style, APP_TEXTS["english"])
+    texts = APP_TEXTS[style]
     is_one = values.get("count") == 1 and f"{name} (one)" in texts
     return texts[f"{name} (one)" if is_one else name].format(**values)
 
@@ -67,6 +70,11 @@ def names_in(title: str) -> dict[str, str]:
             if found := re.fullmatch(pattern, title):
                 return {s: text(name, s, **found.groupdict()) for s in APP_TEXTS}
     return {}
+
+
+def is_my_book(title: str) -> bool:
+    """A book of photos, which got its name from us."""
+    return names_in(title).get(FIRST, "").startswith(text("my book"))
 
 
 def own_names(title: str, names: dict[str, str], code: str = "") -> dict[str, str]:

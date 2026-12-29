@@ -37,11 +37,15 @@ def words_of(line: Line) -> str:
     return " ".join(text.split())
 
 
+def has_own_words(line: Line, language: str = "hi") -> bool:
+    is_ours = ENGLISH_WORD if language == "en" else INDIAN
+    return any(isinstance(part, Prose) and is_ours.search(part.text) for part in line)
+
+
 def can_be_translated(line: Line, language: str = "hi") -> bool:
     """A sentence whose own words look like a mark could not be put together again."""
     words = [part.text for part in line if isinstance(part, Prose)]
-    is_ours = ENGLISH_WORD if language == "en" else INDIAN
-    return any(map(is_ours.search, words)) and not any(map(MARK.search, words))
+    return has_own_words(line, language) and not any(map(MARK.search, words))
 
 
 def in_other_words(line: Line, words: str) -> Line:
@@ -77,6 +81,11 @@ def save(file: Path, translations: Translations) -> None:
 def missing(words: Iterable[str], style: str, translations: Translations) -> list[str]:
     known = translations.get(style, {})
     return [text for text in dict.fromkeys(words) if text not in known]
+
+
+def styles_from(language: str) -> list[str]:
+    """What this model is used for; the other styles come from rewording.py."""
+    return ["english", "hinglish"] if language == "hi" else ["english"]
 
 
 def cost_in_rupees(words: list[str], translations: Translations, styles: list) -> float:

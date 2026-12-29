@@ -16,7 +16,7 @@ from pathlib import Path
 
 from sumjho import audio, book, reader, translation
 from sumjho.document import Block, read_document
-from sumjho.languages import LANGUAGES, WORDINGS
+from sumjho.languages import LANGUAGES, STYLE_CODES, WORDINGS
 from sumjho.library import RUPEES_PER_PAGE, Library
 from sumjho.questions import QuestionDesk, cost_in_rupees
 from sumjho.reader_page import reading_texts, spoken_texts, words_to_translate
@@ -90,8 +90,10 @@ def translate_pages(readings: dict[str, list[Block]]) -> None:
     for page in SITE_PAGES:
         words[page.language] += words_to_translate(page.title, [readings[page.name]])
     cost = sum(
-        translation.cost_in_rupees(words[code], saved[code], list(language.styles))
-        for code, language in LANGUAGES.items()
+        translation.cost_in_rupees(
+            words[code], saved[code], translation.styles_from(code)
+        )
+        for code in LANGUAGES
     )
     if not cost:
         print("All the words are already translated. Nothing to pay.")
@@ -103,7 +105,7 @@ def translate_pages(readings: dict[str, list[Block]]) -> None:
             client,
             words[code],
             language.sarvam_code,
-            list(language.styles),
+            translation.styles_from(code),
             TRANSLATIONS / f"{code}.json",
         )
         print(f"{code}: {len(lost)} sentences lost an equation and stay as printed")
@@ -116,7 +118,7 @@ def make_voices(readings: dict[str, list[Block]], styles: list[str]) -> None:
     for page in SITE_PAGES:
         language, blocks = language_of(page, saved), readings[page.name]
         for style in styles or [next(iter(language.styles))]:
-            if style not in language.styles:
+            if style != "english" and STYLE_CODES[style] != language.code:
                 continue
             for text in (
                 *spoken_texts(blocks, style, language),

@@ -173,8 +173,21 @@ class Library:
             text = "\n".join(block.get("text") or "" for block in blocks)
             if found := language_in(text):
                 self.set_language(code, found)
+                if found == "en":
+                    self._read_again(picture)
                 return LANGUAGES[found]
         raise NotABook("which language")
+
+    def _read_again(self, picture: Path) -> None:
+        """Without a language Sarvam expects Indian letters, and asks for en-IN in English.
+
+        So the page that showed the language is read once more, if one is left to be sent.
+        """
+        with self.lock:
+            if self.left < 1:
+                return
+            self.left -= 1
+        reader.set_aside(book.raw_folder(picture, self.results))
 
     def _sort(self, uploads: list[Upload], folder: Path) -> dict:
         pages: list[list] = []
@@ -206,7 +219,10 @@ class Library:
             raise NotABook("too many pages", most=MOST_PAGES)
         if photos:
             chapters = parts(photos, app_texts.text("all pages", "hindi"))
-        my_book = app_texts.text("my book", "hindi")
+        # Books of photos have no name, so a number tells them apart.
+        titles = [one["title"] for one in self.books()]
+        number = sum(map(app_texts.is_my_book, titles)) + 1
+        my_book = app_texts.text("my book number", "hindi", number=number)
         return {
             "title": Path(uploads[0].name).stem if len(pdfs) == 1 else my_book,
             "pages": pages,
@@ -457,7 +473,6 @@ class Library:
         for style, name in app_texts.names_in(title).items():
             words[style] = words.get(style, {}) | {title: name}
         language = replace(language, translations=words)
-        ask_at = "/question" if language.code == "hi" else f"/question/{language.code}"
         items = "\n".join(
             f'<li><a href="/books/{code}/#read-{n}" {self._name(c["title"], language)}'
             f"{' aria-current="page"' if n == number else ''}>"
@@ -480,7 +495,7 @@ class Library:
             top=f'<p><a href="/books/{code}/" {self._name(about["title"], language)}>'
             f"{html.escape(about['title'])}</a></p>",
             foot=app_texts.with_texts(side),
-            ask_at=ask_at,
+            ask_at="/question",
             voice_at=self.voice_at,
             scans=scans,
             language=language,

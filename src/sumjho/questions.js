@@ -56,7 +56,7 @@ const NUMBER_WORDS = [
 ];
 const AROUND_A_NUMBER = "नंबर, नम्बर, वाला, वाली, वाले, ऑप्शन, number, nambar, wala, wali, wale, option, the";
 
-// Words of the page's own language, on top of the ones above.
+// Words of the language of each style, on top of the ones above.
 const OWN = {{words}};
 
 // The same word has several spellings: with or without a dot, ँ or ं, any digits.
@@ -68,16 +68,23 @@ function wordsOf(text) {
 }
 
 const listOf = (text) => text.split(",").map((phrase) => wordsOf(phrase).join(" "));
-const PHRASES = new Map([ASK_WORDS, OWN.ask].flatMap(Object.entries)
-  .flatMap(([asked, text]) => listOf(text).map((phrase) => [phrase, asked])));
-const LETTERS = new Map([LETTER_WORDS, OWN.letters].flatMap(Object.entries)
-  .flatMap(([letter, text]) => listOf(text).map((word) => [word, letter])));
 const counted = (texts) => texts
   .flatMap((text, index) => listOf(text).map((word) => [word, index + 1]));
-const ORDERS = new Map([...counted(ORDER_WORDS), ...counted(OWN.orders)]);
-const NUMBERS = new Map([...counted(NUMBER_WORDS), ...counted(OWN.numbers), ...counted(OWN.orders)]);
 const BESIDE_NUMBER = new Set(listOf(AROUND_A_NUMBER));
-const LONGEST = Math.max(...[...PHRASES.keys()].map((phrase) => phrase.split(" ").length));
+let PHRASES;
+let LETTERS;
+let ORDERS;
+let NUMBERS;
+let LONGEST;
+function useQuestionWords(own) {
+  PHRASES = new Map([ASK_WORDS, own.ask].flatMap(Object.entries)
+    .flatMap(([asked, text]) => listOf(text).map((phrase) => [phrase, asked])));
+  LETTERS = new Map([LETTER_WORDS, own.letters].flatMap(Object.entries)
+    .flatMap(([letter, text]) => listOf(text).map((word) => [word, letter])));
+  ORDERS = new Map([...counted(ORDER_WORDS), ...counted(own.orders)]);
+  NUMBERS = new Map([...counted(NUMBER_WORDS), ...counted(own.numbers), ...counted(own.orders)]);
+  LONGEST = Math.max(...[...PHRASES.keys()].map((phrase) => phrase.split(" ").length));
+}
 
 // "do" is two in Hindi but also ends "bata do", so a number has to stand alone.
 function numberIn(text) {

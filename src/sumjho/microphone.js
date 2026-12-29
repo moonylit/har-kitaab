@@ -4,12 +4,18 @@ let recorder = null;
 let isBusy = false;
 let maxSeconds = 0;
 
+// Each language has its own address, because Sarvam is told what is spoken.
+const askAt = () => {
+  const code = CODES[style].slice(0, 2);
+  return code === "hi" ? ASK_AT : `${ASK_AT}/${code}`;
+};
+
 // Without the server, or on a page without a microphone, only typed questions work.
 async function voiceQuestions() {
   const off = { on: false, seconds: 0 };
   if (!ASK_AT || !navigator.mediaDevices || !window.MediaRecorder) return off;
   try {
-    const answer = await fetch(ASK_AT, { cache: "no-store" });
+    const answer = await fetch(askAt(), { cache: "no-store" });
     return answer.ok ? await answer.json() : off;
   } catch {
     return off;
@@ -71,7 +77,7 @@ async function send(clip, about) {
   let text = null;
   let isUsedUp = false;
   try {
-    const answer = await fetch(ASK_AT, { method: "POST", body: clip });
+    const answer = await fetch(askAt(), { method: "POST", body: clip });
     if (answer.ok) ({ text } = await answer.json());
     else isUsedUp = answer.status === 402;
   } catch (error) {

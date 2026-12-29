@@ -61,7 +61,6 @@ def test_an_english_book_goes_from_the_upload_to_the_chosen_style(books):
     assert "अगर x बराबर है two, तो y find कीजिए।" in page
     assert "If x is equal to 2, find y." in page
     assert word_styles(page)["translated"] == ["hinglish"]
-    assert "/question/en" in page
 
 
 def test_a_chapter_that_was_read_before_gets_its_words_without_reading_again(

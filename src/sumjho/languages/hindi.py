@@ -1,9 +1,6 @@
 """The texts of a page in Hindi. Its three speaking styles are in wording.py."""
 
-from dataclasses import replace
-
 from sumjho.languages.base import ENGLISH_PARTS, Language
-from sumjho.languages.hinglish import hinglish_texts
 
 UNREADABLE = "यह समीकरण पढ़ा नहीं जा सका"
 CLASSES = {"VI": 6, "VII": 7, "VIII": 8, "IX": 9, "X": 10, "XI": 11, "XII": 12}
@@ -20,12 +17,11 @@ READ_AS = (
     *((rf"कक्षा {roman}(?=\s)", f"कक्षा {n}") for roman, n in CLASSES.items()),
 )
 
-HINDI = Language(
+HINDI_PAGE = Language(
     code="hi",
     read_as=READ_AS,
     name="हिंदी",
     printed="hindi",
-    styles={"hinglish": "हिंग्लिश", "hindi": "शुद्ध हिंदी", "english": "English"},
     help=(
         "“पूरा पन्ना सुनें या रोकें” बटन: पूरा पन्ना ऊपर से नीचे तक सुनें, लिखी हुई बातें भी और समीकरण भी। वही बटन दोबारा दबाने पर आवाज़ रुकती है, और फिर वहीं से चलती है",
         "किसी भी लाइन पर क्लिक या टैप करें: पढ़ना वहीं से शुरू होता है। उसी लाइन पर दोबारा करने से रुकता है",
@@ -154,8 +150,6 @@ HINDI = Language(
     },
 )
 
-HINDI_PAGE = replace(HINDI, style_texts={"hinglish": hinglish_texts(HINDI)})
-
 # Our own texts outside the reading page. An element asks for one by its name, as in
 # data-ui="my books". A name with " (one)" is taken when the count is 1.
 APP = {
@@ -238,7 +232,7 @@ APP = {
     "not a picture": "फ़ाइल {number} न PDF है, न JPEG या PNG फ़ोटो।",
     "dark photo": "फ़ोटो {number} में रोशनी कम है, समीकरण ग़लत पढ़े जा सकते हैं। उसे ज़्यादा रोशनी में दोबारा लें।",
     "not together": "PDF और फ़ोटो एक साथ नहीं, अलग-अलग किताब में डालें।",
-    "locked file": "“{file}” नहीं खुली। शायद उस पर पासवर्ड है।",
+    "locked file": "“{file}” नहीं खुली। शायद वह ख़राब है या उस पर पासवर्ड है।",
     "too many pages": "किताब में {most} से ज़्यादा पन्ने हैं।",
     "too big": "किताब 200 MB से बड़ी है। उसे हिस्सों में डालें।",
     "dark pages": "पन्ना {numbers} बहुत गहरा है, इसलिए नहीं भेजा गया।",
@@ -252,8 +246,13 @@ APP = {
     "some pages": "पन्ने {first} से {last}",
     "all pages": "सारे पन्ने",
     "my book": "मेरी किताब",
+    "my book number": "मेरी किताब {number}",
     "chapter number": "अध्याय {number}",
     # In the reading page
     "sentences stay": "ध्यान दें: इस पन्ने के कुछ वाक्य अभी किताब की अपनी भाषा में ही हैं।",
     "sentences coming": "वाक्य इस भाषा में बन रहे हैं। पन्ना अपने आप बदल जाएगा।",
+    "words not checked": "इस भाषा के शब्द अभी उसके किसी जानकार ने नहीं परखे हैं।",
+    "original page": "मूल पन्ना:",
+    "who made it": "The Open University के नेतृत्व में और UK aid के सहयोग से। लाइसेंस:",
+    "what we changed": "हमने पन्ने को मशीन से पढ़कर सुनने लायक बनाया है। यह बदला हुआ पन्ना भी इसी लाइसेंस में है।",
 }

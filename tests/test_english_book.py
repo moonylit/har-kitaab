@@ -70,7 +70,7 @@ def test_an_english_page_can_be_heard_in_all_the_styles_of_a_hindi_one():
     page = reader_page("Lines", [read_document([])], language=ENGLISH)
 
     assert [*ENGLISH.styles] == [*LANGUAGES["hi"].styles]
-    assert 'const LANGUAGE = "hi";' in page
+    assert 'const PRINTED = "english";' in page
     assert ENGLISH.voice_code("Find y.", "english") == "en-IN"
     assert ENGLISH.voice_code("Find y.", "hindi") == "hi-IN"
     assert ENGLISH.voice_code("Find y.", "hinglish") == "hi-IN"

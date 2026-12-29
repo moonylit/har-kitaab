@@ -12,7 +12,7 @@ from pathlib import Path
 
 from sumjho import audio, book, reader, translation
 from sumjho.document import Block, read_document
-from sumjho.languages import LANGUAGES, WORDINGS
+from sumjho.languages import LANGUAGES, STYLE_CODES, WORDINGS
 from sumjho.languages.base import Language
 from sumjho.reader_page import (
     reader_page,
@@ -91,7 +91,8 @@ def translate(books: dict[str, list[list[Block]]], language: Language) -> None:
     words = [
         w for name, pages in books.items() for w in words_to_translate(name, pages)
     ]
-    file, styles = TRANSLATIONS / f"{language.code}.json", list(language.styles)
+    file = TRANSLATIONS / f"{language.code}.json"
+    styles = translation.styles_from(language.code)
     cost = translation.cost_in_rupees(words, translation.load(file), styles)
     if not cost:
         print("All the words are already translated. Nothing to pay.")
@@ -128,7 +129,7 @@ def main() -> None:
     options = parser.parse_args()
     files, language = options.files, LANGUAGES[options.language]
     style = next(iter(language.styles)) if options.voice == "" else options.voice
-    if style and style not in language.styles:
+    if style and STYLE_CODES[style] != language.code:
         parser.error(f"--voice {style} is not a style of --language {language.code}")
     if not files and language.code != "hi":
         parser.error("--language needs files; the scans of the reading test are Hindi")

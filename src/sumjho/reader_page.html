@@ -104,6 +104,7 @@ html { scroll-padding: 9rem 0 var(--controls, 0px); }
 {{styles}}
 </div>
 <p id="translated" hidden>{{translated}}</p>
+<p data-for="{{unchecked}}" data-ui="words not checked" hidden></p>
 <p id="untranslated" role="status" hidden></p>
 <p id="no-voice" hidden>{{no voice}}</p>
 <p id="voice-problem" hidden></p>
@@ -157,11 +158,9 @@ const LINE_GAP_MS = 300;
 const AGAIN_MS = 1500;
 const SLOW_RATE = 0.6;
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
-// Our own texts in the language of the book and in English, and the ones in use now.
+// Our own texts in every style, and the ones in use now.
 const TEXTS = {{texts}};
-const textsOf = (name) => TEXTS[name] ?? TEXTS.own;
-let MESSAGES = TEXTS.own.messages;
-let ASKING = TEXTS.own.asking;
+let { messages: MESSAGES, asking: ASKING } = TEXTS["{{printed}}"];
 // The styles in which the words of the book are translated, those in which some sentences
 // are still as in the book, and those that the server can still make, at this address.
 let wordStyles = JSON.parse(document.getElementById("word-styles").textContent);
@@ -198,8 +197,10 @@ const question = document.getElementById("question");
 const askNote = document.getElementById("ask-note");
 const mic = document.getElementById("mic");
 const heard = document.getElementById("heard");
-// What is spoken in every style but English.
-const LANGUAGE = "{{spoken language}}";
+// The language of every style, and the style in which the words of the book are printed.
+const CODES = {{codes}};
+const PRINTED = "{{printed}}";
+const SCRIPTS = { hi: /[\u0900-\u0963\u0966-\u097f]/, bn: /[\u0980-\u09ff]/, te: /[\u0c00-\u0c7f]/, ta: /[\u0b80-\u0bff]/ };
 const styles = [...document.querySelectorAll("#styles button")];
 const STYLE_KEY = "sumjho-style";
 const SPEED_KEY = "sumjho-speed";
@@ -218,6 +219,8 @@ let lineNow = 0;
 let isReading = false;
 // Why Sarvam's voice stopped, as the name of one of our texts.
 let problem = "";
+// The student chose Sarvam's voice, and the one on the phone only reads until it is back.
+let phoneStandsIn = false;
 const sounds = new Map();
 
 {{questions}}
@@ -231,9 +234,24 @@ const canPlay = (text) => Boolean(AUDIO[text]) || isLive();
 const pageSays = (text) => hasChosenVoice
   && (isOn(phoneVoice) || Boolean(isOn(voice) && canPlay(text)));
 const treeOf = (element) => trees.get(element)[style];
-// An English voice cannot say Hindi words, so a line with any of them keeps its language.
-const languageOf = (text, name = style) =>
-  name === "english" && !/[\u0900-\u0d7f]/.test(text) ? "en-IN" : LANGUAGE;
+const textIn = (words, name = style) => words[name] ?? words[PRINTED];
+// The lines that are not there in a style. They stay in the language of the book.
+const stayingIn = new Map();
+function stays(text, name) {
+  if (!stayingIn.has(name)) {
+    const staying = lines.filter(({ said }) => !(name in said));
+    stayingIn.set(name, new Set(staying.map(({ said }) => said[PRINTED])));
+  }
+  return stayingIn.get(name).has(text);
+}
+// A voice cannot say words in the letters of another language, so they keep their own.
+function languageOf(text, name = style) {
+  if (stays(text, name)) return CODES[PRINTED];
+  const lettersOf = (code) => (code === "mr" ? "hi" : code);
+  const script = Object.keys(SCRIPTS).find((code) => SCRIPTS[code].test(text));
+  if (!script || script === lettersOf(CODES[name])) return CODES[name];
+  return script === lettersOf(CODES[PRINTED]) ? CODES[PRINTED] : script;
+}
 
 function quiet() {
   turn += 1;
@@ -329,6 +347,7 @@ async function makeSound(text, language) {
 function loseVoice(error) {
   problem = error.message === "voice limit" ? "voice limit" : "voice failed";
   if (!isRecorded(style) && phoneCanRead(style)) {
+    phoneStandsIn = isOn(voice);
     voice.setAttribute("aria-pressed", "false");
     phoneVoice.setAttribute("aria-pressed", "true");
   }
@@ -339,7 +358,7 @@ function loseVoice(error) {
 // The next lines are made while one is heard, so there is no wait between them.
 function makeAhead(index) {
   if (!isLive()) return;
-  lines.slice(index + 1, index + 1 + LINES_AHEAD).map(({ said }) => said[style])
+  lines.slice(index + 1, index + 1 + LINES_AHEAD).map(({ said }) => textIn(said))
     .filter((text) => !AUDIO[text])
     .forEach((text) => soundOf(text).catch(() => {}));
 }
@@ -473,7 +492,7 @@ document.getElementById("follow-close").addEventListener("click", () => {
 function readFrom(index) {
   quiet();
   const { element, said } = lines[index];
-  const text = said[style];
+  const text = textIn(said);
   moveTo(index);
   showNow();
   now.hidden = false;
@@ -497,7 +516,7 @@ function readFrom(index) {
 }
 
 function showNow() {
-  now.textContent = lines[lineNow].said[style];
+  now.textContent = textIn(lines[lineNow].said);
   now.lang = languageOf(now.textContent);
 }
 
@@ -531,9 +550,11 @@ function usePageVoice() {
 }
 
 function startReading(index) {
-  // Sarvam's voice is asked again, unless its limit is reached or another voice reads.
-  if (problem === "voice failed" && !phoneCanRead(style)) {
+  // Sarvam's voice is asked again, unless its limit is reached.
+  if (problem === "voice failed") {
     problem = "";
+    if (phoneStandsIn) phoneVoice.setAttribute("aria-pressed", "false");
+    phoneStandsIn = false;
     offerVoices();
   }
   if (!readable() && !phoneCanRead(style)) {
@@ -762,21 +783,24 @@ function label() {
     // If the page says it, the label is short so the equation is not heard twice.
     const { text } = treeOf(element);
     element.lang = languageOf(text);
-    element.setAttribute("aria-roledescription", textsOf(element.lang !== LANGUAGE ? "english" : style === "english" ? "own" : style).page.equation);
+    element.setAttribute("aria-roledescription", TEXTS[element.lang === CODES[style] ? style : PRINTED].page.equation);
     element.setAttribute("aria-label", pageSays(text) ? `${number + 1}` : text);
   });
 }
 
 // The whole page changes: the words of the book, our own texts and the buttons.
 function showWords() {
-  const texts = textsOf(style);
+  const texts = TEXTS[style];
   ({ messages: MESSAGES, asking: ASKING } = texts);
-  document.documentElement.lang = style === "english" ? "en" : LANGUAGE;
+  document.documentElement.lang = CODES[style].slice(0, 2);
+  useQuestionWords(OWN[style]);
   shown.forEach(({ element, words, inside }) => {
-    element.replaceChildren(...words[style].map((word) => inside[word] ?? word));
-    setLanguage(element, words[style].filter((word) => typeof word === "string").join(""));
+    const pieces = textIn(words);
+    element.replaceChildren(...pieces.map((word) => inside[word] ?? word));
+    const text = pieces.filter((word) => typeof word === "string").join("");
+    setLanguage(element, style in words ? languageOf(text) : CODES[PRINTED]);
   });
-  lines.forEach(({ element, said }) => setLanguage(element, said[style]));
+  lines.forEach(({ element, said }) => setLanguage(element, languageOf(textIn(said))));
   // They stand after the open equation, which may just have been moved.
   if (!controls.hidden) current.after(controls);
   // A name can be given in every language, and stand inside another text.
@@ -788,7 +812,7 @@ function showWords() {
   });
   document.querySelectorAll("[data-ui-own]").forEach((element) => {
     element.textContent = inStyle(JSON.parse(element.dataset.uiOwn));
-    setLanguage(element, element.textContent);
+    setLanguage(element, languageOf(element.textContent));
   });
   showStaying(false);
   document.querySelectorAll("[data-ui-label]").forEach((element) => {
@@ -796,7 +820,7 @@ function showWords() {
   });
   document.querySelectorAll("#help li").forEach((line, index) => { line.textContent = texts.help[index]; });
   document.querySelectorAll("[data-for]").forEach((element) => {
-    element.hidden = (element.dataset.for === "english") !== (style === "english");
+    element.hidden = !element.dataset.for.split(" ").includes(style);
   });
   document.getElementById("translated").hidden = !wordStyles.translated.includes(style);
   document.title = document.querySelector("h1").textContent;
@@ -808,7 +832,7 @@ function showWords() {
 function showStaying(areComing) {
   const note = document.getElementById("untranslated");
   note.hidden = !areComing && !wordStyles.untranslated.includes(style);
-  note.textContent = note.hidden ? "" : textsOf(style).page[areComing ? "sentences coming" : "sentences stay"];
+  note.textContent = note.hidden ? "" : TEXTS[style].page[areComing ? "sentences coming" : "sentences stay"];
 }
 
 // The sentences of a style are made when it is chosen. The reading goes on meanwhile, and
@@ -842,6 +866,7 @@ function takeWords(page) {
   const [newSaid, newShown] = [wordsIn("said"), wordsIn("shown")];
   if (newSaid.length !== lines.length || newShown.length !== shown.length) return;
   lines.forEach((line, index) => { line.said = newSaid[index]; });
+  stayingIn.clear();
   shown.forEach((one, index) => { one.words = newShown[index]; });
   wordStyles = JSON.parse(fresh.getElementById("word-styles").textContent);
   showWords();
@@ -849,9 +874,9 @@ function takeWords(page) {
   if (!isReading && !now.hidden) showNow();
 }
 
-// In an English page the words that stay in the language of the book are marked.
-function setLanguage(element, text) {
-  if (style === "english") element.lang = languageOf(text);
+// Words in another language than that of the page are marked.
+function setLanguage(element, code) {
+  if (style === "english" || code !== CODES[style]) element.lang = code;
   else element.removeAttribute("lang");
 }
 
@@ -873,21 +898,21 @@ function useStyle(chosen) {
 const isRecorded = (name) => (isLive() || equations.length > 0)
   && equations.every((element) => canPlay(trees.get(element)[name].text));
 const recorded = () => styles.map((button) => button.dataset.style).find(isRecorded);
-const isReadable = (name) => lines.every(({ said }) => canPlay(said[name]))
+const isReadable = (name) => lines.every(({ said }) => canPlay(textIn(said, name)))
   && (!equations.length || isRecorded(name));
 const readable = () => styles.map((button) => button.dataset.style).find(isReadable);
-const phoneCanRead = (name) => lines.every(({ said }) => ownVoice(languageOf(said[name], name)));
+const phoneCanRead = (name) => lines.every(({ said }) => ownVoice(languageOf(textIn(said, name), name)));
 
 function offerVoices() {
   // Offered in every style, or a page that opens in another one seems to have no voice.
   voice.hidden = !recorded();
   if (!hasChosenVoice) voice.setAttribute("aria-pressed", String(isRecorded(style)));
   else if (!isRecorded(style)) voice.setAttribute("aria-pressed", "false");
-  const own = ownVoice(style === "english" ? "en" : LANGUAGE);
+  const own = ownVoice(CODES[style]);
   phoneVoice.hidden = !equations.length || !own;
   noVoice.hidden = !equations.length || Boolean(own) || isLive();
   voiceProblem.hidden = !problem;
-  voiceProblem.textContent = problem && textsOf(style).page[problem];
+  voiceProblem.textContent = problem && TEXTS[style].page[problem];
   [voice, phoneVoice].forEach((button) => {
     if (button.hidden) button.setAttribute("aria-pressed", "false");
   });
@@ -923,7 +948,7 @@ function changeSpeed(step) {
   // A recording changes while it plays, but the voice of a phone must say its line again.
   if (isReading && !isOn(voice)) readFrom(lineNow);
   player.playbackRate = speed;
-  const text = `${textsOf(style).page.speed} ${speed}`;
+  const text = `${TEXTS[style].page.speed} ${speed}`;
   if (isReading || !player.paused) show(text);
   else announce(text);
 }
