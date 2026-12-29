@@ -19,6 +19,7 @@ PAGE = {
     "line back": "पिछली line",
     "line next": "अगली line",
     "open equation": "Equation खोलें",
+    "hear graph": "Graph सुनें",
     "translated": "ये words machine ने बदले हैं और ग़लत हो सकते हैं। किताब के अपने words “{printed}” में हैं।",
     "controls": "Equation के buttons",
     "equation": "equation",
@@ -32,6 +33,7 @@ MESSAGES = {
     "firstEquation": "यह पहली equation है",
 }
 ASKING = {
+    "noGraph": "इस equation का graph यहाँ नहीं सुना जा सकता।",
     "unreadable": "यह equation पढ़ी नहीं जा सकी",
     "as written": "यह हिस्सा ठीक से समझ नहीं आया, जैसा लिखा है वैसा:",
     "not equal": "ध्यान दें, इसके दोनों sides बराबर नहीं निकलते। किताब से मिला लें।",
@@ -54,6 +56,7 @@ HELP = (
     "Left arrow: पिछला part",
     "Space: फिर से सुनें",
     "B, या phone पर “क्या बदला” button: पिछली equation से सिर्फ़ फ़र्क़ सुनें",
+    "G, या phone पर “Graph सुनें” button: y = 2x + 3 जैसी equation में एक sound left कान से right कान तक curve के साथ चलती है, curve जितना ऊपर, sound उतनी ऊँची। फिर उसकी shape और points बताए जाते हैं। दोबारा दबाने पर रुकता है",
     "Enter, या phone पर “सवाल पूछें” button: किसी part के बारे में पूछें, जैसे “दूसरा denominator बोलो”, “x की power क्या है” या “denominator धीरे बोलो”",
 )
 

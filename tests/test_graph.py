@@ -1,14 +1,18 @@
 """The graph of an equation: its shape, its points and the curve that is played."""
 
+import json
 import math
 import re
 from fractions import Fraction
 from itertools import pairwise
 
 import pytest
+from browser import run_in_browser
 
+from sumjho.document import read_document
 from sumjho.graph import SAMPLES, read_graph, say_graph
-from sumjho.languages import WORDINGS
+from sumjho.languages import LANGUAGES, WORDINGS
+from sumjho.reader_page import reader_page
 
 
 def lines(latex):
@@ -181,3 +185,116 @@ def test_every_language_can_say_every_line_of_a_graph():
             places = re.findall(r"\{\w+\}", text)
             assert places == re.findall(r"\{\w+\}", names[name]), (style, name)
         assert re.search(r"[{}\\]", say_graph(read_graph(r"y=-x^2+2"), style)) is None
+
+
+HARNESS = """<!DOCTYPE html><iframe width="360" height="740" allow="autoplay"></iframe><script>
+const frame = document.querySelector("iframe");
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+async function run() {
+  await new Promise((done) => { frame.onload = done; frame.src = "/page.html"; });
+  const page = frame.contentDocument;
+  const view = frame.contentWindow;
+  // The tone itself is made up, so the test needs no speaker.
+  const played = [];
+  const param = (name) => ({
+    setValueAtTime: (value, time) => played.push([name, value, time]),
+    linearRampToValueAtTime: (value, time) => played.push([name, value, time]),
+    setTargetAtTime() {}, cancelScheduledValues() {},
+  });
+  const node = (names) => function () {
+    names.forEach((name) => { this[name] = param(name); });
+    this.connect = (next) => next;
+    this.start = () => { view.source = this; };
+    this.stop = (time) => { this.stopped = time; };
+  };
+  view.AudioContext = function () { this.currentTime = 0; this.resume = () => {}; };
+  view.OscillatorNode = node(["frequency"]);
+  view.GainNode = node(["gain"]);
+  view.StereoPannerNode = node(["pan"]);
+
+  const [curve, other] = page.querySelectorAll(".equation");
+  const button = page.getElementById("hear-graph");
+  const drawing = page.getElementById("graph");
+  const spoken = page.getElementById("spoken");
+  const press = (element, code) => element.dispatchEvent(
+    new KeyboardEvent("keydown", {key: "x", code, bubbles: true, cancelable: true}));
+  const result = {name: button.textContent};
+  curve.click();
+  result.offered = !button.hidden;
+  button.click();
+  await wait(100);
+  result.whilePlaying = [spoken.textContent, drawing.hidden];
+  result.played = [...played];
+  view.source.onended();
+  await wait(100);
+  result.after = [spoken.textContent, spoken.getAttribute("aria-live")];
+  button.click();
+  const second = view.source;
+  button.click();
+  await wait(100);
+  result.stopped = [Number.isFinite(second.stopped), second.onended, spoken.textContent];
+  other.click();
+  await wait(100);
+  result.other = [button.hidden, drawing.hidden];
+  press(other, "KeyG");
+  await wait(100);
+  result.noGraph = spoken.textContent;
+  press(curve, "KeyG");
+  result.byKey = view.source !== second;
+  page.getElementById("controls-close").click();
+  result.closed = Number.isFinite(view.source.stopped);
+  return result;
+}
+run().catch((error) => ({error: String(error.stack)})).then((result) =>
+  fetch("/result", {method: "POST", body: JSON.stringify(result)}));
+</script>"""
+
+
+def page_of(*equations):
+    blocks = [{"layout_tag": "formula", "text": f"$${latex}$$"} for latex in equations]
+    return reader_page("Graphs", [read_document(blocks)], language=LANGUAGES["en"])
+
+
+@pytest.fixture(scope="module")
+def heard(tmp_path_factory):
+    """A curve and an equation without a graph, on a phone with a screen reader."""
+    folder = tmp_path_factory.mktemp("graph")
+    page = page_of("y=x^2-4x+3", "x^2+5x=0")
+    (folder / "page.html").write_text(page, encoding="utf-8")
+    return run_in_browser(folder, HARNESS, folder / "profile")
+
+
+def test_the_tone_goes_down_and_up_and_from_left_to_right(heard):
+    pitches = [value for name, value, _ in heard["played"] if name == "frequency"]
+    sides = [value for name, value, _ in heard["played"] if name == "pan"]
+    middle = SAMPLES // 2
+
+    assert pitches[:middle] == sorted(pitches[:middle], reverse=True)
+    assert pitches[middle:] == sorted(pitches[middle:])
+    assert sides == [-1, 1]
+
+
+def test_the_words_come_only_after_the_tone(heard):
+    words = WORDINGS["hinglish"].graph["parabola up"]
+
+    assert heard["offered"] and heard["name"] == "Graph सुनें"
+    assert heard["whilePlaying"] == ["", False]
+    assert heard["after"][0].startswith(words)
+    assert heard["after"][1] == "assertive"
+
+
+def test_a_second_press_or_closing_stops_it(heard):
+    assert heard["stopped"] == [True, None, ""]
+    assert heard["byKey"] and heard["closed"]
+
+
+def test_an_equation_without_a_graph_has_no_button_and_says_so(heard):
+    assert heard["other"] == [True, True]
+    assert heard["noGraph"] == LANGUAGES["hi"].texts("hinglish").asking["noGraph"]
+
+
+def test_only_a_curve_brings_its_graph_along():
+    page = page_of("x^2+5x=0", "y=2x+3")
+    [graph] = re.findall(r"data-graph='([^']*)'", page)
+
+    assert json.loads(graph)["said"].keys() == WORDINGS.keys()

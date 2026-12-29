@@ -143,7 +143,7 @@ async function run() {
   result.hiddenAtFirst = controls.hidden;
   const spoken = page.getElementById("spoken");
   const [first, second] = page.querySelectorAll(".equation");
-  const buttons = [...page.querySelectorAll("#controls > button")];
+  const buttons = [...page.querySelectorAll("#controls > button:not([hidden])")];
   const choose = (name) => {
     page.querySelector("#styles").value = name;
     page.querySelector("#styles").dispatchEvent(new Event("change"));
