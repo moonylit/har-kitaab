@@ -2,8 +2,8 @@
 
 **Maths you can hear.** Sumjho takes a scanned maths book and turns it into a book a blind
 student can listen to: one button reads the whole page aloud, words and equations together,
-and every equation opens part by part. It started with Hindi and also has Marathi,
-Bengali, Telugu and Tamil.
+and every equation opens part by part. It started with Hindi and also reads books in English,
+Marathi, Bengali, Telugu and Tamil.
 
 The name is "sum" + "samjho" (understand).
 
@@ -105,7 +105,8 @@ out in all three styles in `results/spoken_equations.md`. **No person has checke
 
 The same three buttons change the words of the book, and our own buttons and help. "शुद्ध
 हिंदी" is always the book as it is printed. A book in another language has its own words and
-English.
+English, and an English book has English and Hinglish. How an uploaded book gets its other styles
+is under "Your own book"; this part is about the website and `make_reader_page.py`.
 
 - `--translate`, for `make_site.py` and `make_reader_page.py`, sends the sentences to Sarvam's
   translation. It shows the cost and asks first, and no sentence is paid for twice.
@@ -197,7 +198,7 @@ not kept in this repo.
 ## Your own book
 
 ```powershell
-python scripts/make_site.py --serve --books 40 --live-voice 20
+python scripts/make_site.py --serve --books 40 --live-words 20 --live-voice 20
 ```
 
 The home page then takes a PDF, or many photos of pages at once, chosen or dropped on it. The number is the most pages
@@ -215,7 +216,33 @@ that may be sent to Sarvam; the cost is shown and agreed to first.
 - Only the chapter that is opened is sent, and no page is paid for twice.
 - The books stay in `output/books/` on this computer and never become part of the website.
 - With `--live-voice` an uploaded book is heard in Sarvam's voice, or else in the voice of the
-  phone or computer. Its words are not translated.
+  phone or computer.
+- With `--live-words 20` the sentences change with the style too, not only the equations. The
+  number is the most rupees, before GST, that may be spent on this until the server is started
+  again.
+
+**An English book** is chosen under "किताब की भाषा" before the upload. Its pages open in English as
+printed, and the other button is Hinglish. Maths that is written without any mark, as in "If
+x = 2", is found between the English words. The buttons and the voice follow the style.
+
+**How the sentences are changed.** Sarvam's chat model writes each sentence straight from the
+printed one: Hindi into Hinglish and English, English into Hinglish. No other translation stands
+in between, as it does on the website.
+
+- Equations are sent as marks such as {1} and put back afterwards, as above.
+- A new sentence is used only if its equations, numbers and names such as AB are still there, a
+  "not" has neither come nor gone, and "greater" has not become "less". A Hindi sentence must also keep its equations
+  in the same order. Otherwise it is asked for once more, and then the words of the book stay.
+- These rules cannot see every mistake, so the page says that a machine changed the words. The
+  book's own words are one button away.
+- A chapter that was read before gets its new sentences when it is opened from the page of its
+  book. Its pages are not sent again.
+- Every sentence is saved in `output/words/`, so it is never paid for twice, and it is still shown
+  when the server runs without `--live-words`.
+- If Sarvam cannot be reached or the rupees are used up, the chapter opens in the words of the
+  book, and the rest is asked for the next time.
+
+**Not tried yet:** the real chat model, and a real English book. The tests use made-up answers.
 
 **Tried once:** a real Hindi book was uploaded and its text was read. Nobody has compared its
 equations with the book yet, and the tests use made-up answers. A public website would need its own server with a limit for each visitor.
