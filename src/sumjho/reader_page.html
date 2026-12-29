@@ -12,7 +12,8 @@ li { margin-bottom: .5rem; }
 a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 2px; }
 /* The yellow runs to both edges of the screen, behind the name of the page. */
 header { padding: 1rem 0 1.5rem; background: var(--yellow); box-shadow: 0 0 0 100vmax var(--yellow); clip-path: inset(0 -100vmax); }
-header p { margin: 0; font-weight: 700; }
+/* Letters of some scripts reach high above their line, and must not cover the link. */
+header p { position: relative; z-index: 1; margin: 0; font-weight: 700; }
 h1 { margin: 1.25rem 0 0; font-size: clamp(2.5rem, 11vw, 4.5rem); font-weight: 800; line-height: 1.08; }
 :lang(ta) h1, :lang(te) h1 { font-size: clamp(1.9rem, 8.4vw, 4rem); }
 h2 { margin: 2.25rem 0 .75rem; font-size: 1.9rem; font-weight: 800; line-height: 1.2; }
@@ -147,11 +148,13 @@ html { scroll-padding: 9rem 0 var(--controls, 0px); }
 </div>
 <p id="spoken" role="status" aria-live="assertive" aria-atomic="true"></p>
 </main>
+<script type="application/json" id="word-styles">{{word styles}}</script>
 <script>
 const spoken = document.getElementById("spoken");
 const equations = [...document.querySelectorAll(".equation")];
 const REPEAT_GAP_MS = 50;
 const LINE_GAP_MS = 300;
+const AGAIN_MS = 1500;
 const SLOW_RATE = 0.6;
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 // Our own texts in the language of the book and in English, and the ones in use now.
@@ -159,12 +162,9 @@ const TEXTS = {{texts}};
 const textsOf = (name) => TEXTS[name] ?? TEXTS.own;
 let MESSAGES = TEXTS.own.messages;
 let ASKING = TEXTS.own.asking;
-// The styles in which the words of the book are translated.
-const TRANSLATED = {{translated styles}};
-// Those in which some sentences are still as in the book, and those that the server can
-// still make, at this address.
-const UNTRANSLATED = {{untranslated styles}};
-const MISSING = {{missing styles}};
+// The styles in which the words of the book are translated, those in which some sentences
+// are still as in the book, and those that the server can still make, at this address.
+let wordStyles = JSON.parse(document.getElementById("word-styles").textContent);
 const WORDS_AT = {{wordsAt}};
 // Where the server for spoken questions answers, if this page can have one.
 const ASK_AT = {{askAt}};
@@ -293,7 +293,14 @@ function play(text, slow, failed, ended = () => {}) {
     player.play().catch(failedOnce);
   });
   if (AUDIO[text]) start(AUDIO[text]);
-  else soundOf(text).then(start, (error) => failedOnce(loseVoice(error)));
+  else soundOf(text).catch((error) => againOnce(text, error)).then(start, (error) => failedOnce(loseVoice(error)));
+}
+
+// The internet may only be gone for a moment.
+async function againOnce(text, error) {
+  if (error.message === "voice limit") throw error;
+  await new Promise((done) => setTimeout(done, AGAIN_MS));
+  return soundOf(text);
 }
 
 // A line is made when it is needed. The server keeps it, so it is never paid for twice.
@@ -467,11 +474,10 @@ function readFrom(index) {
   quiet();
   const { element, said } = lines[index];
   const text = said[style];
-  now.textContent = text;
-  now.lang = languageOf(text);
+  moveTo(index);
+  showNow();
   now.hidden = false;
   document.body.classList.toggle("following", isFollowing);
-  moveTo(index);
   leaveRoomBelow();
   element.scrollIntoView({ block: "center" });
   spoken.textContent = "";
@@ -488,6 +494,11 @@ function readFrom(index) {
     makeAhead(index);
   }
   else speakWith(ownVoice(languageOf(text)), text, false, failed, ended);
+}
+
+function showNow() {
+  now.textContent = lines[lineNow].said[style];
+  now.lang = languageOf(now.textContent);
 }
 
 function goOnWithPhone(why, index) {
@@ -520,6 +531,15 @@ function usePageVoice() {
 }
 
 function startReading(index) {
+  // Sarvam's voice is asked again, unless its limit is reached or another voice reads.
+  if (problem === "voice failed" && !phoneCanRead(style)) {
+    problem = "";
+    offerVoices();
+  }
+  if (!readable() && !phoneCanRead(style)) {
+    announce(voiceProblem.textContent);
+    return;
+  }
   usePageVoice();
   dropClip();
   controls.hidden = true;
@@ -778,7 +798,7 @@ function showWords() {
   document.querySelectorAll("[data-for]").forEach((element) => {
     element.hidden = (element.dataset.for === "english") !== (style === "english");
   });
-  document.getElementById("translated").hidden = !TRANSLATED.includes(style);
+  document.getElementById("translated").hidden = !wordStyles.translated.includes(style);
   document.title = document.querySelector("h1").textContent;
   if (!askForm.hidden) askNote.textContent = mic.hidden ? ASKING.voiceOff : ASKING.voiceNote;
   mic.textContent = recorder ? ASKING.doneTalking : ASKING.startTalking;
@@ -787,26 +807,46 @@ function showWords() {
 // A sentence in another language than the page around it must not come as a surprise.
 function showStaying(areComing) {
   const note = document.getElementById("untranslated");
-  note.hidden = !areComing && !UNTRANSLATED.includes(style);
+  note.hidden = !areComing && !wordStyles.untranslated.includes(style);
   note.textContent = note.hidden ? "" : textsOf(style).page[areComing ? "sentences coming" : "sentences stay"];
 }
 
-// The sentences of a style are made when it is chosen. The page then opens anew with them.
+// The sentences of a style are made when it is chosen. The reading goes on meanwhile, and
+// the place on the page stays.
 async function askForWords() {
-  if (!WORDS_AT || !MISSING.includes(style)) return;
+  if (!WORDS_AT || !wordStyles.missing.includes(style)) return;
   const wanted = style;
   const inStyle = `?language=${wanted}`;
+  const start = async () => (await fetch(WORDS_AT + inStyle, { method: "POST" })).json();
   showStaying(true);
   try {
-    let now = await (await fetch(WORDS_AT + inStyle, { method: "POST" })).json();
-    while (style === wanted && (now.state === "reading" || isReading || !askForm.hidden)) {
+    let state = await start();
+    while (style === wanted && (state.state === "reading" || (state.state === "new" && !state.text))) {
       await new Promise((done) => setTimeout(done, 1000));
-      now = await (await fetch(`${WORDS_AT}state${inStyle}`)).json();
+      state = await (await fetch(`${WORDS_AT}state${inStyle}`)).json();
+      // Until now the server was at work on another language.
+      if (state.state === "new" && !state.text) state = await start();
     }
-    if (style === wanted) location.reload();
-  } catch {
-    if (style === wanted) showStaying(false);
+    if (style === wanted) takeWords(await (await fetch(WORDS_AT)).text());
+  } catch (error) {
+    console.warn("The sentences did not come:", error);
   }
+  if (style === wanted) showStaying(false);
+}
+
+// The same page again, now with more words. Its lines are the same ones, in the same order.
+function takeWords(page) {
+  const fresh = new DOMParser().parseFromString(page, "text/html");
+  const wordsIn = (name) => [...fresh.querySelectorAll(`[data-${name}]`)]
+    .map((element) => JSON.parse(element.dataset[name]));
+  const [newSaid, newShown] = [wordsIn("said"), wordsIn("shown")];
+  if (newSaid.length !== lines.length || newShown.length !== shown.length) return;
+  lines.forEach((line, index) => { line.said = newSaid[index]; });
+  shown.forEach((one, index) => { one.words = newShown[index]; });
+  wordStyles = JSON.parse(fresh.getElementById("word-styles").textContent);
+  showWords();
+  offerVoices();
+  if (!isReading && !now.hidden) showNow();
 }
 
 // In an English page the words that stay in the language of the book are marked.
@@ -816,12 +856,17 @@ function setLanguage(element, text) {
 }
 
 function useStyle(chosen) {
+  const goesOn = isReading;
   style = chosen;
   styles.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.style === style)));
   quiet();
   spoken.textContent = "";
   showWords();
   offerVoices();
+  if (goesOn && (isReadable(style) || phoneCanRead(style))) {
+    usePageVoice();
+    readFrom(lineNow);
+  } else if (!now.hidden) showNow();
 }
 
 // Only a style with every equation recorded counts, so the voice does not keep changing.
@@ -846,7 +891,8 @@ function offerVoices() {
   [voice, phoneVoice].forEach((button) => {
     if (button.hidden) button.setAttribute("aria-pressed", "false");
   });
-  reader.hidden = !readable() && !phoneCanRead(style);
+  // With Sarvam's voice the buttons stay after a problem, so it can be tried again.
+  reader.hidden = !VOICE_AT && !readable() && !phoneCanRead(style);
   document.body.classList.toggle("can-start", !reader.hidden);
   document.querySelectorAll("#help li:nth-child(-n+3)").forEach((line) => { line.hidden = reader.hidden; });
   document.getElementById("open-equation").hidden = !equations.length;

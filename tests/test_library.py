@@ -203,6 +203,33 @@ def test_a_crash_ends_the_waiting(books, monkeypatch):
     assert finish(books, code, 1)["text"] == {"name": "went wrong", "values": {}}
 
 
+@pytest.mark.parametrize(
+    ("error", "text"),
+    [
+        (reader.NotReached("x"), "no internet"),
+        (reader.NoCredits("x"), "no credits"),
+        (reader.ReadingError("x"), "pages failed"),
+    ],
+)
+def test_the_student_is_told_what_went_wrong(books, monkeypatch, error, text):
+    def read_pages(*_):
+        raise error
+
+    monkeypatch.setattr(reader, "read_pages", read_pages)
+    code = books.add([Upload("a.pdf", pdf_of(1))], "hi")
+
+    assert finish(books, code, 1)["text"] == {"name": text, "values": {}}
+
+
+def test_a_name_of_our_own_is_in_the_language_of_the_book(books):
+    code = books.add([Upload("a.jpg", photo_of("white"))], "en")
+    finish(books, code, 1)
+
+    page = books.chapter_page(code, 1)
+
+    assert "<title>All pages</title>" in page and "सारे पन्ने" in page
+
+
 @pytest.fixture
 def port(tmp_path, books):
     (tmp_path / "index.html").write_text("home", encoding="utf-8")

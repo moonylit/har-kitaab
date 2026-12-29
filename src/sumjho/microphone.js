@@ -69,16 +69,19 @@ async function send(clip, about) {
   isBusy = true;
   say(ASKING.wait);
   let text = null;
+  let isUsedUp = false;
   try {
     const answer = await fetch(ASK_AT, { method: "POST", body: clip });
     if (answer.ok) ({ text } = await answer.json());
+    else isUsedUp = answer.status === 402;
   } catch (error) {
     console.warn("The question was not sent:", error);
   }
   isBusy = false;
   if (current !== about || askForm.hidden) return;
   heard.textContent = text ? `${ASKING.heard} ${text}` : "";
-  if (text === null) say(ASKING.notSent);
+  if (isUsedUp) say(ASKING.noQuestionsLeft);
+  else if (text === null) say(ASKING.notSent);
   else if (!text.trim()) say(ASKING.nothingHeard);
   else ask(text);
 }

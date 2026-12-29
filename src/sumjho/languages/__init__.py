@@ -24,7 +24,15 @@ LANGUAGES = {
 APP_TEXTS = {"hinglish": hinglish.APP, "hindi": hindi.APP, "english": english.APP}
 STYLE_NAMES = HINDI_PAGE.styles
 # What a style is spoken and marked in.
-STYLE_CODES = {"hinglish": "hi", "hindi": "hi", "english": "en"}
+STYLE_CODES = {
+    "hinglish": "hi",
+    "hindi": "hi",
+    "english": "en",
+    "marathi": "mr",
+    "bengali": "bn",
+    "telugu": "te",
+    "tamil": "ta",
+}
 WORDINGS = {
     "hinglish": HINGLISH,
     "hindi": HINDI,

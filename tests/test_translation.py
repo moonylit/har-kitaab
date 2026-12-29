@@ -57,6 +57,30 @@ def test_only_words_of_the_book_are_sent_and_equations_are_marked():
     assert words_to_translate(TITLE, pages()) == [TITLE, SENTENCE, "सोचो।", "नाम"]
 
 
+@pytest.mark.parametrize(
+    ("printed", "said"),
+    [
+        ("अगर $x = 2$ हो, तो रुको।", "अगर x बराबर two हो, तो रुको।"),
+        (
+            "यहाँ $0 \\le r < b$ होगा।",
+            "यहाँ zero, r से छोटा या बराबर, और r, b से छोटा होगा।",
+        ),
+        ("अगर $x = 2$, तो रुको।", "अगर x बराबर है two, तो रुको।"),
+        ("$x = 2$ और $y = 3$ हैं।", "x बराबर है two और y बराबर three हैं।"),
+        ("$2 = 3$ होता।", None),
+    ],
+)
+def test_a_sentence_with_its_own_verb_does_not_say_it_twice(printed, said):
+    blocks = [read_document([{"layout_tag": "paragraph", "text": printed}])]
+
+    heard = reading_texts("क", blocks, "hinglish")[1]
+
+    if said:
+        assert heard == said
+    else:  # The warning after a wrong equation keeps all its words.
+        assert "2 बराबर" not in heard and "बराबर नहीं निकलते" in heard
+
+
 def test_the_equations_come_back_in_their_places():
     line = (Prose(" यदि "), X, Prose(" तो "), Y)
 
@@ -92,7 +116,7 @@ def test_every_line_is_said_in_the_words_of_its_style():
     # A sentence without a translation keeps the words of the book.
     assert said("hinglish")[:3] == [
         "Test",
-        "अगर x square बराबर है four है, तो y बराबर है five क्यों?",
+        "अगर x square बराबर four है, तो y बराबर है five क्यों?",
         "सोचो।",
     ]
 
