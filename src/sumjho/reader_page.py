@@ -10,6 +10,7 @@ from pathlib import Path
 
 from latex2mathml.converter import convert
 
+from sumjho.brand import dressed
 from sumjho.changes import what_changed
 from sumjho.document import Block, Cell, Equation, Line, Prose, equations_in
 from sumjho.equation import Node, ParseError, Relation, Sym, parse
@@ -425,7 +426,14 @@ def _block_html(block: Block, heading: str, language: Language) -> str:
             return _image_html(block, language)
         case "footer":
             return f"<p>{_footer_html(block.lines[0], language)}</p>"
-    return "".join(f"<p>{line}</p>" for line in lines)
+    # An equation on its own line is shown larger than one in a sentence.
+    is_alone = [
+        all(isinstance(part, Equation) for part in line) for line in block.lines
+    ]
+    return "".join(
+        f'<p class="alone">{line}</p>' if alone else f"<p>{line}</p>"
+        for line, alone in zip_longest(lines, is_alone, fillvalue=False)
+    )
 
 
 def _page_html(blocks: list[Block], heading: str, language: Language) -> str:
@@ -556,7 +564,7 @@ def reader_page(
     voice_at is the address that makes Sarvam's voice for a line without a recording.
     scans has the address of the picture of each page, to show it beside the text.
     """
-    template = _with_texts(TEMPLATE.read_text(encoding="utf-8"), language)
+    template = _with_texts(dressed(TEMPLATE.read_text(encoding="utf-8")), language)
     equations = equations_in([block for blocks in pages for block in blocks])
     heading, body = _read_aloud(title, pages, language)
     return (

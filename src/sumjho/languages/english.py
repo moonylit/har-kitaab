@@ -72,6 +72,7 @@ ENGLISH_TEXTS = Texts(
         "again": "Again",
         "change": "What changed",
         "ask": "Ask a question",
+        "close": "Close",
         "question": "Write a question, such as: say the denominator again",
         "send": "Ask",
         "equation": "equation",

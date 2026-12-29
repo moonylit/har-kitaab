@@ -72,6 +72,7 @@ HINDI = Language(
         "again": "फिर सुनें",
         "change": "क्या बदला",
         "ask": "सवाल पूछें",
+        "close": "बंद करें",
         "question": "सवाल लिखें, जैसे: denominator फिर से बोलो",
         "send": "पूछें",
         "equation": "समीकरण",
