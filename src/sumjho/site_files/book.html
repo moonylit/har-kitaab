@@ -14,8 +14,6 @@ header { padding: 1rem 1.25rem calc(2rem + var(--sheet)); }
 h1 { margin-top: 1.5rem; font-size: clamp(2.3rem, 10vw, 4.5rem); }
 header img { display: none; }
 .chapters { margin-top: calc(-1 * var(--sheet)); padding: 2rem 1.25rem 3rem; border-radius: var(--sheet) var(--sheet) 0 0; background: var(--lavender); }
-/* On a phone the choice of the language stands beside the logo, without its name. */
-@media (max-width: 30rem) { .top label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 h2 { font-size: clamp(1.6rem, 5vw, 2.4rem); }
 ol { margin: 1.25rem 0 0; padding: 0; list-style: none; border-bottom: 2px solid; counter-reset: chapter; }
 li { border-top: 2px solid; counter-increment: chapter; }

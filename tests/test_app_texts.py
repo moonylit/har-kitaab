@@ -11,6 +11,7 @@ from test_site import readings
 
 from sumjho import app_texts
 from sumjho.languages import APP_TEXTS, STYLE_CODES, STYLE_NAMES
+from sumjho.languages.base import SCRIPTS, script_of
 from sumjho.site import build_site
 
 FILES = Path(app_texts.__file__).with_name("site_files")
@@ -96,7 +97,7 @@ const load = (url) => new Promise((done) => {
 // Everything that is seen or read out, without the names of the languages themselves.
 const words = (page) => {
   const copy = page.body.cloneNode(true);
-  copy.querySelectorAll("select, #styles, script, style, math, .equation, [lang]").forEach((one) => one.remove());
+  copy.querySelectorAll("select, #styles, #translated, script, style, math, .equation, [lang]").forEach((one) => one.remove());
   const labels = [...copy.querySelectorAll("[aria-label], [alt], [title]")]
     .map((one) => ["aria-label", "alt", "title"].map((name) => one.getAttribute(name) ?? "").join(" "));
   return [copy.textContent, ...labels].join(" ");
@@ -120,9 +121,10 @@ async function run() {
     page = await load("/chapter.html");
     await wait(50);
     result[name].chapter = about(page);
-    result[name].pressed = page.querySelector("#styles [aria-pressed=true]").dataset.style;
+    result[name].pressed = page.querySelector("#styles").value;
   }
-  page.querySelector("#styles [data-style=hindi]").click();
+  page.querySelector("#styles").value = "hindi";
+  page.querySelector("#styles").dispatchEvent(new Event("change"));
   page = await load("/");
   result.back = choice().value;
   return result;
@@ -153,8 +155,9 @@ def test_the_choice_changes_every_screen_and_is_kept(app):
         for screen in ("home", "book", "chapter"):
             lang, words, title, fits = seen[screen]
             assert (lang, fits) == (STYLE_CODES[style], True), (style, screen)
-            others = r"[\u0900-\u0d7f]" if style == "english" else "[\u0980-\u0d7f]"
-            assert re.findall(f"{others}+", words + title) == [], (style, screen)
+            own = script_of(app_texts.text("stop", style))
+            others = "".join(s for code, s in SCRIPTS.items() if code != own)
+            assert re.findall(f"[{others}]+", words + title) == [], (style, screen)
         assert app_texts.text("which chapter to hear", style) in seen["book"][1]
         assert app_texts.text("pages count", style, count=10) in seen["book"][1]
         assert (

@@ -50,7 +50,14 @@ def test_every_line_is_read_in_the_order_of_the_page():
 
 def test_equations_inside_a_sentence_follow_the_style():
     assert texts(BLOCKS, style="hindi")[2] == "यदि एक्स का वर्ग बराबर 4, तो एक्स क्या है?"
-    assert "x squared is equal to 4" in texts(BLOCKS, style="english")[2]
+
+
+def test_a_sentence_that_is_not_translated_is_said_in_one_language_only():
+    for style in ("english", "tamil"):
+        said = texts(BLOCKS, style=style)
+
+        assert said[2] == "यदि एक्स का वर्ग बराबर 4, तो एक्स क्या है?"
+        assert said[-1] == LANGUAGES["hi"].texts(style).page["page end"]
 
 
 def test_a_line_that_is_only_an_equation_uses_its_own_recording():

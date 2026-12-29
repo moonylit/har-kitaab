@@ -7,11 +7,11 @@ from browser import run_in_browser
 from test_question_server import FakeSarvam
 
 from sumjho.document import read_document
-from sumjho.languages.hindi import HINDI_PAGE
+from sumjho.languages import LANGUAGES
 from sumjho.questions import QuestionDesk
 from sumjho.reader_page import reader_page
 
-ASKING = HINDI_PAGE.asking
+ASKING = LANGUAGES["hi"].texts("hinglish").asking
 BLOCKS = read_document(
     [
         {"layout_tag": "formula", "text": r"$$x=\frac{1}{2}$$"},
@@ -87,7 +87,7 @@ async function run() {
   isRefused = false;
   await talk();
   mic.click();
-  await until(() => spoken.textContent === ASKING.notSent);
+  await until(() => spoken.textContent === ASKING.noQuestionsLeft);
   result.noneLeft = spoken.textContent;
   return result;
 }
@@ -158,7 +158,7 @@ def test_only_the_finished_questions_were_sent_as_sound(pages):
 
 def test_a_problem_is_said_and_typing_still_works(pages):
     assert pages["on"]["refused"] == ASKING["noMicrophone"]
-    assert pages["on"]["noneLeft"] == ASKING["notSent"]
+    assert pages["on"]["noneLeft"] == ASKING["noQuestionsLeft"]
 
 
 def test_without_the_server_voice_is_off_and_typing_works(pages):

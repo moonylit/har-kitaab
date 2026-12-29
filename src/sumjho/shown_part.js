@@ -6,7 +6,7 @@ const OPERATOR_SIGNS = "+-−±∓×÷·⋅∗∪∩∖∘";
 const OPENING = "([{⟨⌊⌈";
 const CLOSING = ")]}⟩⌋⌉";
 const FRACTION = ["top", "bottom"];
-const SCRIPTS = { msup: ["base", "power"], msub: ["base", "sub"], msubsup: ["base", "sub", "power"] };
+const RAISED = { msup: ["base", "power"], msub: ["base", "sub"], msubsup: ["base", "sub", "power"] };
 let shownPart;
 
 // Some signs, such as ±, come as if they were letters.
@@ -73,8 +73,8 @@ function stepInto(elements, place, index, count) {
     return fraction ? [fraction.children[FRACTION.indexOf(place)]] : null;
   }
   if (["base", "sub", "power"].includes(place)) {
-    const script = single(Object.keys(SCRIPTS));
-    const at = script ? SCRIPTS[script.localName].indexOf(place) : -1;
+    const script = single(Object.keys(RAISED));
+    const at = script ? RAISED[script.localName].indexOf(place) : -1;
     return at >= 0 ? [script.children[at]] : null;
   }
   if (place === "in root" || place === "index") {

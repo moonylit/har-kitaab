@@ -71,8 +71,7 @@ def test_every_page_is_in_its_own_language(site):
         text = (site / page.name / "index.html").read_text(encoding="utf-8")
         assert f'<html lang="{page.language}">' in text
         assert LANGUAGES[page.language].page["all pages"] in text
-        voice = "" if page.language == "hi" else f"/{page.language}"
-        assert f'const ASK_AT = "../question{voice}";' in text
+        assert 'const ASK_AT = "../question";' in text
 
 
 def test_tess_india_pages_carry_the_credit_and_licence(site):
@@ -145,11 +144,13 @@ async function run() {
   const spoken = page.getElementById("spoken");
   const [first, second] = page.querySelectorAll(".equation");
   const buttons = [...page.querySelectorAll("#controls > button")];
-  const choose = (name) => [...page.querySelectorAll("#styles button")]
-    .find((button) => button.dataset.style === name).click();
+  const choose = (name) => {
+    page.querySelector("#styles").value = name;
+    page.querySelector("#styles").dispatchEvent(new Event("change"));
+  };
   const voice = page.getElementById("voice");
   const about = (element) => [element.getAttribute("aria-label"), element.lang];
-  const inStyle = () => page.querySelector("#styles [aria-pressed=true]").dataset.style;
+  const inStyle = () => page.querySelector("#styles").value;
   const played = () => {
     const { src } = frame.contentWindow.eval("player");
     return src && new URL(src).pathname.startsWith("/audio/");
@@ -236,7 +237,7 @@ async function run() {
   await fetch("/offline");
   page = await load("/p4/");
   result.offlinePage = page?.querySelectorAll(".equation").length;
-  result.styleKept = page?.querySelector("#styles [aria-pressed=true]").dataset.style;
+  result.styleKept = page?.querySelector("#styles").value;
   const part = await frame.contentWindow.fetch(soundUrl, {headers: {Range: "bytes=2-4"}});
   result.offlineSound = [part.status, await part.text()];
   page = await load("/");

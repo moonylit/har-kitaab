@@ -113,6 +113,17 @@ def test_the_first_page_that_shows_it_settles_a_scan(books, pages):  # noqa: F81
     assert '<option value="mr" lang="mr" selected>' in books.book_page(code)
 
 
+def test_an_english_page_is_read_again_as_english(books, pages):  # noqa: F811
+    texts, asked = pages
+    texts += [PRINTED["en"], PRINTED["en"]]
+    code = books.add([Upload("a.pdf", pdf_of(2))])
+
+    assert finish(books, code, 1)["state"] == "ready"
+    assert asked[0] == ("001-001.png", "")
+    assert sorted(asked[1:]) == [("001-001.png", "en-IN"), ("001-002.png", "en-IN")]
+    assert books.left == 27
+
+
 def test_the_student_is_asked_when_no_page_shows_it(books, pages):  # noqa: F811
     texts, asked = pages
     texts += ["$x = 2$"]

@@ -8,11 +8,12 @@ from dataclasses import fields
 import pytest
 from browser import run_in_browser
 
+from sumjho.changes import what_changed
 from sumjho.document import read_document
 from sumjho.equation import parse
-from sumjho.languages import LANGUAGES, WORDINGS
+from sumjho.languages import APP_TEXTS, LANGUAGES, STYLE_CODES, UNCHECKED, WORDINGS
 from sumjho.languages.base import ENGLISH_PARTS
-from sumjho.reader_page import reader_page
+from sumjho.reader_page import reader_page, spoken_texts
 from sumjho.speech import speak
 from sumjho.wording import HINDI
 
@@ -81,7 +82,7 @@ def test_a_page_has_every_text_with_the_same_slots(code):
         assert ours.keys() == hindi.keys()
         for name, text in ours.items():
             assert name == "names" or slots(text) == slots(hindi[name]), name
-    assert language.asking["names"].keys() == language.styles.keys()
+    assert language.printed in language.asking["names"]
     for names in language.asking["names"].values():
         assert names.keys() == ENGLISH_PARTS.keys()
 
@@ -221,7 +222,7 @@ async function run() {
   await wait(80);
   return {answers, lang, english: [spoken.textContent, spoken.lang],
     title, englishTitle: helpTitle(),
-    styles: styles.map((button) => button.textContent)};
+    styles: [...styleChoice.options].map((option) => option.textContent)};
 }
 run().catch((error) => ({error: String(error)})).then((result) =>
   fetch("/result", {method: "POST", body: JSON.stringify(result)}));
@@ -253,3 +254,103 @@ def test_a_page_answers_questions_in_its_language(code, tmp_path):
     assert seen["title"] == language.page["help title"]
     assert seen["englishTitle"] == "How to listen"
     assert seen["styles"] == list(language.styles.values())
+
+
+@pytest.mark.parametrize("code", LANGUAGES)
+def test_every_book_can_be_heard_in_every_language(code):
+    language = LANGUAGES[code]
+    texts = [r"$$x=\frac{y^3}{2}$$", r"$$x=3$$"]
+    blocks = read_document([{"layout_tag": "formula", "text": t} for t in texts])
+
+    page = reader_page("x", [blocks], language=language)
+
+    assert set(language.styles) == set(WORDINGS)
+    for style, name in language.styles.items():
+        assert f'<option value="{style}" lang="{STYLE_CODES[style]}">{name}<' in page
+        said = spoken_texts(blocks, style, language)
+        assert speak(parse(r"x=\frac{y^3}{2}"), style) in said
+        voice = f"{STYLE_CODES[style]}-IN"
+        assert {language.voice_code(text, style) for text in said} == {voice}
+
+
+def test_a_voice_never_gets_the_letters_of_another_language():
+    marathi = LANGUAGES["mr"]
+
+    assert marathi.voice_code("x", "tamil") == "ta-IN"
+    assert marathi.voice_code("उदाहरण", "tamil") == "mr-IN"
+    assert marathi.voice_code("उदाहरण", "hindi") == "hi-IN"
+    assert marathi.voice_code("உதாரணம்", "english") == "ta-IN"
+    # The full stop of Hindi is also that of Bengali.
+    assert marathi.voice_code("শেষ।", "bengali") == "bn-IN"
+    assert marathi.voice_code("The end।", "english") == "en-IN"
+
+
+SWITCH = """<script>
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+const choose = (name) => {
+  styleChoice.value = name;
+  styleChoice.dispatchEvent(new Event("change"));
+};
+async function run() {
+  const result = {};
+  for (const name of Object.keys(CODES)) {
+    choose(name);
+    equations[0].click();
+    await wait(80);
+    const part = spoken.textContent;
+    controls.querySelector("[data-key=ArrowDown]").click();
+    await wait(80);
+    const inside = spoken.textContent;
+    question.value = ASKING.names[name].denominator;
+    askForm.requestSubmit();
+    await wait(80);
+    result[name] = {
+      page: document.documentElement.lang, title: document.querySelector("h1 span").lang,
+      equation: [equations[0].lang, part], inside, asked: spoken.textContent, askAt: askAt(),
+      help: document.querySelector("#help li").textContent,
+      warned: !document.querySelector("[data-ui='words not checked']").hidden,
+      own: languageOf(textIn(lines[1].said)), note: document.getElementById("untranslated").textContent,
+      change: CHANGES[0][name],
+    };
+  }
+  return result;
+}
+run().catch((error) => ({error: String(error.stack)})).then((result) =>
+  fetch("/result", {method: "POST", body: JSON.stringify(result)}));
+</script>"""
+
+
+@pytest.mark.parametrize("code", ["hi", "en", "ta"])
+def test_the_page_changes_completely_with_every_language(code, tmp_path):
+    language = LANGUAGES[code]
+    words = {"hi": "यह देखो।", "en": "Look at this.", "ta": "இதைப் பாருங்கள்."}[code]
+    blocks = read_document(
+        [
+            {"layout_tag": "paragraph", "text": words},
+            {"layout_tag": "formula", "text": r"$$x=\frac{y^3}{2}$$"},
+            {"layout_tag": "formula", "text": r"$$x=\frac{y^3}{4}$$"},
+        ]
+    )
+    page = reader_page("Title", [blocks], language=language, ask_at="/question")
+
+    seen = run_in_browser(
+        tmp_path, page.replace("</body>", SWITCH + "</body>"), tmp_path / "profile"
+    )
+
+    for style, now in seen.items():
+        spoken_in = "en-IN" if style == "english" else STYLE_CODES[style]
+        assert now["page"] == STYLE_CODES[style]
+        assert now["equation"] == [spoken_in, speak(parse(r"x=\frac{y^3}{2}"), style)]
+        assert now["inside"].endswith(speak(parse("x"), style))
+        assert now["asked"].endswith(speak(parse("2"), style))
+        assert now["change"] == what_changed(
+            parse(r"x=\frac{y^3}{2}"), parse(r"x=\frac{y^3}{4}"), style
+        )
+        address = "" if STYLE_CODES[style] == "hi" else f"/{STYLE_CODES[style]}"
+        assert now["askAt"] == f"/question{address}"
+        assert now["help"] == language.texts(style).help[0]
+        assert now["warned"] == (style in UNCHECKED)
+        # A sentence that is not translated keeps the voice of the book, and the page says so.
+        is_own = style == language.printed
+        assert now["own"] == ("en-IN" if code == "en" else code)
+        assert now["note"] == ("" if is_own else APP_TEXTS[style]["sentences stay"])

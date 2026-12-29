@@ -48,21 +48,18 @@ SITE_PAGES = (
 )
 
 
-def _credit(page: SitePage) -> str:
+def _credit(page: SitePage, language: Language) -> str:
+    def words(name: str) -> str:
+        return f'<span data-ui="{name}">{app_texts.text(name, language.printed)}</span>'
+
     if page.source is None:
-        text = LANGUAGES[page.language].page["our page"]
+        text = language.page["our page"]
         return f'<footer><p data-ui="our page">{text}</p></footer>'
     return (
-        f'<footer><p data-for="own">मूल पन्ना: <a href="{html.escape(page.source)}">TESS-India</a>, '
-        "The Open University के नेतृत्व में और UK aid के सहयोग से। लाइसेंस: "
-        '<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>। '
-        "हमने पन्ने को मशीन से पढ़कर सुनने लायक बनाया है। यह बदला हुआ पन्ना भी इसी "
-        "लाइसेंस में है।</p>"
-        f'<p data-for="english" hidden>Original page: <a href="{html.escape(page.source)}">'
-        "TESS-India</a>, led by The Open University and funded by UK aid. Licence: "
+        f"<footer><p>{words('original page')} "
+        f'<a href="{html.escape(page.source)}">TESS-India</a>. {words("who made it")} '
         '<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. '
-        "A machine read and changed this page so that it can be heard. The changed page has "
-        "the same licence.</p></footer>"
+        f"{words('what we changed')}</p></footer>"
     )
 
 
@@ -176,17 +173,14 @@ def build_site(
             f'<a class="home" href="../" aria-label="{name}" data-ui-label="all pages">'
             f"{brand.LOGO}</a>"
         )
-        voice = (
-            "../question" if language.code == "hi" else f"../question/{language.code}"
-        )
         text = reader_page(
             page.title,
             [blocks],
             _copy_audio(page, blocks, language, audio, folder),
             head=HEAD,
             top=home,
-            foot=_credit(page),
-            ask_at=voice,
+            foot=_credit(page, language),
+            ask_at="../question",
             voice_at=voice_at,
             language=language,
         )

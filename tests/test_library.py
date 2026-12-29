@@ -222,6 +222,16 @@ def test_the_student_is_told_what_went_wrong(books, monkeypatch, error, text):
     assert finish(books, code, 1)["text"] == {"name": text, "values": {}}
 
 
+def test_books_of_photos_can_be_told_apart(books):
+    for colour in ("white", "yellow"):
+        books.add([Upload("a.jpg", photo_of(colour))], "hi")
+    books.add([Upload("Lines.pdf", pdf_of(1))], "hi")
+
+    names = [one["names"].get("english", one["title"]) for one in books.books()]
+
+    assert sorted(names) == ["Lines", "My book 1", "My book 2"]
+
+
 def test_a_name_of_our_own_is_in_the_language_of_the_book(books):
     code = books.add([Upload("a.jpg", photo_of("white"))], "en")
     finish(books, code, 1)
