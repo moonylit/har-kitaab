@@ -14,6 +14,8 @@ and Tamil. Sumjho finds the language of a book by itself. The name is "sum" + "s
 - **Opens an equation.** Go into a fraction, a root or a power, and hear one part at a time.
 - **Answers questions.** Ask "denominator phir se bolo" or "x ki power", typed or spoken.
 - **Says what changed.** "क्या बदला" tells the difference from the line before.
+- **Lets you hear a graph.** For an equation such as y = x² − 4x + 3, a tone rises and falls with the
+  curve, from the left ear to the right. Then its shape and its main points are said.
 - **Speaks your language.** Pick Hinglish, Hindi, English, Marathi, Bengali, Telugu or Tamil once, and
   the whole app is in it: the book, the voice, every button and every message.
 
@@ -29,6 +31,7 @@ It works with a keyboard, with a screen reader's own voice or without one, and w
 |---|---|
 | Read the scanned page | Sarvam Document AI |
 | Turn each equation into words and parts | Our own fixed rules, no AI |
+| Work out a graph and play it | Our own fixed rules and the browser, no AI |
 | Put the sentences of an uploaded book into the language you pick | Sarvam 105B |
 | Translate the ready pages of the website | Sarvam Mayura, corrected by an AI assistant |
 | Speak | Sarvam Bulbul, or the voice of the phone |
@@ -85,7 +88,8 @@ also check on every push that 373 school equations from class 6 to 12 all get wo
   checked the words in those languages. The app says so there.
 - Sarvam's voice has read a page of one real uploaded Hindi book. A real English book, new sentences
   from the chat model and a spoken question have only been tested with made-up answers.
-- Diagrams and graphs are not read.
+- Graphs and diagrams printed in a book are not read. A graph is only made from its equation, and only
+  for lines, parabolas, cubic curves, |x|, 1/x, sine and cosine.
 - It runs on your own computer. A public website would need a server with a limit for each visitor.
 
 More: [every feature, test and limit in detail](docs/details.md) and [where the test pages come from](data/LICENSES.md).

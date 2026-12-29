@@ -167,7 +167,8 @@ our own for 88 chapters, and all of them are read in all three styles.
   that list is not from NCERT's own site.
 - In a table, each cell is linked to the names of its row and column, so a screen reader can
   say them. This has not been tried with a screen reader.
-- Diagrams, graphs, number lines and constructions are not read.
+- Diagrams, number lines, constructions and graphs that are printed in a book are not read. A graph
+  can be heard from its equation, see "Hear the graph".
 - A sign we don't know is never guessed. The page says that it did not fully understand the
   equation, and then says it sign by sign, as it is written.
 - Letters are only called capital when the same equation also has the small letter.
@@ -405,6 +406,44 @@ the step is right.
   does not say that both sides were divided by two.
 
 **Not tried yet:** the wording with a person, and a screen reader.
+
+## Hear the graph
+
+Open an equation such as y = x² − 4x + 3 and press "Graph सुनें" (or G). For about four seconds a
+tone follows the curve: higher where the curve is higher, and moving from the left ear to the
+right. A small drawing of the curve is shown too. Then you hear:
+
+> A parabola that opens upward. From left to right it comes down to its lowest point, then goes up.
+> Lowest point: x is equal to 2, y is equal to minus 1. It meets the x axis at: x is equal to 1, x is
+> equal to 3. It meets the y axis at: y is equal to 3. The sound covers x from minus 2 to 6.
+
+Fixed rules work all of this out from the equation, and no AI is used. The browser makes the tone,
+so it costs nothing and needs no Sarvam key.
+
+| Has a graph | Example |
+|---|---|
+| Straight line | y = 2x + 3 |
+| Parabola, also with brackets | f(x) = (x − 1)² + 2 |
+| Cubic curve | p(x) = x³ − 4x |
+| Modulus | y = \|x − 2\| |
+| One number over a straight line | y = 1 over x, written as a fraction, with silence at the gap |
+| One whole wave of sine or cosine, x in radians | y = 2 sin 3x |
+
+- **It does not read a graph or a figure that is printed in a book.** It only knows the equation.
+- The left side must be y, or a function such as f(x). So x² + 5x = 0 and x + y = 5 have no button,
+  and neither have tan x, log x, √x, powers above 3, or an equation with other letters, such as
+  y = mx + c.
+- If the print is not clear, there is no button. In y = 1/2x written with a slash nobody can tell
+  what stands below the line.
+- A rounded number is said as "approximately", with at least two digits after the point. All others
+  are exact.
+- The tone and the words never sound together. A second press, or any other button, stops them.
+- Of a curve that goes on for ever only the part around 0 and its main points is heard, and the last
+  sentence says from where to where.
+
+**Not tried yet:** with a blind student, with a screen reader, on a real phone, and with an equation
+from a real book. No person has checked the wording, and no speaker has read the lines in Marathi,
+Bengali, Telugu and Tamil.
 
 ## Questions about an equation
 
