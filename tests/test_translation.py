@@ -1,6 +1,7 @@
 """The words of a page change with its style, and its equations stay the same."""
 
 import json
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -9,6 +10,7 @@ from browser import run_in_browser
 
 from sumjho.audio import audio_name
 from sumjho.document import Equation, Prose, read_document
+from sumjho.languages import LANGUAGES, STYLE_CODES
 from sumjho.reader import ReadingError
 from sumjho.reader_page import reader_page, reading_texts, words_to_translate
 from sumjho.site import SITE_PAGES, build_site, language_of
@@ -22,6 +24,7 @@ from sumjho.translation import (
     words_of,
 )
 
+DATA = Path(__file__).parents[1] / "data" / "translations"
 TITLE = "परीक्षा"
 SENTENCE = "यदि {1}, तो {2} क्यों?"
 BLOCKS = [
@@ -306,3 +309,18 @@ def test_the_saved_translations_of_the_website_keep_every_equation():
                 text for text, new in words.items() if not keeps_equations(text, new)
             ]
             assert lost == [], file.name
+
+
+@pytest.mark.parametrize("code", ["hi", "mr", "bn", "te", "ta"])
+def test_the_ready_pages_have_every_sentence_in_every_language(code):
+    saved = load(DATA / f"{code}.json")
+    language = LANGUAGES[code]
+
+    assert saved.keys() == language.styles.keys() - {language.printed}
+    for style, words in saved.items():
+        assert words.keys() == saved["english"].keys(), style
+        for printed, new in words.items():
+            assert keeps_equations(printed, new), (style, printed)
+            assert re.findall(r"\d+\.\d+", printed) == re.findall(r"\d+\.\d+", new), new
+            voices = {language.voice_code(new, style)}
+            assert voices == {f"{STYLE_CODES[style]}-IN"}, (style, new)

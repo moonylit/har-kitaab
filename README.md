@@ -3,8 +3,8 @@
 **Sumjho lets a blind student listen to a maths book.** Upload a PDF or photos of its pages. One
 button reads the page aloud, words and equations together, and every equation opens part by part.
 
-It is for students who study maths in Indian languages: books in Hindi, English, Marathi, Bengali,
-Telugu and Tamil. The name is "sum" + "samjho" (understand).
+It is for students who study maths in Indian languages: Hindi, English, Marathi, Bengali, Telugu
+and Tamil. Sumjho finds the language of a book by itself. The name is "sum" + "samjho" (understand).
 
 ![The home page: the name Sumjho, one large button to add a PDF or photos, and an equation to listen to](docs/home.png)
 
@@ -14,7 +14,8 @@ Telugu and Tamil. The name is "sum" + "samjho" (understand).
 - **Opens an equation.** Go into a fraction, a root or a power, and hear one part at a time.
 - **Answers questions.** Ask "denominator phir se bolo" or "x ki power", typed or spoken.
 - **Says what changed.** "क्या बदला" tells the difference from the line before.
-- **Speaks your way.** A Hindi book can be heard in Hinglish, pure Hindi or English.
+- **Speaks your language.** Pick Hinglish, Hindi, English, Marathi, Bengali, Telugu or Tamil once, and
+  the whole app is in it: the book, the voice, every button and every message.
 
 ![The reading page: the scanned page on the left, an equation with the spoken part marked in lime, and large buttons to go in, out, back and on](docs/reading.png)
 
@@ -28,8 +29,8 @@ It works with a keyboard, with a screen reader's own voice or without one, and w
 |---|---|
 | Read the scanned page | Sarvam Document AI |
 | Turn each equation into words and parts | Our own fixed rules, no AI |
-| Put the sentences of an uploaded book into Hinglish and English | Sarvam 105B |
-| Translate the ready pages of the website | Sarvam Mayura |
+| Put the sentences of an uploaded book into the language you pick | Sarvam 105B |
+| Translate the ready pages of the website | Sarvam Mayura, corrected by an AI assistant |
 | Speak | Sarvam Bulbul, or the voice of the phone |
 | Understand a spoken question | Sarvam Saaras, then our own rules |
 
@@ -80,7 +81,8 @@ also check on every push that 373 school equations from class 6 to 12 all get wo
 ## What is still missing
 
 - No blind student and no screen reader user has tried it yet.
-- No teacher or speaker of the languages has checked the spoken words.
+- No teacher has checked the spoken words, and no speaker of Marathi, Bengali, Telugu or Tamil has
+  checked the words in those languages. The app says so there.
 - Sarvam's voice has read a page of one real uploaded Hindi book. A real English book, new sentences
   from the chat model and a spoken question have only been tested with made-up answers.
 - Diagrams and graphs are not read.

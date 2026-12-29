@@ -15,10 +15,11 @@ from pathlib import Path
 import httpx
 from sarvamai import SarvamAI
 
+from sumjho.book_language import language_in
 from sumjho.document import DIGITS
-from sumjho.languages.base import Language
+from sumjho.languages.base import SCRIPTS, STYLE_CODES, Language
 from sumjho.reader import ReadingError, call
-from sumjho.translation import INDIAN, MARK, Translations, keeps_equations, load, save
+from sumjho.translation import MARK, Translations, keeps_equations, load, save
 
 MODEL = "sarvam-105b-conversations"
 # The higher of the two prices, before GST, that Sarvam's pricing page and changelog give
@@ -50,36 +51,61 @@ Write nothing else.
 Examples:
 {examples}"""
 
-HINGLISH_TASK = (
-    "Write each line in Hinglish, the way a friendly Indian teacher says it in class: easy "
-    "everyday Hindi in Devanagari, with the maths and school words in English in Latin "
-    "letters, such as equation, triangle, side, angle, value, find, solve, prove, square. "
-    "No bookish Hindi such as समीकरण, त्रिभुज, ज्ञात कीजिए or सिद्ध कीजिए."
+SCHOOL_BOOK = (
+    "Write each line in the clear, natural {name} in which a good teacher explains it at an "
+    "Indian school, in {name} letters, with the usual words of its maths books, such as "
+    "{words}. Do not translate word for word, and use no words of another language if "
+    "{name} has a common one."
 )
-HINDI_TASK = (
-    "Write each line in the clear, correct Hindi of an Indian school maths book, in "
-    "Devanagari, with its usual words such as समीकरण, त्रिभुज, भुजा, कोण and ज्ञात कीजिए."
-)
-ENGLISH_TASK = (
-    "Write each line in the clear, correct English of an Indian school maths book. "
-    "Use no letters of an Indian script."
-)
-TASKS = {"hinglish": HINGLISH_TASK, "hindi": HINDI_TASK, "english": ENGLISH_TASK}
+TASKS = {
+    "hinglish": "Write each line in Hinglish, the way a friendly Indian teacher says it in "
+    "class: easy everyday Hindi in Devanagari, with the maths and school words in English in "
+    "Latin letters, such as equation, triangle, side, angle, value, find, solve, prove, "
+    "square. No bookish Hindi such as समीकरण, त्रिभुज, ज्ञात कीजिए or सिद्ध कीजिए.",
+    "hindi": "Write each line in the clear, correct Hindi of an Indian school maths book, in "
+    "Devanagari, with its usual words such as समीकरण, त्रिभुज, भुजा, कोण and ज्ञात कीजिए.",
+    "english": "Write each line in the clear, correct English of an Indian school maths "
+    "book. Use no letters of an Indian script.",
+    "marathi": SCHOOL_BOOK.format(
+        name="Marathi", words="समीकरण, त्रिकोण, बाजू, कोन, किंमत काढा and सिद्ध करा"
+    ),
+    "bengali": SCHOOL_BOOK.format(
+        name="Bengali", words="সমীকরণ, ত্রিভুজ, বাহু, কোণ, মান নির্ণয় করো and প্রমাণ করো"
+    ),
+    "telugu": SCHOOL_BOOK.format(
+        name="Telugu", words="సమీకరణం, త్రిభుజం, భుజం, కోణం, విలువ కనుక్కోండి and నిరూపించండి"
+    ),
+    "tamil": SCHOOL_BOOK.format(
+        name="Tamil", words="சமன்பாடு, முக்கோணம், பக்கம், கோணம், மதிப்பைக் காண்க and நிரூபிக்க"
+    ),
+}
 EXAMPLES = (
     {
         "hindi": "यदि किसी त्रिभुज की दो भुजाएँ समान हों, तो सिद्ध कीजिए कि {1}।",
         "hinglish": "अगर किसी triangle की दो sides equal हों, तो prove कीजिए कि {1}।",
         "english": "If two sides of a triangle are equal, prove that {1}.",
+        "marathi": "जर त्रिकोणाच्या दोन बाजू समान असतील, तर {1} हे सिद्ध करा.",
+        "bengali": "যদি কোনও ত্রিভুজের দুটি বাহু সমান হয়, তবে প্রমাণ করো যে {1}।",
+        "telugu": "ఒక త్రిభుజంలో రెండు భుజాలు సమానమైతే, {1} అని నిరూపించండి.",
+        "tamil": "ஒரு முக்கோணத்தின் இரண்டு பக்கங்கள் சமம் எனில், {1} என நிரூபிக்க.",
     },
     {
         "hindi": "वह सबसे छोटी संख्या ज्ञात कीजिए जो 12 और 18 से विभाज्य हो, पर 5 से नहीं।",
         "hinglish": "वह सबसे छोटा number find कीजिए जो 12 और 18 से divisible हो, पर 5 से नहीं।",
         "english": "Find the smallest number that is divisible by 12 and 18, but not by 5.",
+        "marathi": "12 आणि 18 ने भाग जाणारी, पण 5 ने भाग न जाणारी सर्वात लहान संख्या शोधा.",
+        "bengali": "সবচেয়ে ছোট সংখ্যাটি নির্ণয় করো যা 12 ও 18 দিয়ে বিভাজ্য, কিন্তু 5 দিয়ে নয়।",
+        "telugu": "12 తోనూ 18 తోనూ భాగించబడే, కానీ 5 తో భాగించబడని అతి చిన్న సంఖ్యను కనుక్కోండి.",
+        "tamil": "12 ஆலும் 18 ஆலும் வகுபடும், ஆனால் 5 ஆல் வகுபடாத மிகச் சிறிய எண்ணைக் காண்க.",
     },
     {
         "hindi": "प्रश्नावली 4.2",
         "hinglish": "Exercise 4.2",
         "english": "Exercise 4.2",
+        "marathi": "सरावसंच 4.2",
+        "bengali": "অনুশীলনী 4.2",
+        "telugu": "అభ్యాసం 4.2",
+        "tamil": "பயிற்சி 4.2",
     },
 )
 
@@ -89,19 +115,36 @@ NUMBER = re.compile(r"\d+(?:\.\d+)?")
 # Points, lines and letters such as ABC or x, but not "a", "I" or the s of "triangle's".
 NAME = re.compile(r"(?<![\w'’\\])(?:[A-Z]{2,4}|[b-zB-HJ-Z])(?![\w'’])")
 # "is it or is it not" asks nothing else than "is it".
-OPEN_QUESTION = re.compile(r"या\s+नहीं|\bor\s+not\b", re.IGNORECASE)
+OPEN_QUESTION = re.compile(
+    r"या\s+नहीं|(?:की|किंवा)\s+नाहीत?|\bor\s+not\b|কি\s*না(?![\u0980-\u09e5])"
+    r"|(?:కాదో|లేదో|కాదా|లేదా)(?![\u0c00-\u0c65])|(?:இல்லையா|அல்லவா)",
+    re.IGNORECASE,
+)
+# Clear words for "not" in each language.
 NOT = re.compile(
-    r"(?<![\u0900-\u0963])(?:नहीं|नही|न|ना|मत|बिना)(?![\u0900-\u0963])"
+    r"(?<![\u0900-\u0963])(?:नहीं|नही|न|ना|मत|बिना"
+    r"|नाहीत?|नको|नये|नव्ह[\u0900-\u0963]*|नस[\u0900-\u0963]*|शिवाय|विना)(?![\u0900-\u0963])"
+    r"|(?<![\u0980-\u09e5])(?:না|নয়|নয়|নেই|নন|ছাড়া|ছাড়া|বিনা)(?![\u0980-\u09e5])"
+    r"|(?:కాదు|లేదు|(?:కా|లే)నప్పు[\u0c00-\u0c65]*|కావు|లేవు|కాని|లేని|కాకుండా|లేకుండా|కూడదు)(?![\u0c00-\u0c65])"
+    r"|(?:இல்லை|ில்லை|அல்ல(?![\u0b80-\u0be5])|இல்லாத|அல்லாத|இல்லாமல்|இன்றி|கூடாது|முடியாது)"
     r"|\b(?:not|no(?!\.)|never|neither|nor|none|without|unless|cannot)\b|n['’]t\b",
     re.IGNORECASE,
 )
+# In these languages "not" is often only the end of a verb, which other words can have too.
+PERHAPS_NOT = re.compile(
+    r"নি(?![\u0980-\u09e5])|(?:దు|ని|కుండా|వు)(?![\u0c00-\u0c65])|(?:ாத|ாது|ாமல்|ாதது)"
+)
 MORE = re.compile(
-    r"ज़्यादा|ज्यादा|बड़ा|बड़ी|बड़े|अधिकतम"
+    r"ज़्यादा|ज्यादा|बड़ा|बड़ी|बड़े|अधिकतम|मोठा|मोठी|मोठे|मोठ्या|जास्त|कमाल"
+    r"|বড়|বড়|বেশি|বৃহত্ত|সর্বোচ্চ|సర్వాధిక|పెద్ద|ఎక్కువ|గరిష్|பெரிய|அதிக|மீப்பெரு"
     r"|\b(?:greater|more|larger|bigger|greatest|largest|maximum)\b",
     re.IGNORECASE,
 )
 LESS = re.compile(
-    r"छोटा|छोटी|छोटे|न्यूनतम|\b(?:less|smaller|fewer|smallest|minimum)\b", re.IGNORECASE
+    r"छोटा|छोटी|छोटे|न्यूनतम|लहान|कमी|किमान|ছোট|(?<![\u0980-\u09e5])কম|ক্ষুদ্রত|সর্বনিম্ন"
+    r"|చిన్న|తక్కువ|కనిష్|சிறிய|குறைந்த|குறைவ|மீச்சிறு"
+    r"|\b(?:less|smaller|fewer|smallest|minimum)\b",
+    re.IGNORECASE,
 )
 
 
@@ -119,7 +162,7 @@ def _turns_around(printed: str, new: str) -> bool:
 
 def is_faithful(printed: str, new: str, style: str, language: Language) -> bool:
     """What rules can see of a changed meaning. It cannot find every mistake."""
-    printed = printed.translate(DIGITS)
+    printed, new = printed.translate(DIGITS), new.translate(DIGITS)
     if not keeps_equations(printed, new) or len(new) > 3 * len(printed) + 60:
         return False
     # Hinglish keeps the order of a Hindi sentence, so there "if" and "then" stay in place.
@@ -131,21 +174,37 @@ def is_faithful(printed: str, new: str, style: str, language: Language) -> bool:
         return False
     if not set(NAME.findall(old_words)) <= set(NAME.findall(new_words)):
         return False
-    said_not = [
-        bool(NOT.search(OPEN_QUESTION.sub(" ", t))) for t in (old_words, new_words)
-    ]
-    if said_not[0] != said_not[1] or _turns_around(old_words, new_words):
+    if _loses_not(old_words, new_words) or _loses_not(new_words, old_words):
+        return False
+    if _turns_around(old_words, new_words):
+        return False
+    return _is_in(new, style)
+
+
+def _loses_not(text: str, other: str) -> bool:
+    text, other = (OPEN_QUESTION.sub(" ", t) for t in (text, other))
+    return bool(NOT.search(text)) and not (
+        NOT.search(other) or PERHAPS_NOT.search(other)
+    )
+
+
+def _is_in(new: str, style: str) -> bool:
+    """In the letters of this style only, and not in Hindi if it should be Marathi."""
+    code = STYLE_CODES[style]
+    own = SCRIPTS.get("hi" if code == "mr" else code, "")
+    if any(re.search(f"[{s}]", new) for s in SCRIPTS.values() if s != own):
         return False
     if style == "english":
-        return not INDIAN.search(new)
-    # A heading may stay in English, but a whole sentence has Hindi words in it.
-    return bool(INDIAN.search(new)) or len(new_words.split()) < 6
+        return True
+    if (code, language_in(new)) in (("hi", "mr"), ("mr", "hi")):
+        return False
+    # A heading may stay in English, but a whole sentence has words of the language in it.
+    return bool(re.search(f"[{own}]", new)) or len(MARK.sub(" ", new).split()) < 6
 
 
 def _instructions(style: str, language: Language) -> str:
-    source = "english" if language.code == "en" else "hindi"
     examples = "\n".join(
-        f"{n}| {example[source]}\nbecomes\n{n}| {example[style]}"
+        f"{n}| {example[language.printed]}\nbecomes\n{n}| {example[style]}"
         for n, example in enumerate(EXAMPLES, 1)
     )
     return RULES.format(task=TASKS[style], examples=examples)

@@ -18,7 +18,6 @@ HINDI = frozenset(
         "है",
         "हैं",
         "और",
-        "की",
         "के",
         "को",
         "में",
@@ -27,7 +26,6 @@ HINDI = frozenset(
         "यह",
         "वह",
         "कि",
-        "तो",
         "यदि",
         "अगर",
         "नहीं",
@@ -36,8 +34,6 @@ HINDI = frozenset(
         "क्या",
         "इस",
         "उस",
-        "ने",
-        "हो",
     ]
 )
 MARATHI = frozenset(
@@ -46,25 +42,32 @@ MARATHI = frozenset(
         "आहेत",
         "आणि",
         "नाही",
+        "नाहीत",
         "मध्ये",
         "असेल",
+        "असतील",
         "असतात",
         "काढा",
         "करा",
+        "शोधा",
+        "जर",
         "तर",
+        "पण",
         "हे",
-        "ही",
         "हा",
         "ते",
         "त्या",
-        "या",
-        "व",
+        "चा",
+        "ची",
+        "चे",
         "च्या",
-        "जर",
+        "ला",
         "किंवा",
         "होते",
     ]
 )
+# Endings of Marathi words, and a letter that no Hindi word has.
+MARATHI_SIGNS = re.compile(r"(?:च्या|ातील|ांना)(?![\u0900-\u0963])|ळ")
 ENGLISH = frozenset(
     [
         "the",
@@ -124,8 +127,7 @@ def language_in(text: str) -> str:
 def _hindi_or_marathi(text: str) -> str:
     words = Counter(re.findall(f"[{SCRIPTS['hi']}]+", text))
     hindi = sum(words[word] for word in HINDI)
-    # No Hindi word has this letter.
-    marathi = sum(words[word] for word in MARATHI) + text.count("ळ")
+    marathi = sum(words[word] for word in MARATHI) + len(MARATHI_SIGNS.findall(text))
     return "" if hindi == marathi else "hi" if hindi > marathi else "mr"
 
 

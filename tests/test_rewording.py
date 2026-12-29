@@ -8,7 +8,14 @@ import pytest
 from sarvamai.core.api_error import ApiError
 
 from sumjho.languages import LANGUAGES
-from sumjho.rewording import BATCH_CHARACTERS, TASKS, WordDesk, is_faithful
+from sumjho.rewording import (
+    BATCH_CHARACTERS,
+    EXAMPLES,
+    TASKS,
+    WordDesk,
+    _instructions,
+    is_faithful,
+)
 
 HINDI, ENGLISH, MARATHI = LANGUAGES["hi"], LANGUAGES["en"], LANGUAGES["mr"]
 SENTENCE = "यदि {1}, तो x का मान ज्ञात कीजिए।"
@@ -127,6 +134,68 @@ def test_words_that_changed_the_meaning_are_not_used(printed, new):
 )
 def test_words_with_the_same_meaning_are_used(printed, new, style, language):
     assert is_faithful(printed, new, style, language)
+
+
+IN_MARATHI = "जर {1}, तर x ची किंमत काढा."
+
+
+@pytest.mark.parametrize("style", TASKS)
+@pytest.mark.parametrize("code", LANGUAGES)
+def test_every_book_can_be_put_into_every_style(code, style, tmp_path):
+    language = LANGUAGES[code]
+    if style == language.printed:
+        return
+    for example in EXAMPLES:
+        assert is_faithful(example[language.printed], example[style], style, language)
+    rules = _instructions(style, language)
+    assert TASKS[style] in rules and EXAMPLES[0][language.printed] in rules
+    assert rules.count("{1}") == 3
+
+
+@pytest.mark.parametrize(
+    ("printed", "new", "style"),
+    [
+        # "not" is lost.
+        ("{1}, 5 से विभाज्य नहीं है।", "{1}, 5 ने विभाज्य आहे.", "marathi"),
+        ("{1}, 5 से विभाज्य नहीं है।", "{1}, 5 দিয়ে বিভাজ্য।", "bengali"),
+        ("{1}, 5 से विभाज्य नहीं है।", "{1}, 5 తో భాగించబడే సంఖ్య.", "telugu"),
+        ("{1}, 5 से विभाज्य नहीं है।", "{1}, 5 ஆல் வகுபடும்.", "tamil"),
+        # "not" is new.
+        ("{1} सही है।", "{1} బరాబర్ కాదు.", "telugu"),
+        ("{1} सही है।", "{1} சரி இல்லை.", "tamil"),
+        # Smaller became larger.
+        ("{1} से छोटा", "{1} पेक्षा मोठा", "marathi"),
+        ("{1} से छोटा", "{1} এর চেয়ে বড়", "bengali"),
+        ("{1} से छोटा", "{1} కంటే పెద్ద", "telugu"),
+        ("{1} से छोटा", "{1} ஐ விடப் பெரிய", "tamil"),
+        # Another language than the one that was asked for.
+        (SENTENCE, IN_MARATHI, "tamil"),
+        (IN_ENGLISH, "यदि {1}, तो x का मान ज्ञात कीजिए।", "marathi"),
+        (IN_ENGLISH, IN_MARATHI, "hindi"),
+        (IN_ENGLISH, IN_ENGLISH, "bengali"),
+    ],
+)
+def test_wrong_words_in_the_other_languages_are_not_used(printed, new, style):
+    language = HINDI if re.search("[\u0900-\u0963]", printed) else ENGLISH
+    assert not is_faithful(printed, new, style, language)
+
+
+@pytest.mark.parametrize(
+    ("printed", "new", "style"),
+    [
+        (SENTENCE, IN_MARATHI, "marathi"),
+        ("{1}, 5 से विभाज्य नहीं है।", "{1}, 5 తో భాగించబడదు.", "telugu"),
+        ("{1}, 5 से विभाज्य नहीं है।", "{1}, 5 ஆல் வகுபடாது.", "tamil"),
+        ("{1}, 5 से विभाज्य नहीं है।", "{1}, 5 দিয়ে বিভাজ্য নয়।", "bengali"),
+        ("जाँचिए कि {1} है या नहीं।", "{1} आहे की नाही ते तपासा.", "marathi"),
+        ("जाँचिए कि {1} है या नहीं।", "{1} হয় কি না দেখো।", "bengali"),
+        ("जाँचिए कि {1} है या नहीं।", "{1} అవునో కాదో సరిచూడండి.", "telugu"),
+        ("जाँचिए कि {1} है या नहीं।", "{1} சரியா இல்லையா எனச் சரிபார்க்க.", "tamil"),
+        ("प्रश्न 5", "கேள்வி 5", "tamil"),
+    ],
+)
+def test_right_words_in_the_other_languages_are_used(printed, new, style):
+    assert is_faithful(printed, new, style, HINDI)
 
 
 def test_a_sentence_that_never_comes_right_is_tried_twice_and_then_left(tmp_path):
