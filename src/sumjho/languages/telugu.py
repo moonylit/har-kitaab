@@ -1,6 +1,6 @@
 """Telugu: the words of its maths and the texts of its pages. Not checked by a speaker."""
 
-from sumjho.languages.base import ENGLISH_PARTS, Language, QuestionWords
+from sumjho.languages.base import ENGLISH_PARTS, Language, QuestionWords, forms
 from sumjho.wording import Wording
 
 TELUGU = Wording(
@@ -302,6 +302,15 @@ TELUGU = Wording(
     },
 )
 
+# Endings such as "in the", "of the" and "to the", after a word whose name ends in "ం".
+CASES = "ం|ము|ంలో|ములో|ంలోని|ంలోపల|ాన్ని|ానికి|ానిది"
+# The same after an English word.
+ENGLISH_CASES = "|లో|లోని|లోపల|ను|ని|కు|కి"
+TELUGU_ROOTS = "మూల, వర్గమూల, ఘనమూల"
+ABOVE = "ం పైన|ంపైన|ం మీద|ంపై|ానికి పైన"
+ENGLISH_ABOVE, ENGLISH_BELOW = " పైన| మీద", " కింద| క్రింద"
+BELOW = "ం కింద|ం క్రింద|ంకింద|ంక్రింద|ానికి కింద|ానికి క్రింద"
+
 TELUGU_PAGE = Language(
     code="te",
     name="తెలుగు",
@@ -418,19 +427,28 @@ TELUGU_PAGE = Language(
         ask={
             "again": "మళ్ళీ, మళ్లీ, మరోసారి, ఇంకోసారి",
             "slow": "నెమ్మదిగా, మెల్లగా, నిదానంగా",
-            "numerator": "లవం, లవాన్ని",
-            "denominator": "హారం, హారాన్ని, హారంలో",
-            "above": "పైన, పై భాగం, పైభాగం",
-            "below": "కింద, క్రింద, కింది భాగం, క్రింది భాగం",
-            "root": "మూలం, మూలం లోపల, మూలంలో, వర్గమూలం, ఘనమూలం, రూట్",
-            "power": "ఘాతం, ఘాతాంకం, ఘాతాన్ని, పవర్",
-            "left": "ఎడమ, ఎడమ వైపు, ఎడమవైపు, ఎడమ పక్షం",
-            "right": "కుడి, కుడి వైపు, కుడివైపు, కుడి పక్షం",
-            "next": "తర్వాతిది, తర్వాతి, తరువాతి, తర్వాత, తదుపరి",
+            # What is under the numerator is the denominator.
+            "numerator": f"{forms('లవ', CASES)}, {forms('హార', ABOVE)}, {forms('denominator', ENGLISH_ABOVE)}",
+            "denominator": f"{forms('హార', CASES)}, {forms('లవ', BELOW)}, {forms('numerator', ENGLISH_BELOW)}",
+            "above": f"పైన, పైనున్న, పైది, {forms('పై భాగ, పైభాగ', CASES)}",
+            "below": f"కింద, క్రింద, కిందున్న, కిందది, {forms('కింది భాగ, క్రింది భాగ', CASES)}",
+            "root": f"{forms(TELUGU_ROOTS, CASES)}, {forms('రూట్', ENGLISH_CASES)}",
+            "power": f"{forms('ఘాత, ఘాతాంక', CASES)}, {forms('పవర్', ENGLISH_CASES)}",
+            "left": f"ఎడమ, {forms('ఎడమవైపు', '|న|ది|లో|కు')}, {forms('ఎడమపక్ష', CASES)}",
+            "right": f"కుడి, {forms('కుడివైపు', '|న|ది|లో|కు')}, {forms('కుడిపక్ష', CASES)}",
+            "next": "తర్వాతిది, తర్వాతి, తరువాతి, తర్వాత, తరువాత, తదుపరి",
             "back": "ముందటిది, ముందటి, వెనుకటి, వెనక్కి",
-            "change": "ఏమి మారింది, ఏం మారింది, ఏమి మారాయి, మారింది, మార్పు, తేడా",
-            "before": "ముందటి పంక్తి నుండి, ఈ పంక్తిలో, ముందటి సమీకరణం నుండి",
-            "other": "కాదు, లేదు, వద్దు, బ్రాకెట్, బ్రాకెట్లో, భూమి, అవధి, పంక్తి, వరుస, మూల సూచిక, మూలం కింద, ముందు",
+            "change": "ఏమి మారింది, ఏం మారింది, ఏమి మారాయి, మారింది, మారాయి, మార్పు, తేడా",
+            "before": f"{forms('ముందటి పంక్తి, ఈ పంక్తి', ' నుండి| నుంచి|లో|తో|కి')}, "
+            f"{forms('ముందటి సమీకరణ, ఈ సమీకరణ', 'ం నుండి|ం నుంచి|ంలో|ంతో|ానికి')}",
+            "other": "కాదు, లేదు, వద్దు, కాకుండా, తప్ప, ముందు, భూమి, భూమిలో, భూమికి, భూమిని, "
+            f"{forms('బ్రాకెట్', '|ల|లు|' + ENGLISH_CASES)}, {forms('అవధి, పంక్తి', '|లో|లోని|కి|ని')}, "
+            f"{forms('వరుస', '|లో|లోని|కు|ను')}, {forms('మూల సూచిక, వర్గమూల సూచిక, మూలం సూచిక', '|లో|ను|కు')}, "
+            f"{forms(TELUGU_ROOTS, 'ం ఘాతం|ం ఘాతాంకం|ం యొక్క ఘాతం|ం యొక్క ఘాతాంకం|' + ABOVE + '|' + BELOW)}, "
+            f"{forms('రూట్, root, power', ENGLISH_ABOVE + '|' + ENGLISH_BELOW)}, "
+            f"{forms('numerator', ENGLISH_ABOVE)}, {forms('denominator', ENGLISH_BELOW)}, "
+            f"{forms('లవ', ABOVE)}, {forms('హార', BELOW)}, "
+            f"{forms('ఘాత, ఘాతాంక', ABOVE + '|' + BELOW)}",
         },
         orders=(
             "మొదటి, ఒకటవ",

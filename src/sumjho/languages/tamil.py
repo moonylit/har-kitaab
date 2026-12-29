@@ -1,6 +1,6 @@
 """Tamil: the words of its maths and the texts of its pages. Not checked by a speaker."""
 
-from sumjho.languages.base import ENGLISH_PARTS, Language, QuestionWords
+from sumjho.languages.base import ENGLISH_PARTS, Language, QuestionWords, forms
 from sumjho.wording import ENGLISH_LETTERS, Wording
 
 TAMIL = Wording(
@@ -277,6 +277,16 @@ TAMIL = Wording(
     },
 )
 
+# Endings such as "in the", "of the" and "to the". Which ones a word takes depends on its end.
+AFTER_I = "|யில்|யின்|யிலுள்ள|யை|க்கு|க்குள்"
+AFTER_U = "ு|ில்|ின்|ிலுள்ள|ை|ுக்கு|ுக்குள்"
+AFTER_AM = "ம்|த்தில்|த்தின்|த்திலுள்ள|த்தை|த்துக்கு|த்திற்கு|த்துக்குள்|த்திற்குள்"
+AFTER_N = "ண்|ண்ணில்|ண்ணின்|ண்ணிலுள்ள|ண்ணை|ண்ணுக்கு|ண்ணிற்கு"
+TAMIL_ROOTS = "மூல, வர்க்கமூல, வர்க்க மூல, கனமூல, கன மூல"
+OVER, UNDER = " மேலே| மேல்| மேலுள்ள", " கீழே| கீழ்| கீழுள்ள"
+NUMERATORS = "தொகுதிக்கு, தொகுதியின், தொகுதி எண்ணுக்கு, தொகுதி எண்ணின்"
+DENOMINATORS = "பகுதி எண்ணுக்கு, பகுதி எண்ணின், விகுதிக்கு, விகுதியின்"
+
 TAMIL_PAGE = Language(
     code="ta",
     name="தமிழ்",
@@ -392,22 +402,50 @@ TAMIL_PAGE = Language(
     },
     words=QuestionWords(
         ask={
-            "again": "மீண்டும், மறுபடியும், திரும்ப, இன்னொரு முறை",
+            "again": "மீண்டும், மறுபடியும், மறுபடி, திரும்ப, திரும்பவும், இன்னொரு முறை",
             "slow": "மெதுவாக, மெதுவா, நிதானமாக",
-            "numerator": "தொகுதி, தொகுதி எண்",
+            # What is under the numerator is the denominator.
+            "numerator": f"{forms('தொகுதி', AFTER_I)}, {forms('தொகுதி எ, தொகுதியெ', AFTER_N)}, "
+            f"{forms(DENOMINATORS + ', denominator, denominator இன், denominator க்கு', OVER)}",
             # பகுதி alone also means "part", so only the full name is taken.
-            "denominator": "பகுதி எண், விகுதி",
-            "above": "மேலே, மேல் பகுதி",
-            "below": "கீழே, கீழ் பகுதி",
-            "root": "மூலம், மூலத்தின் உள்ளே, மூலத்தில், வர்க்கமூலம், கனமூலம், ரூட்",
-            "power": "அடுக்கு, அடுக்கை, அடுக்குக்குறி, பவர்",
-            "left": "இடப்பக்கம், இடது, இடது பக்கம், இடப்பக்கத்தில், இடது பக்கத்தில், இடப்புறம்",
-            "right": "வலப்பக்கம், வலது, வலது பக்கம், வலப்பக்கத்தில், வலது பக்கத்தில், வலப்புறம்",
+            "denominator": f"{forms('விகுதி', AFTER_I)}, {forms('பகுதி எ, பகுதியெ', AFTER_N)}, "
+            f"{forms(NUMERATORS + ', numerator, numerator இன், numerator க்கு', UNDER)}",
+            "above": f"மேலே, மேலுள்ள, மேல் உள்ள, {forms('மேல் பகுதி, மேல்பகுதி, மேற்பகுதி', AFTER_I)}",
+            "below": f"கீழே, கீழுள்ள, கீழ் உள்ள, {forms('கீழ் பகுதி, கீழ்பகுதி, கீழ்ப்பகுதி', AFTER_I)}",
+            "root": f"{forms(TAMIL_ROOTS, AFTER_AM)}, ரூட், ரூட்டில், ரூட்டின், ரூட்டை, ரூட்டுக்கு, ரூட்டுக்குள்",
+            "power": f"{forms('அடுக்க', AFTER_U)}, {forms('அடுக்குக்குறி', AFTER_I)}, பவர், பவரில், பவரின், பவரை",
+            "left": f"இடது, {forms('இடப்பக்க, இடதுபக்க, இடப்புற, இடதுபுற', AFTER_AM)}",
+            "right": f"வலது, {forms('வலப்பக்க, வலதுபக்க, வலப்புற, வலதுபுற', AFTER_AM)}",
             "next": "அடுத்தது, அடுத்த, அடுத்து",
             "back": "முந்தையது, முந்தைய, பின்னால்",
-            "change": "என்ன மாறியது, என்ன மாறிற்று, மாறியது, மாற்றம், வேறுபாடு",
-            "before": "முந்தைய வரியிலிருந்து, இந்த வரியில், முந்தைய சமன்பாட்டிலிருந்து",
-            "other": "இல்லை, அல்ல, வேண்டாம், அடைப்பு, அடைப்பின், அடிமானம், எல்லை, வரி, நிரை, மூல எண், மூலத்தின் கீழே, பகுதி, முதலில்",
+            "change": "என்ன மாறியது, என்ன மாறிற்று, மாறியது, மாறியுள்ளது, மாற்றம், வேறுபாடு",
+            "before": f"{forms('முந்தைய வரி, இந்த வரி', 'யில்|யிலிருந்து|யின்|யை விட|க்கும்')}, "
+            f"{forms('முந்தைய சமன்பாட், இந்த சமன்பாட், இந்தச் சமன்பாட்', 'டில்|டிலிருந்து|டை விட')}",
+            "other": "இல்லை, அல்ல, வேண்டாம், தவிர, முதலில், "
+            f"{forms('அடைப்ப', AFTER_U)}, {forms('எல்லை, வரி, நிரை, பகுதி, அடைப்புக்குறி', AFTER_I)}, "
+            f"{forms('அடிமான', AFTER_AM)}, {forms('மூல எ', AFTER_N)}, மூலத்தின் அடுக்கு, வர்க்கமூலத்தின் அடுக்கு, "
+            f"{forms(forms(TAMIL_ROOTS, 'த்தின்|த்துக்கு|த்திற்கு'), OVER + '|' + UNDER)}, "
+            f"{forms(NUMERATORS + ', numerator, numerator இன், numerator க்கு', OVER)}, "
+            f"{forms(DENOMINATORS + ', denominator, denominator இன், denominator க்கு', UNDER)}, "
+            f"{forms('root, root இன், root க்கு, power இன், power க்கு', OVER + '|' + UNDER)}, பி, பியின், "
+            f"{forms('அடுக்கின், அடுக்குக்கு', OVER + '|' + UNDER)}",
+        },
+        # A page in Tamil says x, but Sarvam may write the name of the letter. "பி" is not
+        # here but in "other", because it is both b and p.
+        letters={
+            "x": "எக்ஸ், எக்ஸின், எக்ஸ்இன்",
+            "y": "ஒய், ஒய்யின்",
+            "z": "இசட், இசட்டின், ஜெட், ஜெட்டின்",
+            "n": "என், என்னின்",
+            "m": "எம், எம்மின்",
+            "a": "ஏ, ஏயின்",
+            "c": "சி, சியின்",
+            "d": "டி, டியின்",
+            "q": "க்யூ, கியூ, க்யூவின், கியூவின்",
+            "r": "ஆர், ஆரின்",
+            "theta": "தீட்டாவின்",
+            "alpha": "ஆல்பா, ஆல்பாவின், ஆல்ஃபாவின்",
+            "beta": "பீட்டாவின்",
         },
         orders=(
             "முதல், முதலாவது",

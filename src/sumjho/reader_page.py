@@ -15,7 +15,7 @@ from sumjho.changes import what_changed
 from sumjho.document import Block, Cell, Equation, Line, Prose, equations_in
 from sumjho.equation import Node, ParseError, Relation, Sym, parse
 from sumjho.languages import APP_TEXTS, LANGUAGES, STYLE_CODES, UNCHECKED, WORDINGS
-from sumjho.languages.base import Language
+from sumjho.languages.base import ASKED_LETTERS, Language
 from sumjho.languages.english import Texts
 from sumjho.parts import parts, place_name
 from sumjho.plain import say_as_written, with_named_signs
@@ -42,7 +42,6 @@ APP_NAMES = (
     *("words not checked", "original page", "who made it", "what we changed"),
 )
 # Letters whose power can be asked for by name.
-ASKED_LETTERS = (*"xyznmabcdpqr", "theta", "alpha", "beta")
 # Not after a short form of an English book, such as Fig. or e.g.
 SENTENCE_END = re.compile(
     r"(?<=[।?!])(?=\s)|(?<=[^\d\s]\.)"
@@ -554,7 +553,10 @@ def _own_words(style: str) -> dict:
     said = WORDINGS[style].names | WORDINGS[style].letters
     return {
         "ask": words.ask,
-        "letters": {name: said[name] for name in ASKED_LETTERS},
+        "letters": {
+            name: f"{said[name]}, {words.letters.get(name, said[name])}"
+            for name in ASKED_LETTERS
+        },
         "orders": words.orders,
         "numbers": words.numbers,
     }

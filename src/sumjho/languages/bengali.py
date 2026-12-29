@@ -1,6 +1,12 @@
 """Bengali: the words of its maths and the texts of its pages. Not checked by a speaker."""
 
-from sumjho.languages.base import ENGLISH_PARTS, Language, QuestionWords
+from sumjho.languages.base import (
+    ASKED_LETTERS,
+    ENGLISH_PARTS,
+    Language,
+    QuestionWords,
+    forms,
+)
 from sumjho.wording import Wording
 
 BENGALI = Wording(
@@ -302,6 +308,14 @@ BENGALI = Wording(
     },
 )
 
+# Endings such as "in the", "of the" and "the", after a word that ends in a consonant.
+CASES = "|ে|ের|টি|টির|টিতে|টিকে|টা|টার|টাতে|টায়|টাকে|কে"
+BENGALI_ROOTS = "মূল, বর্গমূল, ঘনমূল, রুট"
+ABOVE = "ের উপরে|ের ওপরে|ের উপর|ের ওপর"
+BELOW = "ের নিচে|ের নীচে|ের তলায়"
+# The same after an English word, such as "numerator এর নিচে".
+ENGLISH_ABOVE, ENGLISH_BELOW = " এর উপরে| এর ওপরে", " এর নিচে| এর নীচে"
+
 BENGALI_PAGE = Language(
     code="bn",
     name="বাংলা",
@@ -418,19 +432,33 @@ BENGALI_PAGE = Language(
         ask={
             "again": "আবার, পুনরায়, আরেকবার, আর একবার",
             "slow": "ধীরে, ধীরে ধীরে, আস্তে, আস্তে আস্তে",
-            "numerator": "লব, লবের, লবটি",
-            "denominator": "হর, হরের, হরটি, হরে",
-            "above": "উপরে, উপরের, ওপরে, ওপরের",
-            "below": "নিচে, নিচের, নীচে, নীচের",
-            "root": "মূল, মূলের ভিতরে, মূলের ভেতরে, বর্গমূল, বর্গমূলের, ঘনমূল, রুট",
-            "power": "ঘাত, ঘাতের, সূচক, পাওয়ার",
-            "left": "বাঁ দিক, বাঁ দিকের, বাঁ দিকে, বাম দিক, বাম দিকের, বাম দিকে, বামপক্ষ, বাঁ, বাম",
-            "right": "ডান দিক, ডান দিকের, ডান দিকে, ডানপক্ষ, ডান",
-            "next": "পরের, পরেরটা, পরবর্তী",
-            "back": "আগের, আগেরটা, পূর্ববর্তী",
-            "change": "কী বদলেছে, কি বদলেছে, কী বদলাল, বদলেছে, বদল, পরিবর্তন, তফাত, পার্থক্য",
-            "before": "আগের লাইন থেকে, আগের লাইনে, এই লাইনে, আগের সমীকরণ থেকে",
-            "other": "না, নয়, নেই, বন্ধনী, বন্ধনীর, নিধান, সীমা, সারি, লাইন, মূলের সূচক, মূলের নিচে, আগে",
+            # What is under the numerator is the denominator.
+            "numerator": f"{forms('লব', CASES)}, {forms('হর', ABOVE)}, {forms('denominator', ENGLISH_ABOVE)}",
+            "denominator": f"{forms('হর', CASES)}, {forms('লব', BELOW)}, {forms('numerator', ENGLISH_BELOW)}",
+            "above": forms("উপর, ওপর", "|ে|ের|েরটা|েরটি"),
+            "below": forms("নিচ, নীচ", "ে|ের|েরটা|েরটি"),
+            "root": forms(BENGALI_ROOTS, CASES),
+            "power": forms("ঘাত, সূচক, পাওয়ার", CASES),
+            "left": f"বাঁ, বাম, বাঁয়ে, বাঁয়ের, বামে, {forms('বাঁদিক, বামদিক, বামপক্ষ', CASES)}",
+            "right": f"ডান, ডানে, ডানের, {forms('ডানদিক, ডানপক্ষ', CASES)}",
+            "next": "পরের, পরেরটা, পরেরটি, পরবর্তী",
+            "back": "আগের, আগেরটা, আগেরটি, পূর্ববর্তী",
+            "change": "কী বদলেছে, কি বদলেছে, কী বদলাল, কী বদলালো, বদলেছে, বদলাল, বদলালো, বদল, পরিবর্তন, তফাত, পার্থক্য",
+            "before": forms(
+                "আগের লাইন, এই লাইন, আগের সমীকরণ, এই সমীকরণ", "ে|ের|ের থেকে|ের চেয়ে| থেকে"
+            ),
+            "other": "না, নয়, নেই, বাদে, ছাড়া, আগে, বন্ধনী, বন্ধনীর, বন্ধনীতে, বন্ধনীটি, সীমা, সীমার, সীমায়, "
+            f"সারি, সারির, সারিতে, {forms('ব্র্যাকেট, নিধান, লাইন', CASES)}, "
+            f"{forms(BENGALI_ROOTS, 'ের সূচক|ের ঘাত|' + ABOVE + '|' + BELOW)}, {forms('লব', ABOVE)}, "
+            f"{forms('হর', BELOW)}, {forms('ঘাত, সূচক', ABOVE + '|' + BELOW)}, "
+            f"{forms('root, power', ENGLISH_ABOVE + '|' + ENGLISH_BELOW)}, {forms('numerator', ENGLISH_ABOVE)}, "
+            f"{forms('denominator', ENGLISH_BELOW)}",
+        },
+        # Without "এর", which is not only "of a" but also the word "of".
+        letters={
+            name: said + ("ের" if said[-1] in "সডনমর" else "র")
+            for name, said in (BENGALI.letters | BENGALI.names).items()
+            if name in ASKED_LETTERS and name != "a"
         },
         orders=(
             "প্রথম, প্রথমটি",

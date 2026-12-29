@@ -5,7 +5,15 @@ from dataclasses import dataclass, field
 
 from sumjho.languages.english import ENGLISH_PARTS, Texts
 
-__all__ = ["ENGLISH_PARTS", "STYLE_CODES", "Language", "QuestionWords", "script_of"]
+__all__ = [
+    "ASKED_LETTERS",
+    "ENGLISH_PARTS",
+    "STYLE_CODES",
+    "Language",
+    "QuestionWords",
+    "forms",
+    "script_of",
+]
 
 # The styles in which a page can be shown and heard, and the language each one is in.
 STYLE_CODES = {
@@ -17,6 +25,8 @@ STYLE_CODES = {
     "telugu": "te",
     "tamil": "ta",
 }
+# The letters whose power can be asked for by name.
+ASKED_LETTERS = (*"xyznmabcdpqr", "theta", "alpha", "beta")
 # The letters of a language, without the signs that others borrow, such as "।".
 SCRIPTS = {
     "hi": "\u0900-\u0963\u0966-\u097f",  # Marathi has the same ones.
@@ -31,11 +41,28 @@ def script_of(text: str) -> str:
     return next((c for c, s in SCRIPTS.items() if re.search(f"[{s}]", text)), "")
 
 
+def forms(stems: str, endings: str) -> str:
+    """Every stem with every ending of its case, such as "in the" or "of the" numerator.
+
+    Whole words are listed, so a question is never matched by a word that only starts alike.
+    """
+    return ", ".join(
+        stem.strip() + ending
+        for stem in stems.split(",")
+        for ending in endings.split("|")
+    )
+
+
 @dataclass(frozen=True)
 class QuestionWords:
-    """Words of this language, on top of the Hindi and English ones in questions.js."""
+    """Words of this language, on top of the Hindi and English ones in questions.js.
+
+    "other" holds what changes a question into one that has no rule, such as "not".
+    """
 
     ask: dict[str, str] = field(default_factory=dict)
+    # The names of letters as they are heard and with an ending, such as "of x".
+    letters: dict[str, str] = field(default_factory=dict)
     orders: tuple[str, ...] = ()
     numbers: tuple[str, ...] = ()
 

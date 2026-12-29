@@ -151,6 +151,9 @@ main:has(#controls:not([hidden])) #open-equation { visibility: hidden; }
 /* What is said now. With an equation open it is the top of the same lime sheet. */
 #spoken { position: fixed; inset: auto 0 calc(var(--under, 0px) - var(--sheet)); z-index: 1; min-height: 3.2rem; max-height: 30vh; margin: 0; padding: 1rem 1.25rem calc(.4rem + var(--sheet)); overflow-y: auto; border-radius: var(--sheet) var(--sheet) 0 0; background: var(--lime); font-size: min(1.45rem, max(23px, 5vh)); font-weight: 800; line-height: 1.3; }
 #spoken:empty { min-height: 0; padding: 0; }
+/* With an equation open its words leave room for the equation itself, but never less than
+   two lines. The rest can be scrolled. */
+main:has(#controls:not([hidden])) #spoken { max-height: max(2.6em + 1.4rem + var(--sheet), min(30vh, 100vh - var(--under, 0px) - 150px + var(--sheet))); }
 /* On a very low screen everything stays in the text, so nothing covers it. */
 @media (max-height: 26em) { #controls, #reader { position: static; } #spoken { position: sticky; bottom: 0; padding-bottom: .5rem; } }
 
@@ -1181,6 +1184,8 @@ window.addEventListener("pageshow", ({ persisted }) => persisted && followChoice
 window.addEventListener("storage", ({ key }) => key === STYLE_KEY && followChoice());
 const last = remembered(STYLE_KEY);
 useStyle(styles.includes(last) ? last : recorded() ?? style);
+// The book's page has asked already, but a bookmark or a reload leads straight to here.
+askForWords();
 </script>
 </body>
 </html>
