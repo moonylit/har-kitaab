@@ -107,7 +107,7 @@ def test_only_the_script_of_the_language_is_used(code):
     texts = [*language.help, *language.page.values(), *language.messages.values()]
     texts += [text for text in language.asking.values() if isinstance(text, str)]
     texts += [*words.names.values(), *words.texts.values(), *words.forms.values()]
-    texts += words.steps.values()
+    texts += [*words.steps.values(), *words.graph.values()]
     texts += [*language.words.ask.values(), *language.words.orders]
     foreign = re.compile(rf"[^\x00-\x7f“”\u200c\u200d{SCRIPTS[code]}]")
 
