@@ -289,7 +289,7 @@ new texts in Marathi, Bengali, Telugu and Tamil have not been checked by a speak
 - A long division, the LCM table, factors, and sums under each other are told step by step, as a
   teacher does: "437 को 368 से भाग दिया, भागफल 1 आया। 437 में से 368 घटाया, 69 बचा।" Every step is
   worked out again first. A misread number is said and put right, and a sum that does not come
-  out is only read as it stands.
+  out is only read as it stands. In a table with rows, each row is said once, while it is marked.
 - Working in the margin is heard after the answer it belongs to. This is done only if the page
   shows a question on the left and no question on the right.
 - Answers to choose from, (a) to (e) or (1) to (5), are heard one by one, even if Sarvam puts
