@@ -12,7 +12,7 @@ PAGE = {
     "own voice": "इसी phone या computer की voice में सुनें",
     "no voice": "इस phone या computer में इस language की अपनी voice नहीं है।",
     "voice limit": "Sarvam की voice की तय limit पूरी हो गई।",
-    "voice failed": "Sarvam की voice अभी नहीं मिली। Page दोबारा खोलकर फिर try करें।",
+    "voice failed": "Sarvam की voice अभी नहीं मिली। थोड़ी देर में फिर से try करें।",
     "whole page": "पूरा page",
     "read": "पूरा page सुनें या रोकें",
     "speed": "Speed",
@@ -69,7 +69,7 @@ def hinglish_texts(hindi: Language) -> Texts:
 
 # The same names as in hindi.py.
 APP = {
-    "app language": "Language (भाषा)",
+    "app language": "Language",
     "description": "Maths की किताबें, जिनकी हर equation सुनी जा सकती है",
     "home page title": "Sumjho: maths, जो सुनाई दे",
     "slogan": "Maths, जो सुनाई दे",
@@ -153,6 +153,8 @@ APP = {
     "dark pages": "Page {numbers} बहुत dark है, इसलिए नहीं भेजा गया।",
     "more than agreed": "इस chapter के {pages} pages पढ़ने हैं, पर अभी limit {left} की है। कोई छोटा chapter चुनें।",
     "pages failed": "कुछ pages नहीं पढ़े जा सके। फिर से try करें, पढ़े हुए pages बचे हैं।",
+    "no internet": "Internet नहीं मिला, या Sarvam जवाब नहीं दे रहा। Connection देखकर फिर से try करें। पढ़े हुए pages बचे हैं।",
+    "no credits": "Sarvam के credits ख़त्म हो गए हैं, इसलिए बाकी pages अभी नहीं पढ़े जा सकते। Credits भरने के बाद फिर से खोलें।",
     "went wrong": "कुछ गड़बड़ हुई। फिर से try करें।",
     "first pages": "शुरू के pages",
     "some pages": "Pages {first} से {last}",

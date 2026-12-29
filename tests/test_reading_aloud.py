@@ -425,7 +425,7 @@ def test_the_speed_changes_at_once_and_stays(tmp_path):
     assert seen["whenSilent"] == ["Speed 1.25", "assertive"]
     assert seen["first"] == 1.25
     # The line goes on, and a screen reader does not talk over it.
-    assert seen["whileReading"] == [1.5, [TITLE], "रफ़्तार 1.5", "off"]
+    assert seen["whileReading"] == [1.5, [TITLE], "Speed 1.5", "off"]
     assert seen["fastest"] == [2, "false", "true"]
     assert seen["slowest"] == [0.75, "true", "false"]
     assert (seen["nextLine"], seen["equation"], seen["kept"]) == (0.75, 0.75, "0.75")

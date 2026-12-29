@@ -52,7 +52,7 @@ ENGLISH_TEXTS = Texts(
         "own voice": "Listen in the voice of this phone or computer",
         "no voice": "This phone or computer has no voice of its own for this language.",
         "voice limit": "The agreed limit for Sarvam's voice is used up.",
-        "voice failed": "Sarvam's voice did not come. Open the page again to try once more.",
+        "voice failed": "Sarvam's voice did not come. Try again in a little while.",
         "whole page": "Whole page",
         "read": "Play or stop the whole page",
         "slower": "Slower",
@@ -113,6 +113,7 @@ ENGLISH_TEXTS = Texts(
         "heard": "Heard:",
         "previousUnreadable": "The equation before could not be read, so the change is not known.",
         "nothingHeard": "Nothing was heard. Speak after the beep.",
+        "noQuestionsLeft": "No more spoken questions are left. Type your question.",
         "notSent": "The question could not be recognised. Try again or write it.",
         "noMicrophone": "The microphone did not open. Allow it in the browser or write your question.",
         "names": {"english": ENGLISH_PARTS},
@@ -121,7 +122,7 @@ ENGLISH_TEXTS = Texts(
 
 # The same names as in hindi.py.
 APP = {
-    "app language": "Language (भाषा)",
+    "app language": "Language",
     "description": "Maths books in which every equation can be heard",
     "home page title": "Sumjho: maths you can hear",
     "slogan": "Maths you can hear",
@@ -205,6 +206,8 @@ APP = {
     "dark pages": "Page {numbers} is too dark, so it was not sent.",
     "more than agreed": "This chapter has {pages} pages to read, but only {left} more are allowed now. Choose a shorter chapter.",
     "pages failed": "Some pages could not be read. Try again. The pages that were read are kept.",
+    "no internet": "There is no internet, or Sarvam does not answer. Check the connection and try again. The pages that were read are kept.",
+    "no credits": "The Sarvam credits are used up, so the other pages cannot be read now. Open the chapter again after new credits are bought.",
     "went wrong": "Something went wrong. Try again.",
     "first pages": "First pages",
     "some pages": "Pages {first} to {last}",

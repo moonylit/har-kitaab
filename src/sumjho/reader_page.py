@@ -14,7 +14,7 @@ from sumjho.brand import dressed
 from sumjho.changes import what_changed
 from sumjho.document import Block, Cell, Equation, Line, Prose, equations_in
 from sumjho.equation import Node, ParseError, Relation, Sym, parse
-from sumjho.languages import APP_TEXTS, LANGUAGES, WORDINGS
+from sumjho.languages import APP_TEXTS, LANGUAGES, STYLE_CODES, WORDINGS
 from sumjho.languages.base import Language
 from sumjho.languages.english import Texts
 from sumjho.parts import parts, place_name
@@ -47,6 +47,8 @@ LETTER = re.compile(r"(?<![\w.,/])(?:\d+(?:\.\d+)?)?[a-z](?!\w|[./]\w)")
 NUMBER = re.compile(r"\d+(?:\.\d+)?")
 # The library writes ± and ∓ as letters, and then no space is left beside them.
 LOST_SIGN = re.compile(r"<mi>(&#x0*(?:B1|2213);|[±∓])</mi>")
+VERB = re.compile(r"\s*(?:है|हैं|हो|हों|होगा|होगी|होंगे|होता|होती|था|थे)(?![\u0900-\u0963])")
+SIGN_VERB = re.compile(r" है(?![\u0900-\u0963])")
 SAID = re.compile(r'data-said="([^"]*)"')
 
 
@@ -236,6 +238,21 @@ def _said_words(text: str, style: str, language: Language) -> str:
     return LETTER.sub(lambda found: speak(parse(found[0]), style), text)
 
 
+def _said_equation(
+    latex: str, after: Prose | Equation | None, style: str, language: Language
+) -> str:
+    """In "x बराबर है two हो" the sentence has its own verb, so that of the sign goes."""
+    text = equation_tree(latex, style, language)["text"]
+    if (
+        style != "hinglish"
+        or not isinstance(after, Prose)
+        or not VERB.match(after.text)
+    ):
+        return text
+    said, *rest = text.partition(f". {language.texts(style).asking['not equal']}")
+    return "".join([SIGN_VERB.sub("", said), *rest])
+
+
 def _line_text(line: Line, style: str, language: Language) -> str:
     # An English "a" is not a letter of an equation.
     is_ours = any(isinstance(p, Prose) and INDIAN.search(p.text) for p in line)
@@ -244,14 +261,14 @@ def _line_text(line: Line, style: str, language: Language) -> str:
         for before, part in pairwise((None, *line))
     ]
     text = "".join(
-        f"{pause} {equation_tree(part.latex, style, language)['text']} "
+        f"{pause} {_said_equation(part.latex, after, style, language)} "
         if isinstance(part, Equation)
         else _said_words(part.text, style, language)
         if is_ours
         else with_named_signs(part.text, style)
         if language.code == "en"
         else part.text
-        for pause, part in zip(pauses, line, strict=True)
+        for pause, part, after in zip(pauses, line, (*line, None)[1:], strict=True)
     )
     text = " ".join(full_names(text, style).replace(SHORTENED, " ").split())
     return re.sub(r"\s+([,;:।?!.)])", r"\1", text)
@@ -276,7 +293,8 @@ def _in_style(line: Line, style: str, language: Language) -> Line:
 def _shown(line: Line, language: Language) -> str:
     """The words on the screen in every style; a number stands for one of the equations."""
     lines = {style: _in_style(line, style, language) for style in language.styles}
-    if all(other == line for other in lines.values()):
+    # A line with words of the book is always marked, so later words find their place.
+    if not line or not can_be_translated(line, language.code):
         return ""
     equations = [part for part in line if isinstance(part, Equation)]
     parts = {}
@@ -487,10 +505,8 @@ def _read_aloud(
     body = _book_html(pages, language)
     first = next(iter(_said_in(body)), {})
     # Many pages start with their own title, which is then heard only once.
-    is_repeated = first.get(next(iter(language.styles))) == _line_text(
-        _in_style((Prose(title),), next(iter(language.styles)), language),
-        next(iter(language.styles)),
-        language,
+    is_repeated = first.get(language.printed) == _line_text(
+        (Prose(title),), language.printed, language
     )
     heading = _piece_html((Prose(title),), language, is_said=not is_repeated)
     return heading, f"{body}\n<p>{_page_text('page end', language)}</p>"
@@ -565,7 +581,8 @@ def _with_texts(template: str, language: Language) -> str:
     """Fills in the language, the help, the buttons of the styles and all other texts."""
     helps = "\n".join(f"<li>{line}</li>" for line in language.help)
     styles = "\n".join(
-        f'<button type="button" data-style="{style}" aria-pressed="false">{name}</button>'
+        f'<button type="button" data-style="{style}" lang="{STYLE_CODES[style]}" '
+        f'aria-pressed="false">{name}</button>'
         for style, name in language.styles.items()
     )
     filled = (
@@ -620,13 +637,17 @@ def reader_page(
         .replace("{{askAt}}", _script_json(ask_at))
         .replace("{{voiceAt}}", _script_json(voice_at))
         .replace("{{scans}}", _script_json(list(scans)))
-        .replace("{{translated styles}}", _script_json(_translated(title, language)))
         .replace(
-            "{{untranslated styles}}",
-            _script_json(_untranslated(title, pages, language)),
+            "{{word styles}}",
+            _script_json(
+                {
+                    "translated": _translated(title, language),
+                    "untranslated": _untranslated(title, pages, language),
+                    "missing": list(missing),
+                }
+            ),
         )
         .replace("{{wordsAt}}", _script_json(words_at))
-        .replace("{{missing styles}}", _script_json(list(missing)))
         .replace(
             "{{changes}}", _script_json(changes_from_previous(equations, language))
         )

@@ -53,7 +53,7 @@ HINDI = Language(
         "own voice": "इसी फ़ोन या कंप्यूटर की आवाज़ में सुनें",
         "no voice": "इस फ़ोन या कंप्यूटर में इस भाषा की अपनी आवाज़ नहीं है।",
         "voice limit": "Sarvam की आवाज़ की तय सीमा पूरी हो गई।",
-        "voice failed": "Sarvam की आवाज़ अभी नहीं मिली। पन्ना दोबारा खोलकर फिर कोशिश करें।",
+        "voice failed": "Sarvam की आवाज़ अभी नहीं मिली। थोड़ी देर में फिर कोशिश करें।",
         "whole page": "पूरा पन्ना",
         "read": "पूरा पन्ना सुनें या रोकें",
         "slower": "धीरे",
@@ -116,6 +116,7 @@ HINDI = Language(
         "heard": "सुना गया:",
         "previousUnreadable": "पिछला समीकरण पढ़ा नहीं जा सका, इसलिए बदलाव नहीं बता सकते।",
         "nothingHeard": "कुछ सुनाई नहीं दिया। बीप के बाद बोलें।",
+        "noQuestionsLeft": "बोलकर पूछने के तय सवाल पूरे हो गए। लिखकर पूछें।",
         "notSent": "सवाल पहचाना नहीं जा सका। फिर कोशिश करें या लिखकर पूछें।",
         "noMicrophone": "माइक नहीं खुला। ब्राउज़र में इजाज़त दें या लिखकर पूछें।",
         "names": {
@@ -160,7 +161,7 @@ HINDI_PAGE = replace(HINDI, style_texts={"hinglish": hinglish_texts(HINDI)})
 # data-ui="my books". A name with " (one)" is taken when the count is 1.
 APP = {
     # Home
-    "app language": "भाषा (Language)",
+    "app language": "भाषा",
     "description": "गणित की किताबें, जिनका हर समीकरण सुना जा सकता है",
     "home page title": "Sumjho: गणित, जो सुनाई दे",
     "slogan": "गणित, जो सुनाई दे",
@@ -244,6 +245,8 @@ APP = {
     "dark pages": "पन्ना {numbers} बहुत गहरा है, इसलिए नहीं भेजा गया।",
     "more than agreed": "इस अध्याय के {pages} पन्ने पढ़ने हैं, पर अभी {left} की ही अनुमति है। कोई छोटा अध्याय चुनें।",
     "pages failed": "कुछ पन्ने नहीं पढ़े जा सके। दोबारा कोशिश करें, पढ़े हुए पन्ने बचे हैं।",
+    "no internet": "इंटरनेट नहीं मिला, या Sarvam जवाब नहीं दे रहा। कनेक्शन देखकर दोबारा कोशिश करें। पढ़े हुए पन्ने बचे हैं।",
+    "no credits": "Sarvam के क्रेडिट ख़त्म हो गए हैं, इसलिए बाकी पन्ने अभी नहीं पढ़े जा सकते। क्रेडिट भरने के बाद दोबारा खोलें।",
     "went wrong": "कुछ गड़बड़ हुई। दोबारा कोशिश करें।",
     # Names we give to the parts of a book that has none itself
     "first pages": "शुरू के पन्ने",

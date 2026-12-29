@@ -124,24 +124,30 @@ def test_no_more_clips_are_sent_than_agreed(serve):
     sarvam = FakeSarvam()
     port = serve(QuestionDesk(sarvam, 2))
 
-    assert [send(port)[0] for _ in range(3)] == [200, 200, 502]
+    assert [send(port)[0] for _ in range(3)] == [200, 200, 402]
     assert len(sarvam.sent) == 2
 
 
 @pytest.mark.parametrize(
-    "problem",
+    ("problem", "told"),
     [
-        ApiError(status_code=402, headers={}, body={"key": SECRET}),
-        ApiError(status_code=429, headers={"retry-after": "60"}, body=None),
-        httpx.ConnectError(SECRET),
+        (
+            ApiError(status_code=402, headers={}, body={"key": SECRET}),
+            (402, "no questions are left"),
+        ),
+        (
+            ApiError(status_code=429, headers={"retry-after": "60"}, body=None),
+            (502, "the question was not heard"),
+        ),
+        (httpx.ConnectError(SECRET), (502, "the question was not heard")),
     ],
 )
-def test_a_problem_at_sarvam_is_told_without_details(serve, capsys, problem):
+def test_a_problem_at_sarvam_is_told_without_details(serve, capsys, problem, told):
     sarvam = FakeSarvam(problem)
 
     status, body = send(serve(QuestionDesk(sarvam, 5)))
 
-    assert (status, json.loads(body)) == (502, {"error": "the question was not heard"})
+    assert (status, json.loads(body)["error"]) == told
     assert len(sarvam.sent) == 1
     assert SECRET not in capsys.readouterr().err
 

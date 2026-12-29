@@ -22,9 +22,9 @@ from sumjho.document import Block, read_document
 from sumjho.languages import LANGUAGES
 from sumjho.languages.base import Language
 from sumjho.pages import DPI
-from sumjho.reader import ReadingError
+from sumjho.reader import NoCredits, NotReached, ReadingError
 from sumjho.reader_page import reader_page, words_to_translate
-from sumjho.rewording import WordDesk
+from sumjho.rewording import WordDesk, can_make
 
 RUPEES_PER_PAGE = 0.5
 # PDFium may only be used by one thread at a time.
@@ -35,6 +35,7 @@ SCAN_SIDE = 1400
 COVER_SIDE = 960
 LONGEST_SIDE = 3000
 BOOK_PAGE = Path(__file__).with_name("site_files") / "book.html"
+PROBLEMS = {NoCredits: "no credits", NotReached: "no internet"}
 HEAD = f"""<meta name="theme-color" content="{brand.VIOLET}">
 <link rel="icon" href="/icon-192.png">
 <link rel="stylesheet" href="/site.css">"""
@@ -306,8 +307,10 @@ class Library:
         }
 
     def _wants_words(self, key: tuple[str, int, str]) -> bool:
-        is_on = bool(key[2] and self.words and self.words.is_on)
-        return is_on and key not in self.worded
+        code, _, style = key
+        if not self.words or not self.words.is_on or key in self.worded:
+            return False
+        return can_make(style, LANGUAGES[self.about(code)["language"]])
 
     def start(self, code: str, number: int, style: str = "") -> None:
         """Reads the chapter in the background; a second call while it runs does nothing."""
@@ -343,7 +346,7 @@ class Library:
             problem = error
         except ReadingError as error:
             print(error, file=sys.stderr)
-            problem = NotABook("pages failed")
+            problem = NotABook(PROBLEMS.get(type(error), "pages failed"))
         finally:
             with self.lock:
                 self.reading.discard((code, number))
@@ -375,10 +378,13 @@ class Library:
     ) -> tuple[str, list[list[Block]], Language]:
         """The title and the pages of a chapter that was read, as they are in the book."""
         blocks = book.book_blocks(self._pictures(code, number), self.results)
+        language = LANGUAGES[self.about(code)["language"]]
+        title = self._chapter(code, number)["title"]
+        # A name of our own is in the language of the book, like everything beside it.
         return (
-            self._chapter(code, number)["title"],
+            app_texts.names_in(title).get(language.printed, title),
             [read_document(page) for page in blocks],
-            LANGUAGES[self.about(code)["language"]],
+            language,
         )
 
     def scan(self, code: str, number: int, page: int) -> bytes:

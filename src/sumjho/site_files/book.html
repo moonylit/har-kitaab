@@ -158,13 +158,16 @@ async function open(button) {
   const place = `${location.pathname}${button.dataset.number}/`;
   try {
     await saved;
+    const start = async () => (await fetch(place + inLanguage(), { method: "POST" })).json();
     let now = await (await fetch(`${place}state${inLanguage()}`)).json();
-    if (now.state === "new") now = await (await fetch(place + inLanguage(), { method: "POST" })).json();
+    if (now.state === "new") now = await start();
     while (now.state === "reading") {
       showPages(now.total, now.done);
       say(now.done < now.total ? "reading pages" : "making sentences", { done: now.done, total: now.total });
       await wait(1500);
       now = await (await fetch(`${place}state${inLanguage()}`)).json();
+      // Another language was chosen meanwhile. Its sentences are not made yet.
+      if (now.state === "new" && !now.text) now = await start();
     }
     if (now.language) bookLanguage.value = now.language;
     if (now.state === "ready") {

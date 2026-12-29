@@ -46,6 +46,11 @@ def books(tmp_path, monkeypatch, chat):
     return library
 
 
+def word_styles(page):
+    found = page.split('id="word-styles">')[1].split("</script>")[0]
+    return json.loads(found)
+
+
 def test_an_english_book_goes_from_the_upload_to_the_chosen_style(books):
     code = books.add([Upload("Lines.pdf", pdf_of(1))], "en")
 
@@ -55,7 +60,7 @@ def test_an_english_book_goes_from_the_upload_to_the_chosen_style(books):
     assert books.sent == ["en-IN"]
     assert "अगर x बराबर है two, तो y find कीजिए।" in page
     assert "If x is equal to 2, find y." in page
-    assert 'const TRANSLATED = ["hinglish"];' in page
+    assert word_styles(page)["translated"] == ["hinglish"]
     assert "/question/en" in page
 
 
@@ -84,7 +89,8 @@ def test_a_chapter_opens_without_the_new_words_and_asks_again_later(books, chat)
     assert finish(books, code, 1, "hinglish")["state"] == "ready"
     page = books.chapter_page(code, 1)
     assert "If x is equal to 2, find y." in page and "अगर" not in page
-    assert "const TRANSLATED = [];" in page
+    assert word_styles(page)["translated"] == []
+    assert "hinglish" in word_styles(page)["untranslated"]
 
     books.words.left = 10
     assert finish(books, code, 1, "hinglish")["state"] == "ready"
