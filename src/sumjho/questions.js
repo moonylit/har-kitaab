@@ -13,8 +13,8 @@ const PLACES = {
 const ASK_WORDS = {
   again: "फिर से, फिरसे, दोबारा, दुबारा, पुनः, रिपीट, phir se, fir se, phirse, firse, dobara, dubara, repeat, again, once more",
   slow: "धीरे, धीमे, धीमा, आराम से, स्लो, स्लोली, स्लोअर, dheere, dhire, dheere se, dheeme, dhime, aaram se, aram se, slow, slowly, slower",
-  numerator: "अंश, न्यूमरेटर, न्यूमेरेटर, numerator, ansh",
-  denominator: "हर, डिनॉमिनेटर, डिनोमिनेटर, डीनॉमिनेटर, डेनोमिनेटर, denominator, har",
+  numerator: "अंश, न्यूमरेटर, न्यूमेरेटर, numerator, ansh, हर के ऊपर, har ke upar, har ke uper, denominator ke upar, denominator ke uper, denominator के ऊपर, above the denominator, over the denominator",
+  denominator: "हर, डिनॉमिनेटर, डिनोमिनेटर, डीनॉमिनेटर, डेनोमिनेटर, denominator, har, अंश के नीचे, ansh ke neeche, ansh ke niche, numerator ke neeche, numerator ke niche, numerator के नीचे, below the numerator, under the numerator",
   above: "ऊपर, टॉप, upar, uper, oopar, top",
   below: "नीचे, बॉटम, neeche, niche, neechey, bottom",
   root: "मूल, वर्गमूल, घनमूल, रूट, अंडर रूट, स्क्वायर रूट, mool, vargmool, ghanmool, root, under root, square root, cube root",
@@ -28,7 +28,8 @@ const ASK_WORDS = {
   before: "पिछली लाइन से, पिछली लाइन में, इस लाइन में, पिछले स्टेप से, पिछले समीकरण से, pichli line se, pichhli line se, pichle step se, pichle equation se, is line me, is line mein, in this line, from the last line, from the previous line",
   // These change what is asked, or point at something that has no rule yet. "पहले" is
   // here because it also means "before anything else", not only the first one.
-  other: "नहीं, मत, nahi, nahin, mat, not, इंडेक्स, index, कोष्ठक, ब्रैकेट, bracket, आधार, बेस, base, सीमा, लिमिट, limit, पंक्ति, लाइन, row, line, हर बार, हर किताब, हर एक, हर हिस्सा, har baar, har kitaab, har ek, har hissa, मूल का घातांक, रूट का घातांक, mool ka ghatank, root ka ghatank, रूट के नीचे, मूल के नीचे, root ke neeche, root ke niche, mool ke neeche, "
+  other: "नहीं, मत, nahi, nahin, mat, not, इंडेक्स, index, कोष्ठक, ब्रैकेट, bracket, आधार, बेस, base, सीमा, लिमिट, limit, पंक्ति, लाइन, row, line, हर बार, हर किताब, हर एक, हर हिस्सा, har baar, har kitaab, har ek, har hissa, मूल का घातांक, रूट का घातांक, mool ka ghatank, root ka ghatank, रूट के नीचे, मूल के नीचे, root ke neeche, root ke niche, mool ke neeche, वर्गमूल के नीचे, वर्गमूल के ऊपर, मूल के ऊपर, रूट के ऊपर, root ke upar, root ke uper, mool ke upar, square root ke neeche, square root ke niche, square root ke upar, below the root, above the root, "
+    + "अंश के ऊपर, हर के नीचे, ansh ke upar, har ke neeche, numerator ke upar, denominator ke neeche, denominator ke niche, above the numerator, below the denominator, under the denominator, "
     + "पहले, pehle, pahle, a power",
 };
 // The x in "x ki power". Single letters such as x are understood as they are.
@@ -63,8 +64,11 @@ const OWN = {{words}};
 function wordsOf(text) {
   const plain = text.toLowerCase().normalize("NFD")
     .replace(/[\u093c\u09bc\u200b-\u200d]/g, "").replaceAll("ँ", "ं")
-    .replace(/[०-९০-৯౦-౯௦-௯]/g, (digit) => (digit.charCodeAt(0) & 15) - 6);
-  return plain.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+    .replace(/[०-९০-৯౦-౯௦-௯]/g, (digit) => (digit.charCodeAt(0) & 15) - 6)
+    // An English word or a letter often gets an ending: "denominatorमध्ये", "xचा".
+    .replace(/([a-z])(?=[\u0900-\u0dff])/g, "$1 ");
+  // Tamil adds a sound to a word for the next one: "மெதுவாகச் சொல்".
+  return (plain.match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).map((word) => word.replace(/(?<=.)[கசதப]்$/u, ""));
 }
 
 const listOf = (text) => text.split(",").map((phrase) => wordsOf(phrase).join(" "));

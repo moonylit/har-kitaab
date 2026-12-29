@@ -345,3 +345,35 @@ def test_new_sentences_come_into_the_open_page(tmp_path):
     assert seen["words"][0] == "Test"
     assert seen["words"][1][:3] == ["Test", "See this.", "Now write x is equal to 2."]
     assert seen["after"] == [True, True, 1, False]
+
+
+def test_a_chapter_opened_directly_asks_for_its_sentences_too(tmp_path):
+    blocks = read_document([{"layout_tag": "paragraph", "text": "यह देखो।"}])
+    page = reader_page(
+        TITLE, [blocks], voice_at="/voice", words_at="/words/", missing=["telugu"]
+    )
+    # Before the page's own script, as if the choice came from an earlier visit.
+    before = """<script>
+localStorage.setItem("sumjho-style", "telugu");
+window.wordCalls = [];
+window.otherFetch = window.fetch;
+window.fetch = async (address, options) => {
+  if (!address.startsWith("/words/")) return otherFetch(address, options);
+  wordCalls.push([address, options?.method ?? "GET"]);
+  return {json: async () => ({state: "reading", text: null})};
+};
+</script>"""
+    scenario = """
+  const note = document.getElementById("untranslated");
+  result.opened = [style, wordCalls, note.hidden, note.textContent];
+"""
+    page = page.replace("<body", before + "<body", 1)
+    seen = try_page(page, FAKE_SERVER + scenario, tmp_path)
+
+    coming = APP_TEXTS["telugu"]["sentences coming"]
+    assert seen["opened"] == [
+        "telugu",
+        [["/words/?language=telugu", "POST"]],
+        False,
+        coming,
+    ]

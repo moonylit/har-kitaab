@@ -1,6 +1,12 @@
 """Marathi: the words of its maths and the texts of its pages. Not checked by a speaker."""
 
-from sumjho.languages.base import ENGLISH_PARTS, Language, QuestionWords
+from sumjho.languages.base import (
+    ASKED_LETTERS,
+    ENGLISH_PARTS,
+    Language,
+    QuestionWords,
+    forms,
+)
 from sumjho.wording import HINDI_LETTERS, Wording
 
 MARATHI = Wording(
@@ -275,6 +281,12 @@ MARATHI = Wording(
     },
 )
 
+# Endings such as "in the", "of the" and "to the", for a word in the form they need.
+CASES = "त|तला|तली|तले|तील|मध्ये|चा|ची|चे|च्या|ला"
+ABOVE, BELOW = "वर|च्या वर|च्या वरती|च्या वरचा", "खाली|च्या खाली|च्या खालचा"
+MARATHI_ROOTS = "मुळा, मूळा, वर्गमुळा, वर्गमूळा, घनमुळा, घनमूळा, रूट"
+LINES = "त|तून|तील|पासून|पेक्षा|च्या तुलनेत"
+
 MARATHI_PAGE = Language(
     code="mr",
     name="मराठी",
@@ -390,19 +402,33 @@ MARATHI_PAGE = Language(
         ask={
             "again": "पुन्हा, परत, पुन्हा एकदा",
             "slow": "हळू, हळूहळू, सावकाश",
-            "numerator": "अंश, अंशाचा, अंशाची",
-            "denominator": "छेद, छेदाचा, छेदाची, छेदात",
-            "above": "वर, वरचा, वरचे, वरची",
-            "below": "खाली, खालचा, खालचे, खालची",
-            "root": "मूळ, मुळात, मुळाच्या आत, वर्गमूळ, वर्गमुळात, घनमूळ",
-            "power": "घात, घातांक, घाताचा",
-            "left": "डावी, डावी बाजू, डाव्या बाजूचा, डाव्या बाजूची, डाव्या बाजूला",
-            "right": "उजवी, उजवी बाजू, उजव्या बाजूचा, उजव्या बाजूची, उजव्या बाजूला",
-            "next": "पुढे, पुढचा, पुढची, पुढचे",
-            "back": "मागे, मागचा, मागची, मागचे",
-            "change": "काय बदलले, काय बदललं, बदलले, बदलला, बदलली, बदल, फरक",
-            "before": "मागच्या ओळीपासून, मागच्या ओळीत, या ओळीत, मागच्या समीकरणापासून",
-            "other": "नाही, नको, नका, कंस, कंसात, कंसाच्या, पाया, मर्यादा, सीमा, ओळ, मुळाचा घातांक, मुळाच्या खाली, आधी, अगोदर",
+            # What is under the numerator is the denominator.
+            "numerator": f"अंश, {forms('अंशा', CASES)}, {forms('छेदा', ABOVE)}, {forms('denominator', ' च्या वर')}",
+            "denominator": f"छेद, {forms('छेदा', CASES)}, {forms('अंशा', BELOW)}, {forms('numerator', ' च्या खाली')}",
+            "above": "वर, वरती, वरचा, वरचे, वरची, वरच्या",
+            "below": "खाली, खालचा, खालचे, खालची, खालच्या",
+            "root": f"मूळ, वर्गमूळ, घनमूळ, {forms(MARATHI_ROOTS, CASES)}",
+            "power": f"घात, घातांक, {forms('घाता, घातांका, पावर, पॉवर', CASES)}",
+            "left": "डावी, डावा, डावे, डाव्या, डावीकडे, डावीकडचा, डावीकडची, डावीकडचे, डावीकडील",
+            "right": "उजवी, उजवा, उजवे, उजव्या, उजवीकडे, उजवीकडचा, उजवीकडची, उजवीकडचे, उजवीकडील",
+            "next": "पुढे, पुढचा, पुढची, पुढचे, पुढच्या, पुढील",
+            "back": "मागे, मागचा, मागची, मागचे, मागच्या, मागील",
+            "change": "काय बदलले, काय बदललं, बदलले, बदललं, बदलला, बदलली, बदल, फरक",
+            "before": forms(
+                "मागच्या ओळी, मागील ओळी, आधीच्या ओळी, या ओळी, मागच्या समीकरणा, मागील समीकरणा",
+                LINES,
+            ),
+            "other": "नाही, नको, नका, सोडून, शिवाय, आधी, अगोदर, कंस, पाया, मर्यादा, सीमा, ओळ, "
+            f"{forms('कंसा, पाया, मर्यादे, सीमे, ओळी', CASES)}, "
+            f"{forms(MARATHI_ROOTS + ', घाता, घातांका', ABOVE + '|' + BELOW)}, "
+            f"{forms(MARATHI_ROOTS, 'चा घातांक|च्या घातांका|चा घात|च्या घाता')}, "
+            f"{forms('अंशा', ABOVE)}, {forms('छेदा', BELOW)}, "
+            f"{forms('root, power', ' च्या वर| च्या खाली')}, numerator च्या वर, denominator च्या खाली",
+        },
+        letters={
+            name: forms(said, "चा|ची|चे|च्या")
+            for name, said in (MARATHI.letters | MARATHI.names).items()
+            if name in ASKED_LETTERS
         },
         orders=(
             "पहिला, पहिली, पहिले, पहिल्या",

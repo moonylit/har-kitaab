@@ -987,6 +987,8 @@ window.addEventListener("pageshow", ({ persisted }) => persisted && followChoice
 window.addEventListener("storage", ({ key }) => key === STYLE_KEY && followChoice());
 const last = remembered(STYLE_KEY);
 useStyle(styles.some((button) => button.dataset.style === last) ? last : recorded() ?? style);
+// The book's page has asked already, but a bookmark or a reload leads straight to here.
+askForWords();
 </script>
 </body>
 </html>

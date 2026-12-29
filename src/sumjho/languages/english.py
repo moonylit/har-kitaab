@@ -100,7 +100,7 @@ ENGLISH_TEXTS = Texts(
         "notUnderstood": "was not understood. You can ask for:",
         "noSuchPart": "This equation has no {name}.",
         "noSuchPlace": "This equation has no such part.",
-        "fewer": "The {name} is there only {count} times in this equation.",
+        "fewer": "Only {count} found in this equation: {name}.",
         "found": "{count} parts found.",
         "pickOne": "Say the number.",
         "noSlowVoice": "There is no slow voice here. Make your screen reader slower to hear it.",
