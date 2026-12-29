@@ -18,7 +18,6 @@ html { scroll-behavior: smooth; }
 .sheet { position: relative; margin-top: calc(-1 * var(--sheet)); padding: 2.5rem 0 calc(3rem + var(--sheet)); border-radius: var(--sheet) var(--sheet) 0 0; }
 .sheet h2 { font-size: clamp(2rem, 5vw, 3.25rem); }
 .light { background: var(--lavender); }
-.lime { background: var(--lime); }
 
 .hero { padding: 1rem 0 calc(2.25rem + var(--sheet)); }
 .ways { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-bottom: 1rem; font-weight: 700; }
@@ -39,8 +38,6 @@ h1 { margin-top: .9rem; font-size: clamp(1.6rem, 7.5vw, 3.4rem); }
 .upload:has(:focus-visible) { outline: 4px solid var(--lime); outline-offset: 4px; }
 .upload.less:has(:focus-visible) { outline-color: var(--lavender); }
 .hint { margin: .75rem 0 0; font-size: 1.1rem; }
-.drop { display: none; }
-@media (hover: hover) and (min-width: 50rem) { .drop { display: inline; } }
 .dropping .upload { outline: 5px dashed var(--lime); outline-offset: 6px; }
 #tray { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: .75rem; margin: 0 0 1rem; padding: 0; list-style: none; }
 #tray:empty { display: none; }
@@ -81,11 +78,6 @@ h1 { margin-top: .9rem; font-size: clamp(1.6rem, 7.5vw, 3.4rem); }
 .rows li::after { content: ""; flex: none; width: min(1.6rem, 8vw); height: min(1.6rem, 8vw); background: currentColor; mask: var(--i-play) center / contain no-repeat; -webkit-mask: var(--i-play) center / contain no-repeat; }
 .rows li:has(a:hover) a { text-decoration: underline; text-decoration-thickness: 3px; }
 
-.printed { display: grid; gap: 2rem; margin-top: 1.75rem; }
-.printed img { display: block; width: 100%; height: auto; border: 3px solid var(--violet); border-radius: var(--sheet); }
-.printed blockquote { margin: 0; font-size: clamp(1.35rem, 3vw, 1.9rem); font-weight: 700; line-height: 1.4; }
-.printed .go { margin-top: 1.5rem; }
-
 .languages section { display: grid; gap: 0 3rem; margin-top: 2.25rem; }
 .languages h3 { color: var(--lime); font-size: clamp(2.5rem, 7vw, 4.25rem); }
 .languages .rows { margin-top: .75rem; }
@@ -95,8 +87,6 @@ h1 { margin-top: .9rem; font-size: clamp(1.6rem, 7.5vw, 3.4rem); }
 .help li { display: flex; gap: 1rem; padding: .9rem 0; border-top: 2px solid; counter-increment: step; }
 .help li::before { content: counter(step); flex: none; min-width: 2.25rem; font-size: 2.4rem; font-weight: 800; line-height: 1; }
 .help p { margin: 1.25rem 0 0; }
-.end { padding-bottom: 3.5rem; }
-.end .logo { width: min(100%, 46rem); height: auto; }
 
 @media (min-width: 60rem) {
   :root { --sheet: 40px; }
@@ -108,7 +98,6 @@ h1 { margin-top: .9rem; font-size: clamp(1.6rem, 7.5vw, 3.4rem); }
   .demo { align-self: stretch; margin: .5rem 0 0; min-height: 26rem; max-height: 36rem; }
   .demo math { font-size: clamp(3.4rem, 5vw, 4.4rem); }
   #mine ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 4rem; }
-  .printed { grid-template-columns: 1.15fr 1fr; gap: 4rem; align-items: center; }
   .languages section { grid-template-columns: 17rem 1fr; margin-top: 2.75rem; }
   .help { grid-template-columns: 1.2fr 1fr; gap: 5rem; }
 }
@@ -129,7 +118,7 @@ h1 { margin-top: .9rem; font-size: clamp(1.6rem, 7.5vw, 3.4rem); }
 <ol id="tray"></ol>
 <button id="start" class="go" type="submit" hidden>पढ़ना शुरू करें</button>
 <label class="go upload"><span id="choose">PDF या फ़ोटो डालें</span><input id="files" type="file" accept="application/pdf,.pdf,image/jpeg,image/png" multiple></label>
-<p class="hint">पूरी किताब की PDF, या उसके पन्नों की कई फ़ोटो एक साथ। <span class="drop">फ़ाइलें खींचकर यहाँ छोड़ भी सकते हैं।</span></p>
+<p class="hint">पूरी किताब की PDF, या उसके पन्नों की कई फ़ोटो एक साथ।</p>
 <p id="own-status" role="status"></p>
 </form>
 <a id="ready-first" class="go" href="#ready">तैयार पन्ने सुनें</a>
@@ -144,16 +133,6 @@ h1 { margin-top: .9rem; font-size: clamp(1.6rem, 7.5vw, 3.4rem); }
 <section id="mine" class="sheet light" aria-labelledby="mine-title" hidden><div class="in">
 <h2 id="mine-title">मेरी किताबें</h2>
 <ul class="rows"></ul>
-</div></section>
-<section class="sheet lime" aria-labelledby="printed-title"><div class="in">
-<h2 id="printed-title">छपा हुआ पन्ना, बोलता हुआ</h2>
-<div class="printed">
-<img src="scan.jpg" width="900" height="313" alt="हिंदी की गणित की किताब के पन्ने का स्कैन, जिसमें द्विघात समीकरण का सूत्र छपा है">
-<div>
-<blockquote>“किसी quadratic equation के roots हम उसके coefficients से सीधे निकाल सकते हैं। x बराबर है, fraction शुरू, minus b plus minus root शुरू…”</blockquote>
-<a class="go" href="p4/">यह पूरा पन्ना सुनें</a>
-</div>
-</div>
 </div></section>
 <section id="ready" class="sheet violet languages" aria-labelledby="ready-title"><div class="in">
 <h2 id="ready-title">तैयार पन्ने</h2>
@@ -176,7 +155,6 @@ h1 { margin-top: .9rem; font-size: clamp(1.6rem, 7.5vw, 3.4rem); }
 </div>
 </div></section>
 </main>
-<footer class="sheet violet end"><div class="in" aria-hidden="true">{{logo}}</div></footer>
 <script>
 // Own books need the Sumjho server. On a plain website this part stays hidden.
 const own = document.getElementById("own");
