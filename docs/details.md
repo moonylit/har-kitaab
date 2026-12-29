@@ -411,7 +411,7 @@ the step is right.
 
 Open an equation such as y = x² − 4x + 3 and press "Graph सुनें" (or G). For about four seconds a
 tone follows the curve: higher where the curve is higher, and moving from the left ear to the
-right. A small drawing of the curve is shown too. Then you hear:
+right. On all but low screens a small drawing of the curve is shown too. Then you hear:
 
 > A parabola that opens upward. From left to right it comes down to its lowest point, then goes up.
 > Lowest point: x is equal to 2, y is equal to minus 1. It meets the x axis at: x is equal to 1, x is

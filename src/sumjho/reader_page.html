@@ -147,7 +147,8 @@ main:has(#controls:not([hidden])) #open-equation { visibility: hidden; }
 #graph svg * { fill: none; stroke: var(--violet); stroke-width: 5px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 #graph line { stroke-width: 1.5px; }
 /* On a low screen the equation itself matters more. */
-@media (max-height: 37em) { #graph { display: none; } }
+@media (max-height: 42em) { #graph { display: none; } }
+@media (max-height: 46em) { #controls[data-layout~="pairs"] > #graph { display: none; } }
 #curve-place { position: absolute; width: 1.1rem; height: 1.1rem; border: 3px solid var(--violet); border-radius: 50%; translate: -50% -50%; background: var(--lavender); }
 #mic { --icon: var(--i-mic); }
 #ask { grid-column: 1 / -1; }
