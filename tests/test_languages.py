@@ -19,6 +19,7 @@ from sumjho.wording import HINDI
 HINDI_PAGE = LANGUAGES["hi"]
 NEW = {code: language for code, language in LANGUAGES.items() if code != "hi"}
 SCRIPTS = {
+    "en": "",
     "mr": "\u0900-\u097f",
     "bn": "\u0980-\u09ff\u0964",
     "te": "\u0c00-\u0c7f",
@@ -167,6 +168,18 @@ QUESTIONS = {
         ("কী বদলেছে", "পুরো লাইন বদলেছে"),
         ("হর নয়", "“হর নয়” বোঝা যায়নি"),
     ],
+    "en": [
+        ("say the denominator again", "bottom: 2"),
+        ("x ki power", "no such part"),
+        ("what is the power of y", "power: 3"),
+        ("left side", "left side: x"),
+        ("what is inside the root", "z plus 1"),
+        ("kya badla", "the whole line"),
+        (
+            "not the denominator",
+            "“not the denominator” was not understood",
+        ),
+    ],
     "te": [
         ("హారం మళ్ళీ చెప్పు", "కింద: 2"),
         ("ఎక్స్ ఘాతం", "అలాంటి భాగం"),
@@ -232,7 +245,8 @@ def test_a_page_answers_questions_in_its_language(code, tmp_path):
 
     for answer, (text, start) in zip(seen["answers"], QUESTIONS[code], strict=True):
         assert start in answer, text
-    assert seen["lang"] == [code, code]
+    first = "en-IN" if code == "en" else code
+    assert seen["lang"] == [first, first]
     said, spoken_in = seen["english"]
     assert (said, spoken_in) == ("x is equal to y cubed over 2", "en-IN")
     assert seen["title"] == language.page["help title"]

@@ -29,7 +29,14 @@ MICROPHONE = Path(__file__).with_name("microphone.js")
 HINDI_PAGE = LANGUAGES["hi"]
 # Letters whose power can be asked for by name.
 ASKED_LETTERS = (*"xyznmabcdpqr", "theta", "alpha", "beta")
-SENTENCE_END = re.compile(r"(?<=[।?!])(?=\s)|(?<=[^\d\s]\.)(?=\s)")
+# Not after a short form of an English book, such as Fig. or e.g.
+SENTENCE_END = re.compile(
+    r"(?<=[।?!])(?=\s)|(?<=[^\d\s]\.)"
+    r"(?<!\b[Ff]ig\.)(?<!\bEx\.)(?<!\bNo\.)(?<!\bRs\.)(?<!\bEq\.)(?<!\bviz\.)(?<!\bDr\.)"
+    r"(?<!\bMr\.)(?<!\bMrs\.)(?<!\be\.g\.)(?<!\bi\.e\.)(?=\s)"
+)
+# After an equation the full stop stands alone, as in "$x = 2$. Find y."
+STOP_AFTER_EQUATION = re.compile(r"\.(?=\s+\S)")
 # A letter in the words, such as x or 2.5x, is said as in an equation.
 LETTER = re.compile(r"(?<![\w.,/])(?:\d+(?:\.\d+)?)?[a-z](?!\w|[./]\w)")
 NUMBER = re.compile(r"\d+(?:\.\d+)?")
@@ -137,13 +144,20 @@ def reading_texts(
     ]
 
 
-def words_to_translate(title: str, pages: list[list[Block]]) -> list[str]:
+def words_to_translate(
+    title: str, pages: list[list[Block]], language: Language = HINDI_PAGE
+) -> list[str]:
     """Every sentence and cell with words of the book, with marks for its equations."""
     blocks = [block for page in pages for block in page if block.kind != "footer"]
     lines = [piece for b in blocks for line in b.lines for piece in _sentences(line)]
     cells = [cell.line for block in blocks for row in block.rows for cell in row]
-    wanted = filter(can_be_translated, [(Prose(title),), *lines, *cells])
-    return list(dict.fromkeys(map(words_of, wanted)))
+    return list(
+        dict.fromkeys(
+            words_of(line)
+            for line in [(Prose(title),), *lines, *cells]
+            if can_be_translated(line, language.code)
+        )
+    )
 
 
 def _said_in(page: str) -> list[dict[str, str]]:
@@ -197,7 +211,12 @@ def _sentences(line: Line) -> list[Line]:
         if isinstance(part, Equation):
             found[-1] += (part,)
             continue
-        first, *later = SENTENCE_END.split(part.text)
+        text = part.text
+        if found[-1] and (stop := STOP_AFTER_EQUATION.match(text)):
+            found[-1] += (Prose(stop[0]),)
+            found.append(())
+            text = text[stop.end() :]
+        first, *later = SENTENCE_END.split(text)
         found[-1] += (Prose(first),)
         found += [(Prose(text),) for text in later]
     return found
@@ -222,6 +241,8 @@ def _line_text(line: Line, style: str, language: Language) -> str:
         if isinstance(part, Equation)
         else _said_words(part.text, style, language)
         if is_ours
+        else with_named_signs(part.text, style)
+        if language.code == "en"
         else part.text
         for pause, part in zip(pauses, line, strict=True)
     )
@@ -241,7 +262,8 @@ def _said(texts: dict[str, str], inside: str, tag: str = "span", more: str = "")
 
 def _in_style(line: Line, style: str, language: Language) -> Line:
     words = language.translations.get(style, {}).get(words_of(line)) if line else None
-    return in_other_words(line, words) if words and can_be_translated(line) else line
+    is_ours = words and can_be_translated(line, language.code)
+    return in_other_words(line, words) if is_ours else line
 
 
 def _shown(line: Line, language: Language) -> str:
@@ -502,6 +524,7 @@ def _with_texts(template: str, language: Language) -> str:
     )
     filled = (
         template.replace("{{language}}", language.code)
+        .replace("{{spoken language}}", language.spoken_code)
         .replace("{{help}}", helps)
         .replace("{{styles}}", styles)
         .replace("{{start talking}}", language.asking["startTalking"])

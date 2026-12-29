@@ -27,7 +27,8 @@ TEXT_LAYER = ROOT / "results" / "text_layer"
 # page: (book, page in the PDF, page number printed on it)
 BOOK_PAGES = {"p1": ("SM07", 4, 2), "p2": ("SM07", 7, 5), "p3": ("SM01", 13, 9)}
 OUR_PAGES = ("p4", "p5")
-OTHER_LANGUAGES = tuple(code for code in LANGUAGES if code != "hi")
+# English has no page of our own yet.
+OTHER_LANGUAGES = tuple(code for code in LANGUAGES if code not in ("hi", "en"))
 
 
 def main() -> None:

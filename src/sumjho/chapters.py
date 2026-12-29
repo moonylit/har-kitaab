@@ -30,6 +30,25 @@ HEADING = re.compile(
 
 
 @dataclass(frozen=True)
+class Names:
+    """What we call the parts of a book that has no names for them itself."""
+
+    first_pages: str = "शुरू के पन्ने"
+    some_pages: str = "पन्ने {first} से {last}"
+    all_pages: str = "सारे पन्ने"
+    my_book: str = "मेरी किताब"
+
+
+HINDI_NAMES = Names()
+# An English voice cannot say Hindi names, so an English book has its own.
+ENGLISH_NAMES = Names("First pages", "Pages {first} to {last}", "All pages", "My book")
+
+
+def names_for(language: str) -> Names:
+    return ENGLISH_NAMES if language == "en" else HINDI_NAMES
+
+
+@dataclass(frozen=True)
 class Chapter:
     """Pages first to last, counted from 0 with both ends in the chapter."""
 
@@ -38,10 +57,10 @@ class Chapter:
     last: int
 
 
-def _between(starts: list[tuple[str, int]], count: int) -> list[Chapter]:
+def _between(starts: list[tuple[str, int]], count: int, names: Names) -> list[Chapter]:
     """Each chapter ends where the next one starts, and no page is left out."""
     if starts[0][1] > 0:
-        starts = [("शुरू के पन्ने", 0), *starts]
+        starts = [(names.first_pages, 0), *starts]
     ends = [first for _, first in starts[1:]] + [count]
     return [
         Chapter(title, first, max(first, end - 1))
@@ -98,13 +117,15 @@ def _from_text(pdf: pypdfium2.PdfDocument) -> list[tuple[str, int]]:
     return starts if len(starts) > 1 else []
 
 
-def parts(count: int, whole: str) -> list[Chapter]:
+def parts(count: int, whole: str, names: Names = HINDI_NAMES) -> list[Chapter]:
     """Equal parts, named after their pages, so nobody takes them for real chapters."""
     if count <= PART_PAGES * 1.5:
         return [Chapter(whole, 0, count - 1)]
     return [
         Chapter(
-            f"पन्ने {first + 1} से {min(first + PART_PAGES, count)}",
+            names.some_pages.format(
+                first=first + 1, last=min(first + PART_PAGES, count)
+            ),
             first,
             min(first + PART_PAGES, count) - 1,
         )
@@ -112,12 +133,16 @@ def parts(count: int, whole: str) -> list[Chapter]:
     ]
 
 
-def chapters_of(path: Path, name: str) -> tuple[list[Chapter], int]:
+def chapters_of(
+    path: Path, name: str, names: Names = HINDI_NAMES
+) -> tuple[list[Chapter], int]:
     """The chapters of a PDF and how many pages it has."""
     pdf = pypdfium2.PdfDocument(path)
     try:
         count = len(pdf)
         starts = _from_outline(pdf) or _from_text(pdf)
-        return (_between(starts, count) if starts else parts(count, name)), count
+        if starts:
+            return _between(starts, count, names), count
+        return parts(count, name, names), count
     finally:
         pdf.close()

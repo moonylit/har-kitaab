@@ -107,7 +107,8 @@ def main() -> None:
     parser.add_argument("files", nargs="*", type=Path, help="a PDF, or PNG/JPEG pages")
     parser.add_argument(
         "--language",
-        choices=LANGUAGES,
+        # An English book needs two voices and other translations; the site has both.
+        choices=[code for code in LANGUAGES if code != "en"],
         default="hi",
         help="of the book; hi if not given",
     )

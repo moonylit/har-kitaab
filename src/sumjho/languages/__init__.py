@@ -1,6 +1,7 @@
 """Every language a page can be in. A new one is one more file, added here."""
 
 from sumjho.languages.bengali import BENGALI, BENGALI_PAGE
+from sumjho.languages.english_book import ENGLISH_PAGE
 from sumjho.languages.hindi import HINDI_PAGE
 from sumjho.languages.marathi import MARATHI, MARATHI_PAGE
 from sumjho.languages.tamil import TAMIL, TAMIL_PAGE
@@ -9,7 +10,14 @@ from sumjho.wording import ENGLISH, HINDI, HINGLISH
 
 LANGUAGES = {
     language.code: language
-    for language in (HINDI_PAGE, MARATHI_PAGE, BENGALI_PAGE, TELUGU_PAGE, TAMIL_PAGE)
+    for language in (
+        HINDI_PAGE,
+        ENGLISH_PAGE,
+        MARATHI_PAGE,
+        BENGALI_PAGE,
+        TELUGU_PAGE,
+        TAMIL_PAGE,
+    )
 }
 WORDINGS = {
     "hinglish": HINGLISH,

@@ -87,10 +87,27 @@ MATHS_SIGN = re.compile(
 )
 # Units, ranges such as 10-12 and dates such as 25/12/2026 are not equations.
 NOT_MATHS = re.compile(
-    r"[\d.]+\s*(km/h|[ckm]?m[²³]?)|\d+\s?[-–]\s?\d+|\d+([-/.]\d+){2,}|.*(www\.|https?:|@).*",
+    r"[\d.]+\s*(km/h|[ck]?m/s[²³]?|[ckm]?m[²³]?)|\d+\s?[-–]\s?\d+|\d+([-/.]\d+){2,}|.*(www\.|https?:|@).*",
     re.DOTALL,
 )
 WORD = re.compile(r"(?<!\\)(?<![a-z])[a-z]{4,}")
+# English words around maths, as in "If x = 2 or y = 3". Three letters or fewer may also be
+# a product such as xyz, so of these only the common words count.
+FUNCTION = rf"(?:{'|'.join(BARE_FUNCTIONS)})[a-z]?(?![A-Za-z])"
+ENGLISH_WORD = (
+    r"(?<![\\A-Za-z])(?:(?:e\.g|i\.e|viz|etc|[Ff]ig|Ex|No|Eq|Rs)\."
+    rf"|(?!{FUNCTION})(?:[A-Za-z][a-z]{{3,}}"
+    r"|[Aa](?:re|nd|ny|ll|dd|s|t|n)|[Bb](?:ut|e|y)|[Cc]an|[Dd]o|[Ee]ach|[Ff](?:or|ind|ig)"
+    r"|[Gg]et|[Hh](?:as|ow|ad)|[Ii](?:f|s|n|t|ts)|[Ll]et|[Mm]ay|[Nn]o[tw]?|[Oo](?:f|n|r|ne|ur|ut)"
+    r"|[Pp](?:er|ut)|[Ss](?:o|um|ee|ay|ix|et)|[Tt](?:he|o|wo|en|ry|hus|h)|[Uu](?:s|se|p)"
+    r"|[Ww](?:e|as|hy|ho)|[Yy](?:ou|es)))(?![A-Za-z])"
+)
+ENGLISH_WORDS = re.compile(rf"({ENGLISH_WORD}(?:[\s-]+{ENGLISH_WORD})*)")
+# Two words side by side, or one of the short words that join a sentence.
+IN_SENTENCE = re.compile(
+    rf"{ENGLISH_WORD}[\s-]+{ENGLISH_WORD}|(?<![\\A-Za-z])[A-Za-z]?[a-z]{{1,2}}(?![A-Za-z])"
+)
+ENGLISH_LABEL = re.compile(rf"\s*{ENGLISH_WORDS.pattern}\s*:\s")
 ITEM_NUMBER = re.compile(r"(\d{1,2}[.)]|\([a-z0-9]{1,4}\))\s+(?=[\w(\\√])")
 # (ii) numbers a part of an exercise; (x) alone is more often part of f (x).
 PART = r"\((?:i{1,3}|iv|vi{0,3}|ix)\)"
@@ -149,6 +166,10 @@ def _named_words(latex: str) -> str:
         piece if n % 2 else INDIAN_WORDS.sub(lambda m: rf"\text{{{m[0]}}}", piece)
         for n, piece in enumerate(pieces)
     )
+
+
+def _english_named(text: str) -> str:
+    return ENGLISH_WORDS.sub(lambda words: rf"\text{{{words[0]}}}", text)
 
 
 def to_latex(text: str) -> str:
@@ -224,6 +245,13 @@ def _bare(run: str) -> list[Part]:
 def _bare_piece(run: str) -> list[Part]:
     """Maths written in a sentence without any mark, only if it can be read."""
     core = _trim(run)
+    if ENGLISH_WORDS.search(run) and not NOT_MATHS.fullmatch(core):
+        return [
+            part
+            for n, piece in enumerate(ENGLISH_WORDS.split(run))
+            if piece
+            for part in ([Prose(piece)] if n % 2 else _bare_piece(piece))
+        ]
     is_maths = (
         MATHS_SIGN.search(core)
         and re.search(r"[A-Za-z0-9]", core)
@@ -273,12 +301,18 @@ def _formula_line(text: str) -> Line:
     has_parts = PART_INSIDE.search(_trim(text)) or len(cut_options(text)) > 1
     if is_marked or not MATHS_SIGN.search(text) or has_parts:
         return split_line(text)
-    if label := LABEL.match(text):
+    if label := LABEL.match(text) or ENGLISH_LABEL.match(text):
         return _joined([Prose(label[0]), *_formula_line(text[label.end() :])])
     if remark := REMARK.search(text):
         return _joined([*_formula_line(text[: remark.start()]), Prose(remark[0])])
     core = _trim(text)
     start = text.index(core)
+    if ENGLISH_WORDS.search(core):
+        # Area = length × breadth is one equation, but "If x = 2" is a sentence.
+        named = _english_named(core)
+        if IN_SENTENCE.search(core) or _tree(to_latex(named)) is None:
+            return split_line(text)
+        return _joined([Prose(text[:start]), *_marked(named)])
     named = INDIAN_WORDS.sub(lambda m: rf"\text{{{m[0]}}}", core)
     rest = Prose(text[start + len(core) :].strip(" ."))
     return _joined([Prose(text[:start]), *_marked(named), rest])

@@ -18,7 +18,7 @@ def main() -> None:
     pictures = {
         code: DATA / "language_pages" / f"{code}.png"
         for code in LANGUAGES
-        if code != "hi"
+        if code not in ("hi", "en")
     }
     try:
         if left := book.unread(list(pictures.values()), RESULTS):

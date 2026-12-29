@@ -128,6 +128,8 @@ def _home(readings: dict[str, list[Block]], voice_at: str) -> str:
     """The Hindi pages first, then every other language under its own name."""
     groups = []
     for language in LANGUAGES.values():
+        if all(page.language != language.code for page in SITE_PAGES):
+            continue
         items = "\n".join(
             f'<li><a href="{page.name}/">{html.escape(page.title)}</a> '
             f"<span>{len(equations_in(readings[page.name]))} "

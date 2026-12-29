@@ -62,7 +62,7 @@ def words_in(client: SarvamAI, clip: bytes, kind: str, language: Language) -> st
             file=(CLIP_NAMES[kind], clip, kind),
             model=MODEL,
             mode="codemix",
-            language_code=language.sarvam_code,
+            language_code=f"{language.spoken_code}-IN",
             keyterms=keyterms(language),
             request_options={"max_retries": 0, "timeout_in_seconds": TIMEOUT_SECONDS},
         )

@@ -40,7 +40,13 @@ class Language:
 
     @property
     def sarvam_code(self) -> str:
+        """What the book is printed in."""
         return f"{self.code}-IN"
+
+    @property
+    def spoken_code(self) -> str:
+        """What is spoken outside the English style; an English book is heard in Hinglish."""
+        return "hi" if self.code == "en" else self.code
 
     def texts(self, style: str) -> "Texts | Language":
         """The help, buttons and messages of the page while this style is chosen."""
@@ -51,4 +57,4 @@ class Language:
     def voice_code(self, text: str, style: str) -> str:
         """An English voice cannot say words of the book that are not translated."""
         is_english = style == "english" and not re.search(r"[\u0900-\u0d7f]", text)
-        return "en-IN" if is_english else self.sarvam_code
+        return "en-IN" if is_english else f"{self.spoken_code}-IN"
