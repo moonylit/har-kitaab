@@ -205,6 +205,7 @@ SCRIPT = """<script>
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 async function run() {
   const answers = [];
+  useStyle("STYLE");
   for (const [index, text] of CASES) {
     equations[index].click();
     question.value = text;
@@ -235,7 +236,7 @@ def test_a_page_answers_questions_in_its_language(code, tmp_path):
     asked = [text for text, _ in QUESTIONS[code]]
     script = SCRIPT.replace(
         "CASES", json.dumps(list(zip(ABOUT, asked, strict=True)), ensure_ascii=False)
-    )
+    ).replace("STYLE", language.printed)
     page = reader_page("x", [blocks], language=language)
     assert "{{" not in page
 

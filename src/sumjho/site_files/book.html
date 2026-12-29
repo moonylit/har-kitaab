@@ -30,6 +30,11 @@ li small { font-size: 1.1rem; }
 li mark { display: inline-block; margin-left: .35rem; padding: .05rem .7rem 0; border-radius: 99px; color: inherit; background: var(--lime); font-weight: 700; }
 li button:hover b { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .2em; }
 li button.on { color: var(--violet); background: var(--lime); }
+#printed { margin-top: 2rem; }
+#language-help { margin: .5rem 0 0; font-size: 1.1rem; }
+/* The one question that a scan can leave open is asked where the news is. */
+#news #printed { margin-top: 1rem; }
+#news #language-help { display: none; }
 /* While a chapter is read, and if something goes wrong, the news comes up from below. */
 #news { position: fixed; inset: auto 0 0; z-index: 2; max-height: 60vh; overflow-y: auto; padding: 1.5rem 1.25rem 1.75rem; border-radius: var(--sheet) var(--sheet) 0 0; }
 #news:not(:has(#status:not(:empty))) { padding: 0; }
@@ -37,6 +42,7 @@ li button.on { color: var(--violet); background: var(--lime); }
 #news.wrong { color: var(--violet); background: var(--lime); }
 #news.wrong :focus-visible { outline-color: var(--violet); }
 #news.wrong .go { margin-top: 1rem; border-color: var(--violet); color: var(--lavender); background: var(--violet); --icon: var(--i-again); }
+#news.wrong:has(#printed) .go { --icon: var(--i-play); }
 /* One small page for every page of the chapter; it fills when that page is ready. */
 #progress { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
 #progress i { width: 2rem; height: 2.7rem; border: 3px solid var(--lavender); border-radius: 6px; }
@@ -70,6 +76,11 @@ li button.on { color: var(--violet); background: var(--lime); }
 <ol>
 {{chapters}}
 </ol>
+<div id="printed">
+<p class="pick"><label for="book-language" data-ui="book language"></label>
+<span><select id="book-language" aria-describedby="language-help">{{languages}}</select></span></p>
+<p id="language-help" data-ui="language can be wrong"></p>
+</div>
 </div>
 <div id="news" class="violet">
 <div id="progress" aria-hidden="true" hidden></div>
@@ -84,8 +95,12 @@ const progress = document.getElementById("progress");
 const news = document.getElementById("news");
 const again = document.getElementById("again");
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+const printed = document.getElementById("printed");
+const chapters = printed.parentElement;
+const bookLanguage = document.getElementById("book-language");
 let busy = false;
 let tried;
+let saved;
 const say = (name, values) => appLanguage.show(status, name, values);
 // The sentences are made for the language that is chosen now.
 const inLanguage = () => `?language=${appLanguage.name}`;
@@ -93,7 +108,14 @@ const inLanguage = () => `?language=${appLanguage.name}`;
 function sayWrong(name, values) {
   say(name, values);
   news.classList.add("wrong");
+  appLanguage.show(again, "try again");
   again.hidden = false;
+}
+function askForLanguage() {
+  sayWrong("which language");
+  appLanguage.show(again, "start reading");
+  again.before(printed);
+  bookLanguage.focus();
 }
 function showPages(total, done) {
   progress.hidden = false;
@@ -107,6 +129,19 @@ new ResizeObserver(() => {
   document.body.style.setProperty("--status", `${status.textContent ? news.offsetHeight : 0}px`);
 }).observe(news);
 
+// The words are taken for another language, but no page is read again.
+bookLanguage.addEventListener("change", () => { saved = saveLanguage(); });
+async function saveLanguage() {
+  try {
+    const answer = await fetch(`${location.pathname}in-${bookLanguage.value}`, { method: "POST" });
+    if (!answer.ok) throw new Error(answer.status);
+    bookLanguage.querySelector("[value='']")?.remove();
+    if (chapters.contains(printed) && !busy) say("book language is changed");
+  } catch {
+    say("connection lost");
+  }
+}
+
 // A chapter that was read before opens at once. A new one is read first, page by page.
 async function open(button) {
   if (busy) return;
@@ -115,12 +150,14 @@ async function open(button) {
   // The button is about to go, and the focus must not go with it.
   if (document.activeElement === again) button.focus();
   again.hidden = true;
+  chapters.append(printed);
   news.classList.remove("wrong");
   progress.replaceChildren();
   say("opening chapter");
   button.classList.add("on");
   const place = `${location.pathname}${button.dataset.number}/`;
   try {
+    await saved;
     let now = await (await fetch(`${place}state${inLanguage()}`)).json();
     if (now.state === "new") now = await (await fetch(place + inLanguage(), { method: "POST" })).json();
     while (now.state === "reading") {
@@ -129,9 +166,12 @@ async function open(button) {
       await wait(1500);
       now = await (await fetch(`${place}state${inLanguage()}`)).json();
     }
+    if (now.language) bookLanguage.value = now.language;
     if (now.state === "ready") {
       say("chapter ready");
       location.href = place;
+    } else if (now.text?.name === "which language") {
+      askForLanguage();
     } else {
       sayWrong(now.text?.name ?? "chapter not read", now.text?.values);
     }
@@ -142,7 +182,10 @@ async function open(button) {
   button.classList.remove("on");
   busy = false;
 }
-again.addEventListener("click", () => open(tried));
+again.addEventListener("click", () => {
+  if (news.contains(printed) && !bookLanguage.value) bookLanguage.focus();
+  else open(tried);
+});
 const buttons = [...document.querySelectorAll("li button")];
 buttons.forEach((button) => button.addEventListener("click", () => open(button)));
 // Coming back to this page, the news of the last time is old.

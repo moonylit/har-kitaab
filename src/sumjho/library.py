@@ -3,6 +3,7 @@
 import html
 import io
 import json
+import os
 import sys
 import threading
 import uuid
@@ -15,6 +16,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from sarvamai import SarvamAI
 
 from sumjho import app_texts, book, brand, reader
+from sumjho.book_language import language_in, language_of_pdf
 from sumjho.chapters import Chapter, chapters_of, parts
 from sumjho.document import Block, read_document
 from sumjho.languages import LANGUAGES
@@ -105,16 +107,22 @@ class Library:
         # The chapters opened last. A chapter that is ready never changes.
         self.opened: OrderedDict[tuple[str, int], str] = OrderedDict()
 
-    def add(self, uploads: list[Upload], language: str) -> str:
-        """Nothing is sent yet. Several PDFs are taken as the chapters of one book."""
-        if not uploads or language not in LANGUAGES:
+    def add(self, uploads: list[Upload], language: str = "") -> str:
+        """Nothing is sent yet. Several PDFs are taken as the chapters of one book.
+
+        Without a language, that of the words in the PDF is taken. Photos and scans have
+        none; their first page settles it when it is read.
+        """
+        if not uploads:
             raise NotABook("no file")
         code = uuid.uuid4().hex[:12]
         folder = self.folder / f"new-{code}"
         folder.mkdir(parents=True)
         try:
-            about = self._sort(uploads, folder, LANGUAGES[language].printed)
-            about["language"] = language
+            about = self._sort(uploads, folder)
+            about["language"] = (
+                language if language in LANGUAGES else self._look(folder)
+            )
             (folder / "book.json").write_text(
                 json.dumps(about, ensure_ascii=False, indent=1), encoding="utf-8"
             )
@@ -126,7 +134,48 @@ class Library:
             raise
         return code
 
-    def _sort(self, uploads: list[Upload], folder: Path, style: str) -> dict:
+    def _look(self, folder: Path) -> str:
+        with PDF_LOCK:
+            found = map(language_of_pdf, sorted(folder.glob("*.pdf")))
+            return next(filter(None, found), "")
+
+    def set_language(self, code: str, language: str) -> None:
+        """What was read stays; only what the words are taken for changes."""
+        if language not in LANGUAGES:
+            raise KeyError(language)
+        with self.lock:
+            about = self.about(code) | {"language": language}
+            file = self.folder / code / "book.json"
+            times = file.stat()
+            half = file.with_suffix(f".{uuid.uuid4().hex}")
+            half.write_text(
+                json.dumps(about, ensure_ascii=False, indent=1), encoding="utf-8"
+            )
+            # The list of books is in the order in which they came.
+            os.utime(half, ns=(times.st_atime_ns, times.st_mtime_ns))
+            half.replace(file)
+            for key in [key for key in self.opened if key[0] == code]:
+                del self.opened[key]
+            for key in [key for key in self.worded if key[0] == code]:
+                del self.worded[key]
+
+    def _find_language(self, code: str, pictures: list[Path]) -> Language:
+        """That of the book, or else the one of the first page that shows it.
+
+        These pages are read without telling Sarvam a language, and are not read again.
+        """
+        for picture in pictures:
+            if language := self.about(code)["language"]:
+                return LANGUAGES[language]
+            book.read_book(self.client, [picture], self.results, "")
+            [blocks] = book.book_blocks([picture], self.results)
+            text = "\n".join(block.get("text") or "" for block in blocks)
+            if found := language_in(text):
+                self.set_language(code, found)
+                return LANGUAGES[found]
+        raise NotABook("which language")
+
+    def _sort(self, uploads: list[Upload], folder: Path) -> dict:
         pages: list[list] = []
         chapters: list[Chapter] = []
         photos = 0
@@ -144,9 +193,7 @@ class Library:
             (folder / name).write_bytes(upload.content)
             try:
                 with PDF_LOCK:
-                    found, count = chapters_of(
-                        folder / name, Path(upload.name).stem, style
-                    )
+                    found, count = chapters_of(folder / name, Path(upload.name).stem)
             except pypdfium2.PdfiumError:
                 raise NotABook("locked file", file=upload.name) from None
             start = len(pages)
@@ -157,8 +204,8 @@ class Library:
         if len(pages) > MOST_PAGES:
             raise NotABook("too many pages", most=MOST_PAGES)
         if photos:
-            chapters = parts(photos, app_texts.text("all pages", style), style)
-        my_book = app_texts.text("my book", style)
+            chapters = parts(photos, app_texts.text("all pages", "hindi"))
+        my_book = app_texts.text("my book", "hindi")
         return {
             "title": Path(uploads[0].name).stem if len(pdfs) == 1 else my_book,
             "pages": pages,
@@ -240,11 +287,11 @@ class Library:
             done = sum(
                 reader.is_complete(book.raw_folder(p, self.results)) for p in drawn
             )
-        key = (code, number)
+        key, language = (code, number), self.about(code)["language"]
         with self.lock:
             name = (
                 "ready"
-                if done == total and not self._wants_words((*key, style))
+                if done == total and language and not self._wants_words((*key, style))
                 else "reading"
                 if key in self.reading
                 else "new"
@@ -255,6 +302,7 @@ class Library:
             "done": done,
             "total": total,
             "text": problem.as_json() if problem else None,
+            "language": language,
         }
 
     def _wants_words(self, key: tuple[str, int, str]) -> bool:
@@ -286,7 +334,7 @@ class Library:
                 if unpaid > self.left:
                     raise NotABook("more than agreed", pages=unpaid, left=self.left)
                 self.left -= unpaid
-            language = LANGUAGES[self.about(code)["language"]]
+            language = self._find_language(code, pictures)
             book.read_book(self.client, pictures, self.results, language.sarvam_code)
             problem = None
             if self._wants_words((code, number, style)):
@@ -435,8 +483,10 @@ class Library:
             missing=missing,
         )
 
-    def _name(self, title: str, language: Language) -> str:
+    def _name(self, title: str, language: Language | None) -> str:
         """The title of a book or a chapter in every language we have it in."""
+        if not language:
+            return app_texts.own_name(title, {})
         return app_texts.own_name(title, self._known(title, language), language.code)
 
     def _known(self, title: str, language: Language) -> dict[str, str]:
@@ -464,11 +514,24 @@ class Library:
 
     def pages_read(self, code: str, number: int) -> bool:
         state = self.state(code, number)
-        return state["done"] == state["total"]
+        return state["done"] == state["total"] and bool(state["language"])
+
+    def _languages(self, now: str) -> str:
+        unknown = (
+            ""
+            if now
+            else f'<option value="" selected {app_texts.asks("not known yet")}>'
+            f"{app_texts.text('not known yet')}</option>"
+        )
+        return unknown + "".join(
+            f'<option value="{code}" lang="{code}"{" selected" if code == now else ""}>'
+            f"{language.name}</option>"
+            for code, language in LANGUAGES.items()
+        )
 
     def book_page(self, code: str) -> str:
         about = self.about(code)
-        language = LANGUAGES[about["language"]]
+        language = LANGUAGES.get(about["language"])
         items = "\n".join(
             f'<li id="c{n}"><button type="button" data-number="{n}">'
             f"<span><b {self._name(c['title'], language)}>"
@@ -486,4 +549,5 @@ class Library:
             .replace("{{title}}", html.escape(about["title"]))
             .replace("{{cover}}", f"/books/{code}/1/cover.jpg")
             .replace("{{chapters}}", items)
+            .replace("{{languages}}", self._languages(about["language"]))
         )

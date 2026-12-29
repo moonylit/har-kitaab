@@ -172,6 +172,7 @@ def test_photos_stay_in_their_order(books):
         "done": 2,
         "total": 2,
         "text": None,
+        "language": "hi",
     }
 
 

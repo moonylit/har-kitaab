@@ -19,6 +19,7 @@ MAX_UPLOAD_BYTES = 200_000_000
 MAX_LINE_BYTES = 20_000
 ONE_BOOK = re.compile(r"^/books/([0-9a-f]{12})/$")
 ONE_CHAPTER = re.compile(r"^/books/([0-9a-f]{12})/(\d{1,3})/(state)?$")
+ONE_LANGUAGE = re.compile(r"^/books/([0-9a-f]{12})/in-([a-z]{2})$")
 ONE_COVER = re.compile(r"^/books/([0-9a-f]{12})/(\d{1,3})/cover\.jpg$")
 ONE_SCAN = re.compile(r"^/books/([0-9a-f]{12})/(\d{1,3})/scan-(\d{1,3})\.jpg$")
 
@@ -102,6 +103,12 @@ class SumjhoSite(SiteWithQuestions):
                 self._answer(200, self.library.state(*chapter))
             except KeyError:
                 self._refuse(404, "no such chapter")
+        elif one := ONE_LANGUAGE.match(path):
+            try:
+                self.library.set_language(one[1], one[2])
+                self._answer(200, {"language": one[2]})
+            except KeyError:
+                self._refuse(404, "no such book or language")
         else:
             self._refuse(404, "no such place")
 
@@ -145,9 +152,8 @@ class SumjhoSite(SiteWithQuestions):
         else:
             uploads, fields = parse_form(kind, self.rfile.read(int(size)))
             try:
-                self._answer(
-                    200, {"id": library.add(uploads, fields.get("language", "hi"))}
-                )
+                code = library.add(uploads, fields.get("language", ""))
+                self._answer(200, {"id": code})
             except NotABook as error:
                 self._refuse_book(422, error)
 

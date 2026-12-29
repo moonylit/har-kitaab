@@ -55,6 +55,7 @@ def test_no_screen_has_words_that_stay_when_the_language_changes(screen):
         "{{logo}}",
         "{{pages}}",
         "{{chapters}}",
+        "{{languages}}",
         "{{title}}",
     } == set()
     script = " ".join(re.findall(r"<script>(.*?)</script>", page, re.DOTALL))
