@@ -1,0 +1,6 @@
+httpx
+latex2mathml
+pillow
+pypdfium2
+python-dotenv
+sarvamai==0.1.52

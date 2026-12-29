@@ -1,0 +1,86 @@
+"""Runs Sumjho from GitHub on a public server, with a limit on what visitors can spend."""
+
+import io
+import os
+import re
+import runpy
+import shutil
+import subprocess
+import sys
+import zipfile
+from http import server
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+APP = Path(os.environ.get("SUMJHO_AT", "/tmp/sumjho"))
+CODE = "https://github.com/moonylit/sumjho"
+
+if not APP.exists():
+    site = APP.with_name(APP.name + "-site")
+    shutil.rmtree(site, ignore_errors=True)
+    subprocess.run(["git", "clone", "-q", "--depth", "1", CODE, str(APP)], check=True)
+    subprocess.run(
+        ["git", "clone", "-q", "--depth", "1", "-b", "gh-pages", CODE, str(site)],
+        check=True,
+    )
+    (APP / "output").mkdir(exist_ok=True)
+    shutil.move(site / "audio", APP / "output" / "audio")
+    zipfile.ZipFile(HERE / "results.zip").extractall(APP / "results")
+
+sys.path[:0] = [str(APP / "src"), str(APP / "scripts")]
+os.chdir(APP)
+
+from sumjho import server as sumjho_server  # noqa: E402
+
+MINE = re.compile(r"[0-9a-f]{12}")
+
+
+class PublicSite(sumjho_server.SumjhoSite):
+    """The same site at a public address. Each visitor's list has only their own books."""
+
+    def _is_from_this_site(self):
+        host = self.headers.get("Host", "")
+        return self.headers.get("Origin") == f"https://{host}"
+
+    def _my_books(self):
+        cookies = self.headers.get("Cookie", "").split(";")
+        for one in cookies:
+            name, _, value = one.strip().partition("=")
+            if name == "books":
+                return MINE.findall(value)
+        return []
+
+    def _answer(self, status, value):
+        self.new_book = ""
+        if self.path.split("?")[0] == "/books" and status == 200:
+            if "books" in value:
+                mine = self._my_books()
+                value = {"books": [b for b in value["books"] if b.get("id") in mine]}
+            elif "id" in value:
+                self.new_book = value["id"]
+        super()._answer(status, value)
+
+    def end_headers(self):
+        if new := getattr(self, "new_book", ""):
+            mine = ".".join([*self._my_books(), new][-40:])
+            self.send_header(
+                "Set-Cookie",
+                f"books={mine}; Path=/; Max-Age=2592000; Secure; HttpOnly; SameSite=None",
+            )
+            self.new_book = ""
+        super().end_headers()
+
+
+class PublicServer(server.ThreadingHTTPServer):
+    def __init__(self, address, handler):
+        super().__init__(("0.0.0.0", int(os.environ.get("PORT", "10000"))), handler)
+
+
+sumjho_server.SumjhoSite = PublicSite
+server.ThreadingHTTPServer = PublicServer
+# The most that all visitors together can use until the server restarts.
+sys.argv = ["make_site.py", "--serve", "--books", "40", "--voice-questions", "40"]
+sys.argv += ["--live-words", "20", "--live-voice", "30"]
+# The owner agrees to these limits by starting the server with a key.
+sys.stdin = io.StringIO("yes\n" * 10)
+runpy.run_path(str(APP / "scripts" / "make_site.py"), run_name="__main__")
