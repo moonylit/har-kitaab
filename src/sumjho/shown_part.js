@@ -2,13 +2,20 @@
 // reading of the equation and the picture from another one, so each step looks for the same
 // place in the picture and gives up if it is not certain. Then the whole equation stays marked.
 const RELATION_SIGNS = "=<>≠≤≥⩽⩾~∼≅≃∥∦⊥≈≡∝∈∉⊂⊆⊄⊃⊇→⇒⇔∣∤";
+const OPERATOR_SIGNS = "+-−±∓×÷·⋅∗∪∩∖∘";
 const OPENING = "([{⟨⌊⌈";
 const CLOSING = ")]}⟩⌋⌉";
 const FRACTION = ["top", "bottom"];
 const SCRIPTS = { msup: ["base", "power"], msub: ["base", "sub"], msubsup: ["base", "sub", "power"] };
 let shownPart;
 
-const signOf = (element) => element.localName === "mo" ? element.textContent.trim() : "";
+// Some signs, such as ±, come as if they were letters.
+function signOf(element) {
+  const text = element.textContent.trim();
+  const isSign = element.localName === "mo"
+    || (element.localName === "mi" && text !== "" && (OPERATOR_SIGNS + RELATION_SIGNS).includes(text));
+  return isSign ? text : "";
+}
 const isRelation = ([first]) => signOf(first) !== "" && RELATION_SIGNS.includes(signOf(first));
 const isSign = (unit) => unit.length === 1 && signOf(unit[0]) !== "";
 const isBracket = (unit) => unit.length > 1;

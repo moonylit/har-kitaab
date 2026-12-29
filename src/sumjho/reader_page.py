@@ -42,6 +42,8 @@ STOP_AFTER_EQUATION = re.compile(r"\.(?=\s+\S)")
 # A letter in the words, such as x or 2.5x, is said as in an equation.
 LETTER = re.compile(r"(?<![\w.,/])(?:\d+(?:\.\d+)?)?[a-z](?!\w|[./]\w)")
 NUMBER = re.compile(r"\d+(?:\.\d+)?")
+# The library writes ± and ∓ as letters, and then no space is left beside them.
+LOST_SIGN = re.compile(r"<mi>(&#x0*(?:B1|2213);|[±∓])</mi>")
 SAID = re.compile(r'data-said="([^"]*)"')
 
 
@@ -178,7 +180,7 @@ def _picture(latex: str) -> str:
         after = "" if quotient is None else f" ( {quotient}"
         return f'{divisor} ) <span class="divided">{dividend}</span>{after}'
     try:
-        return convert(LAYOUT.sub(" ", latex))
+        return LOST_SIGN.sub(r"<mo>\1</mo>", convert(LAYOUT.sub(" ", latex)))
     except Exception:  # noqa: BLE001 - broken LaTeX makes the library fail in many ways
         return f"<code>{html.escape(latex)}</code>"
 

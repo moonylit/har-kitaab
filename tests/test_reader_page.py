@@ -147,6 +147,12 @@ def test_book_has_a_heading_and_a_link_for_every_page():
     assert HINDI_PAGE.page["empty page"] in page
 
 
+def test_plus_minus_is_a_sign_in_the_picture_too():
+    page = reader_page("परीक्षा", [formulas(QUADRATIC)])
+
+    assert re.search(r"<mo[^>]*>(±|&#x0*B1;)</mo>", page)
+
+
 def test_an_equation_with_an_unknown_sign_is_said_as_written_and_still_shown():
     page = reader_page("परीक्षा", [formulas(r"\nosuchsign x < 1")])
 
