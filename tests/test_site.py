@@ -1,13 +1,17 @@
+import itertools
 import json
+import math
+import re
 
 import pytest
 from browser import run_in_browser
 
+from sumjho import brand
 from sumjho.audio import audio_name
 from sumjho.document import read_document
 from sumjho.languages import LANGUAGES
 from sumjho.reader_page import spoken_texts
-from sumjho.site import SITE_PAGES, build_site
+from sumjho.site import MASKABLE, SITE_PAGES, build_site
 
 WIDE = "<table><tr>" + "<td>लंबा शब्द</td>" * 12 + "</tr></table>"
 
@@ -86,8 +90,34 @@ def test_site_can_be_added_to_the_home_screen(site):
     manifest = json.loads((site / "manifest.webmanifest").read_text(encoding="utf-8"))
 
     assert manifest["display"] == "standalone"
-    assert {icon["sizes"] for icon in manifest["icons"]} == {"192x192", "512x512"}
+    assert {(icon["sizes"], icon["purpose"]) for icon in manifest["icons"]} == {
+        (size, purpose)
+        for size in ("192x192", "512x512")
+        for purpose in ("any", "maskable")
+    }
     assert all((site / icon["src"]).is_file() for icon in manifest["icons"])
+
+
+def test_every_page_has_the_name_the_colours_and_a_way_home(site):
+    home = (site / "index.html").read_text(encoding="utf-8")
+    assert "{{" not in home and brand.LOGO in home
+
+    for page in SITE_PAGES:
+        text = (site / page.name / "index.html").read_text(encoding="utf-8")
+        assert re.search(
+            r'<a class="home" href="../" aria-label="Sumjho[^>]+><svg', text
+        )
+        assert brand.VIOLET in text and brand.LIME in text and "{{" not in text
+
+
+def test_a_phone_may_cut_the_icon_to_a_circle():
+    size = 200
+    icon = brand.icon(size, MASKABLE)
+
+    # Android keeps the circle of 40 percent around the middle.
+    for x, y in itertools.product(range(size), repeat=2):
+        if math.dist((x, y), (size / 2, size / 2)) > size * 0.4:
+            assert icon.getpixel((x, y)) == (0x5B, 0x34, 0xB5)
 
 
 # Real focus events come late or never in a headless window, so they are blocked.
@@ -186,6 +216,11 @@ async function run() {
   result.bigFits = fits();
   await press("अगला");
   result.afterSecond = second.nextElementSibling === controls;
+  await press("बंद करें");
+  result.closed = [controls.hidden, page.activeElement === second, spoken.textContent];
+  second.click();
+  page.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape"}));
+  result.closedByKey = controls.hidden;
 
   result.pageSaved = await saved("/p4/");
   result.homeSaved = await saved("/");
@@ -233,6 +268,7 @@ def test_tapping_an_equation_says_it_and_puts_the_buttons_next(phone):
         "फिर सुनें",
         "क्या बदला",
         "सवाल पूछें",
+        "बंद करें",
     ]
 
 
@@ -292,6 +328,11 @@ def test_buttons_follow_to_the_next_equation(phone):
     assert phone["afterSecond"]
 
 
+def test_an_open_equation_can_be_closed_and_keeps_the_focus(phone):
+    assert phone["closed"] == [True, True, ""]
+    assert phone["closedByKey"]
+
+
 @pytest.mark.parametrize(
     ("boxes", "fits"), [("boxes", "fits"), ("bigBoxes", "bigFits")]
 )
@@ -315,6 +356,6 @@ def test_a_changed_page_is_shown_at_once_and_not_its_old_copy(phone):
 def test_opened_pages_and_their_voice_work_without_a_network(phone):
     assert phone["pageSaved"] and phone["homeSaved"] and phone["soundSaved"]
     assert phone["offlinePage"] == 3
-    assert phone["offlineHome"] == "गणित, जो सुनाई दे"
+    assert phone["offlineHome"] == "किताब डालो,गणित सुनो।"
     assert phone["offlineSound"] == [206, "234"]
     assert phone["neverOpened"] == 0
