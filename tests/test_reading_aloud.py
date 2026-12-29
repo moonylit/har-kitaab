@@ -135,12 +135,11 @@ def test_pictures_and_empty_pages_are_read_too():
 
 @pytest.mark.parametrize("code", LANGUAGES)
 def test_the_end_of_the_page_is_said_in_its_language(code):
-    [_, line, end] = texts(
-        BLOCKS[2:3], code=code, style=next(iter(LANGUAGES[code].styles))
-    )
+    for style in LANGUAGES[code].styles:
+        [_, line, end] = texts(BLOCKS[2:3], code=code, style=style)
 
-    assert line
-    assert end == LANGUAGES[code].page["page end"]
+        assert line
+        assert end == LANGUAGES[code].texts(style).page["page end"]
 
 
 @pytest.mark.parametrize("missing", [None, "भाग 1", HALF])

@@ -305,6 +305,7 @@ BENGALI = Wording(
 BENGALI_PAGE = Language(
     code="bn",
     name="বাংলা",
+    printed="bengali",
     styles={"bengali": "বাংলা", "english": "English"},
     help=(
         "“পুরো পাতা শুনুন অথবা থামান” বোতাম: পুরো পাতা উপর থেকে নিচ পর্যন্ত শুনুন, লেখাও এবং সমীকরণও। একই বোতাম আবার টিপলে আওয়াজ থামে, তারপর সেখান থেকেই চলে",
@@ -341,7 +342,7 @@ BENGALI_PAGE = Language(
         "open equation": "সমীকরণ খুলুন",
         "book page": "বইয়ের পাতা নম্বর",
         "page end": "পাতা শেষ।",
-        "translated": "এই শব্দগুলি মেশিন বদলেছে এবং ভুল হতে পারে।",
+        "translated": "এই শব্দগুলি মেশিন বদলেছে এবং ভুল হতে পারে। বইয়ের নিজের শব্দ “{printed}”-এ আছে।",
         "controls": "সমীকরণের বোতাম",
         "go in": "ভিতরে যান",
         "come out": "বাইরে আসুন",

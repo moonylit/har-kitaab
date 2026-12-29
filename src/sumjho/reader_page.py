@@ -13,8 +13,9 @@ from latex2mathml.converter import convert
 from sumjho.changes import what_changed
 from sumjho.document import Block, Cell, Equation, Line, Prose, equations_in
 from sumjho.equation import Node, ParseError, Relation, Sym, parse
-from sumjho.languages import LANGUAGES, WORDINGS
+from sumjho.languages import APP_TEXTS, LANGUAGES, WORDINGS
 from sumjho.languages.base import Language
+from sumjho.languages.english import Texts
 from sumjho.parts import parts, place_name
 from sumjho.plain import say_as_written, with_named_signs
 from sumjho.speech import SHORTENED, full_names, speak, speaker
@@ -27,6 +28,8 @@ TEMPLATE = Path(__file__).with_name("reader_page.html")
 QUESTIONS = Path(__file__).with_name("questions.js")
 MICROPHONE = Path(__file__).with_name("microphone.js")
 HINDI_PAGE = LANGUAGES["hi"]
+# Our other texts that the reading page uses too.
+APP_NAMES = ("all chapters", "next chapter", "sentences stay", "sentences coming")
 # Letters whose power can be asked for by name.
 ASKED_LETTERS = (*"xyznmabcdpqr", "theta", "alpha", "beta")
 # Not after a short form of an English book, such as Fig. or e.g.
@@ -498,12 +501,22 @@ def _label(name: str, text: str) -> str:
     return f'aria-label="{html.escape(text)}" data-ui-label="{name}"'
 
 
+def _page_texts(name: str, texts: Texts | Language, language: Language) -> dict:
+    more = APP_TEXTS.get(name, APP_TEXTS["english"])
+    printed = language.styles[language.printed]
+    return (
+        texts.page
+        | {name: more[name] for name in APP_NAMES}
+        | {"translated": texts.page["translated"].replace("{printed}", printed)}
+    )
+
+
 def _all_texts(language: Language) -> dict:
     """Our own texts, in the language of the book and in its other styles."""
     return {
         name: {
             "help": texts.help,
-            "page": texts.page,
+            "page": _page_texts(name, texts, language),
             "messages": texts.messages,
             "asking": texts.asking,
         }
@@ -513,6 +526,26 @@ def _all_texts(language: Language) -> dict:
             **language.style_texts,
         }.items()
     }
+
+
+def _translated(title: str, language: Language) -> list[str]:
+    """The styles with words from a machine. A title can also be a name of our own."""
+    return [
+        style for style, words in language.translations.items() if {*words} - {title}
+    ]
+
+
+def _untranslated(
+    title: str, pages: list[list[Block]], language: Language
+) -> list[str]:
+    """The styles in which some sentences still have the words of the book."""
+    wanted = words_to_translate(title, pages, language)
+    return [
+        style
+        for style in language.styles
+        if style != language.printed
+        and not all(map(language.translations.get(style, {}).get, wanted))
+    ]
 
 
 def _with_texts(template: str, language: Language) -> str:
@@ -529,9 +562,8 @@ def _with_texts(template: str, language: Language) -> str:
         .replace("{{styles}}", styles)
         .replace("{{start talking}}", language.asking["startTalking"])
         .replace("{{texts}}", _script_json(_all_texts(language)))
-        .replace("{{translated styles}}", _script_json(list(language.translations)))
     )
-    for name, text in language.page.items():
+    for name, text in _page_texts(language.printed, language, language).items():
         filled = filled.replace(f'aria-label="{{{{{name}}}}}"', _label(name, text))
         filled = filled.replace(f">{{{{{name}}}}}<", f' data-ui="{name}">{text}<')
     return filled
@@ -548,6 +580,8 @@ def reader_page(
     voice_at: str = "",
     scans: Sequence[str] = (),
     language: Language = HINDI_PAGE,
+    words_at: str = "",
+    missing: Sequence[str] = (),
 ) -> str:
     """audio maps a spoken line to its sound file; other lines stay with the reader.
 
@@ -555,6 +589,7 @@ def reader_page(
     address for spoken questions; without it questions can only be typed.
     voice_at is the address that makes Sarvam's voice for a line without a recording.
     scans has the address of the picture of each page, to show it beside the text.
+    words_at is where the sentences can be asked for in one of the missing styles.
     """
     template = _with_texts(TEMPLATE.read_text(encoding="utf-8"), language)
     equations = equations_in([block for blocks in pages for block in blocks])
@@ -571,6 +606,13 @@ def reader_page(
         .replace("{{askAt}}", _script_json(ask_at))
         .replace("{{voiceAt}}", _script_json(voice_at))
         .replace("{{scans}}", _script_json(list(scans)))
+        .replace("{{translated styles}}", _script_json(_translated(title, language)))
+        .replace(
+            "{{untranslated styles}}",
+            _script_json(_untranslated(title, pages, language)),
+        )
+        .replace("{{wordsAt}}", _script_json(words_at))
+        .replace("{{missing styles}}", _script_json(list(missing)))
         .replace(
             "{{changes}}", _script_json(changes_from_previous(equations, language))
         )

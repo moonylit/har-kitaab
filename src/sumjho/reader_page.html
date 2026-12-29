@@ -103,6 +103,7 @@ html { scroll-padding: 9rem 0 var(--controls, 0px); }
 {{styles}}
 </div>
 <p id="translated" hidden>{{translated}}</p>
+<p id="untranslated" role="status" hidden></p>
 <p id="no-voice" hidden>{{no voice}}</p>
 <p id="voice-problem" hidden></p>
 <details>
@@ -160,6 +161,11 @@ let MESSAGES = TEXTS.own.messages;
 let ASKING = TEXTS.own.asking;
 // The styles in which the words of the book are translated.
 const TRANSLATED = {{translated styles}};
+// Those in which some sentences are still as in the book, and those that the server can
+// still make, at this address.
+const UNTRANSLATED = {{untranslated styles}};
+const MISSING = {{missing styles}};
+const WORDS_AT = {{wordsAt}};
 // Where the server for spoken questions answers, if this page can have one.
 const ASK_AT = {{askAt}};
 // Where the server makes Sarvam's voice for a line without a recording, if there is one.
@@ -753,9 +759,18 @@ function showWords() {
   lines.forEach(({ element, said }) => setLanguage(element, said[style]));
   // They stand after the open equation, which may just have been moved.
   if (!controls.hidden) current.after(controls);
+  // A name can be given in every language, and stand inside another text.
+  const inStyle = (value) => (typeof value === "object" ? value[style] ?? value.printed : value);
   document.querySelectorAll("[data-ui]").forEach((element) => {
-    element.textContent = texts.page[element.dataset.ui];
+    const values = JSON.parse(element.dataset.uiValues ?? "{}");
+    element.textContent = texts.page[element.dataset.ui]
+      .replace(/\{(\w+)\}/g, (slot, key) => (key in values ? inStyle(values[key]) : slot));
   });
+  document.querySelectorAll("[data-ui-own]").forEach((element) => {
+    element.textContent = inStyle(JSON.parse(element.dataset.uiOwn));
+    setLanguage(element, element.textContent);
+  });
+  showStaying(false);
   document.querySelectorAll("[data-ui-label]").forEach((element) => {
     element.setAttribute("aria-label", texts.page[element.dataset.uiLabel]);
   });
@@ -767,6 +782,31 @@ function showWords() {
   document.title = document.querySelector("h1").textContent;
   if (!askForm.hidden) askNote.textContent = mic.hidden ? ASKING.voiceOff : ASKING.voiceNote;
   mic.textContent = recorder ? ASKING.doneTalking : ASKING.startTalking;
+}
+
+// A sentence in another language than the page around it must not come as a surprise.
+function showStaying(areComing) {
+  const note = document.getElementById("untranslated");
+  note.hidden = !areComing && !UNTRANSLATED.includes(style);
+  note.textContent = note.hidden ? "" : textsOf(style).page[areComing ? "sentences coming" : "sentences stay"];
+}
+
+// The sentences of a style are made when it is chosen. The page then opens anew with them.
+async function askForWords() {
+  if (!WORDS_AT || !MISSING.includes(style)) return;
+  const wanted = style;
+  const inStyle = `?language=${wanted}`;
+  showStaying(true);
+  try {
+    let now = await (await fetch(WORDS_AT + inStyle, { method: "POST" })).json();
+    while (style === wanted && (now.state === "reading" || isReading || !askForm.hidden)) {
+      await new Promise((done) => setTimeout(done, 1000));
+      now = await (await fetch(`${WORDS_AT}state${inStyle}`)).json();
+    }
+    if (style === wanted) location.reload();
+  } catch {
+    if (style === wanted) showStaying(false);
+  }
 }
 
 // In an English page the words that stay in the language of the book are marked.
@@ -848,6 +888,7 @@ useSpeed(Number(remembered(SPEED_KEY) ?? 1));
 styles.forEach((button) => button.addEventListener("click", () => {
   useStyle(button.dataset.style);
   remember();
+  askForWords();
 }));
 function chooseVoice(chosen, turnOn) {
   hasChosenVoice = true;
@@ -863,6 +904,16 @@ function chooseVoice(chosen, turnOn) {
 [voice, phoneVoice].forEach((button) => {
   button.addEventListener("click", () => chooseVoice(button, !isOn(button)));
 });
+// Coming back to this page, or after a change in another tab, it follows the last choice.
+const followChoice = () => {
+  const now = remembered(STYLE_KEY);
+  if (now !== style && styles.some((button) => button.dataset.style === now)) {
+    useStyle(now);
+    askForWords();
+  }
+};
+window.addEventListener("pageshow", ({ persisted }) => persisted && followChoice());
+window.addEventListener("storage", ({ key }) => key === STYLE_KEY && followChoice());
 const last = remembered(STYLE_KEY);
 useStyle(styles.some((button) => button.dataset.style === last) ? last : recorded() ?? style);
 </script>

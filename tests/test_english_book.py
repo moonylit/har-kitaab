@@ -4,7 +4,6 @@ import pytest
 from test_library import FakePdf
 
 from sumjho import chapters
-from sumjho.chapters import ENGLISH_NAMES
 from sumjho.document import Equation, read_document
 from sumjho.languages import LANGUAGES
 from sumjho.reader_page import reader_page, reading_texts, words_to_translate
@@ -67,19 +66,20 @@ def test_sentences_end_at_a_full_stop_but_not_after_a_short_form():
     ]
 
 
-def test_the_page_opens_in_english_and_speaks_hinglish_in_a_hindi_voice():
+def test_an_english_page_can_be_heard_in_all_the_styles_of_a_hindi_one():
     page = reader_page("Lines", [read_document([])], language=ENGLISH)
 
-    assert '<html lang="en">' in page and 'const LANGUAGE = "hi";' in page
-    assert page.index('data-style="english"') < page.index('data-style="hinglish"')
+    assert [*ENGLISH.styles] == [*LANGUAGES["hi"].styles]
+    assert 'const LANGUAGE = "hi";' in page
     assert ENGLISH.voice_code("Find y.", "english") == "en-IN"
+    assert ENGLISH.voice_code("Find y.", "hindi") == "hi-IN"
     assert ENGLISH.voice_code("Find y.", "hinglish") == "hi-IN"
 
 
 def test_parts_without_a_name_are_named_in_english(monkeypatch):
     monkeypatch.setattr(chapters.pypdfium2, "PdfDocument", lambda _: FakePdf([""] * 23))
 
-    found, _ = chapters.chapters_of("x.pdf", "x", ENGLISH_NAMES)
+    found, _ = chapters.chapters_of("x.pdf", "x", "english")
 
     assert [c.title for c in found] == [
         "Pages 1 to 10",

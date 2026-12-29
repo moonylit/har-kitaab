@@ -1,4 +1,4 @@
-"""The sentences of the student's own books in Hinglish and English, from Sarvam's chat model.
+"""The sentences of the student's own books in another style, from Sarvam's chat model.
 
 Each style is made straight from the printed sentence. A sentence whose numbers, names,
 equations or "not" do not come back is not used, and the words of the book stay.
@@ -56,39 +56,32 @@ HINGLISH_TASK = (
     "letters, such as equation, triangle, side, angle, value, find, solve, prove, square. "
     "No bookish Hindi such as समीकरण, त्रिभुज, ज्ञात कीजिए or सिद्ध कीजिए."
 )
+HINDI_TASK = (
+    "Write each line in the clear, correct Hindi of an Indian school maths book, in "
+    "Devanagari, with its usual words such as समीकरण, त्रिभुज, भुजा, कोण and ज्ञात कीजिए."
+)
 ENGLISH_TASK = (
     "Write each line in the clear, correct English of an Indian school maths book. "
     "Use no letters of an Indian script."
 )
-EXAMPLES = {
-    "hinglish": (
-        (
-            "यदि किसी त्रिभुज की दो भुजाएँ समान हों, तो सिद्ध कीजिए कि {1}।",
-            "If two sides of a triangle are equal, prove that {1}.",
-            "अगर किसी triangle की दो sides equal हों, तो prove कीजिए कि {1}।",
-        ),
-        (
-            "वह सबसे छोटी संख्या ज्ञात कीजिए जो 12 और 18 से विभाज्य हो, पर 5 से नहीं।",
-            "Find the smallest number that is divisible by 12 and 18, but not by 5.",
-            "वह सबसे छोटा number find कीजिए जो 12 और 18 से divisible हो, पर 5 से नहीं।",
-        ),
-        ("प्रश्नावली 4.2", "Exercise 4.2", "Exercise 4.2"),
-    ),
-    "english": (
-        (
-            "यदि किसी त्रिभुज की दो भुजाएँ समान हों, तो सिद्ध कीजिए कि {1}।",
-            "",
-            "If two sides of a triangle are equal, prove that {1}.",
-        ),
-        (
-            "वह सबसे छोटी संख्या ज्ञात कीजिए जो 12 और 18 से विभाज्य हो, पर 5 से नहीं।",
-            "",
-            "Find the smallest number that is divisible by 12 and 18, but not by 5.",
-        ),
-        ("प्रश्नावली 4.2", "", "Exercise 4.2"),
-    ),
-}
-TASKS = {"hinglish": HINGLISH_TASK, "english": ENGLISH_TASK}
+TASKS = {"hinglish": HINGLISH_TASK, "hindi": HINDI_TASK, "english": ENGLISH_TASK}
+EXAMPLES = (
+    {
+        "hindi": "यदि किसी त्रिभुज की दो भुजाएँ समान हों, तो सिद्ध कीजिए कि {1}।",
+        "hinglish": "अगर किसी triangle की दो sides equal हों, तो prove कीजिए कि {1}।",
+        "english": "If two sides of a triangle are equal, prove that {1}.",
+    },
+    {
+        "hindi": "वह सबसे छोटी संख्या ज्ञात कीजिए जो 12 और 18 से विभाज्य हो, पर 5 से नहीं।",
+        "hinglish": "वह सबसे छोटा number find कीजिए जो 12 और 18 से divisible हो, पर 5 से नहीं।",
+        "english": "Find the smallest number that is divisible by 12 and 18, but not by 5.",
+    },
+    {
+        "hindi": "प्रश्नावली 4.2",
+        "hinglish": "Exercise 4.2",
+        "english": "Exercise 4.2",
+    },
+)
 
 ANSWER = re.compile(r"^[ \t]*(\d+)[ \t]*\|[ \t]*(\S.*)$", re.MULTILINE)
 SPACED_MARK = re.compile(r"\{\s*(\d+)\s*\}")
@@ -150,10 +143,10 @@ def is_faithful(printed: str, new: str, style: str, language: Language) -> bool:
 
 
 def _instructions(style: str, language: Language) -> str:
-    source = 1 if language.code == "en" else 0
+    source = "english" if language.code == "en" else "hindi"
     examples = "\n".join(
-        f"{n}| {example[source]}\nbecomes\n{n}| {example[2]}"
-        for n, example in enumerate(EXAMPLES[style], 1)
+        f"{n}| {example[source]}\nbecomes\n{n}| {example[style]}"
+        for n, example in enumerate(EXAMPLES, 1)
     )
     return RULES.format(task=TASKS[style], examples=examples)
 
@@ -169,10 +162,9 @@ def _batches(sentences: list[str]) -> Iterator[list[str]]:
         yield batch
 
 
-def styles_to_make(language: Language) -> list[str]:
+def can_make(style: str, language: Language) -> bool:
     """Every style but the words that are printed in the book."""
-    printed = "english" if language.code == "en" else None
-    return [style for style in language.styles if style in TASKS and style != printed]
+    return style in TASKS and style in language.styles and style != language.printed
 
 
 class WordDesk:
@@ -197,25 +189,32 @@ class WordDesk:
         }
         return {style: words for style, words in found.items() if words}
 
-    def fill(self, language: Language, sentences: Iterable[str]) -> bool:
+    def missing(self, language: Language, sentences: Iterable[str], style: str) -> bool:
+        """Whether a style still has to be asked for; one that was given up does not."""
+        if not can_make(style, language):
+            return False
+        with self.lock:
+            saved = load(self._file(language)).get(style, {})
+        return any(s not in saved for s in sentences if len(s) <= LONGEST_SENTENCE)
+
+    def fill(self, language: Language, sentences: Iterable[str], style: str) -> bool:
         """False if some are still missing; the page then keeps the words of the book."""
+        if not can_make(style, language):
+            return True
         wanted = [s for s in dict.fromkeys(sentences) if len(s) <= LONGEST_SENTENCE]
         problems: list[str] = []
         for last in [False] * (TRIES - 1) + [True]:
             with self.lock:
-                saved = load(self._file(language))
-            jobs = [
-                (style, batch)
-                for style in styles_to_make(language)
-                for batch in _batches(
-                    [s for s in wanted if s not in saved.get(style, {})]
-                )
-            ]
+                saved = load(self._file(language)).get(style, {})
+            batches = _batches([s for s in wanted if s not in saved])
             with ThreadPoolExecutor(BATCHES_AT_ONCE) as pool:
                 problems = [
                     problem
                     for problem in pool.map(
-                        lambda job, last=last: self._try(language, *job, last), jobs
+                        lambda batch, last=last: self._try(
+                            language, style, batch, last
+                        ),
+                        batches,
                     )
                     if problem
                 ]

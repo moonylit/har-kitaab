@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="हिंदी की गणित की किताबें, जिनका हर समीकरण सुना जा सकता है">
+<meta name="description" data-ui-content="description">
 <meta name="theme-color" content="#ffc400">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -27,8 +27,9 @@ h1 { margin: 1.25rem 0 0; font-size: clamp(3.1rem, 14.5vw, 7rem); font-weight: 8
 .choose b { display: block; font-size: 1.55rem; font-weight: 800; line-height: 1.25; }
 .choose input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .choose label:has(:focus-visible) { outline: 4px solid var(--ink); outline-offset: 4px; }
-.in-language { display: flex; align-items: center; gap: .75rem; margin: 1rem 0; }
-.in-language select { min-height: 48px; padding: .25rem .75rem; border: 3px solid var(--ink); border-radius: 0; color: inherit; background: #fff; font: inherit; }
+i { font-style: normal; }
+.in-language, .app-language { display: flex; align-items: center; gap: .75rem; margin: 1rem 0; }
+.in-language select, .app-language select { min-height: 48px; padding: .25rem .75rem; border: 3px solid var(--ink); border-radius: 0; color: inherit; background: #fff; font: inherit; }
 #tray { margin: 1rem 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: .75rem; }
 #tray img { display: block; width: 100%; aspect-ratio: 3/4; object-fit: cover; border: 3px solid var(--ink); }
 #tray button { width: 100%; min-height: 48px; border: 3px solid var(--ink); border-top: 0; color: #fff; background: var(--ink); }
@@ -91,55 +92,58 @@ h2 { margin: 0 0 1rem; font-size: clamp(2rem, 8vw, 3.25rem); font-weight: 800; l
 <main>
 <div class="hero"><div class="in">
 <p class="name">Sumjho</p>
-<h1>गणित, जो सुनाई दे</h1>
+<p class="app-language"><label for="app-language" data-ui="app language"></label>
+<select id="app-language" data-language-choice></select></p>
+<h1 data-ui="slogan"></h1>
 <form id="own" hidden>
 <div class="choose">
-<label><input id="pdf" type="file" accept="application/pdf,.pdf" multiple><span><b>किताब की PDF चुनें</b> अध्यायों में बँट जाएगी</span></label>
-<label><input id="photos" type="file" accept="image/jpeg,image/png" multiple><span><b>पन्नों की फ़ोटो डालें</b> कई पन्ने एक साथ</span></label>
+<label><input id="pdf" type="file" accept="application/pdf,.pdf" multiple><span><b data-ui="choose pdf"></b> <i data-ui="pdf is split"></i></span></label>
+<label><input id="photos" type="file" accept="image/jpeg,image/png" multiple><span><b data-ui="choose photos"></b> <i data-ui="many photos"></i></span></label>
 </div>
-<p class="drop">या फ़ाइलें खींचकर इस पन्ने पर कहीं भी छोड़ दें।</p>
-<p class="in-language"><label for="language">किताब की भाषा</label>
+<p class="drop" data-ui="drop files"></p>
+<p class="in-language"><label for="language" data-ui="book language"></label>
 <select id="language" name="language"><option value="hi">हिंदी</option><option value="en">English</option><option value="mr">मराठी</option><option value="bn">বাংলা</option><option value="te">తెలుగు</option><option value="ta">தமிழ்</option></select></p>
 <ol id="tray"></ol>
-<button id="start" type="submit" hidden>पढ़ना शुरू करें</button>
+<button id="start" type="submit" data-ui="start reading" hidden></button>
 <p id="own-status" role="status"></p>
 </form>
 <div class="demo">
 <math aria-hidden="true"><mrow id="whole"><mi id="left">x</mi><mo>=</mo><mfrac><mrow id="top"><mo>−</mo><mi>b</mi><mo>±</mo><msqrt><mrow id="root" class="on"><msup><mi>b</mi><mn>2</mn></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></mrow></msqrt></mrow><mrow id="bottom"><mn>2</mn><mi>a</mi></mrow></mfrac></mrow></math>
-<p id="said" role="status">root के अंदर: b square minus four A c</p>
-<button id="play" type="button"><span>यह equation सुनें</span></button>
+<p id="said" role="status" data-ui="example root"></p>
+<button id="play" type="button"><span data-ui="hear example"></span></button>
 </div>
 </div></div>
 <div class="in">
 <section id="mine" hidden>
-<h2>मेरी किताबें</h2>
+<h2 data-ui="my books"></h2>
 <ul></ul>
 </section>
 <div class="path"><div>
-<h2>छपा हुआ पन्ना, बोलता हुआ</h2>
-<p>किताब का स्कैन:</p>
-<img src="scan.jpg" width="900" height="313" alt="हिंदी की गणित की किताब के पन्ने का स्कैन, जिसमें द्विघात समीकरण का सूत्र छपा है">
-<blockquote>“किसी quadratic equation के roots हम उसके coefficients से सीधे निकाल सकते हैं। x बराबर है, fraction शुरू, minus b plus minus root शुरू…”</blockquote>
-<p><a href="p4/">यह पूरा पन्ना खोलें</a></p>
+<h2 data-ui="print that speaks"></h2>
+<p data-ui="scan of a book"></p>
+<img src="scan.jpg" width="900" height="313" data-ui-alt="scan picture">
+<blockquote data-ui="scan is heard"></blockquote>
+<p><a href="p4/" data-ui="open that page"></a></p>
 </div></div>
 </div>
 <div class="books"><div class="in">
-<h2>तैयार पन्ने</h2>
+<h2 data-ui="ready pages"></h2>
 {{pages}}
 </div></div>
 <div class="in how">
-<h2>फ़ोन पर कैसे चलाएँ</h2>
+<h2 data-ui="on a phone"></h2>
 <ul>
-<li>“पूरा पन्ना सुनें या रोकें” दबाएँ। वही बटन दोबारा दबाने पर आवाज़ रुकती है।</li>
-<li>किसी समीकरण पर टैप करें, TalkBack में दो बार। फिर बटनों से उसके अंदर जाएँ और एक-एक हिस्सा सुनें।</li>
-<li>होम स्क्रीन पर रखने के लिए ब्राउज़र के मेनू में Add to Home screen चुनें।</li>
-<li>जो पन्ना आप एक बार खोल चुके हैं, वह बिना इंटरनेट के भी खुलता है।</li>
+<li data-ui="listen to all"></li>
+<li data-ui="listen inside"></li>
+<li data-ui="keep on phone"></li>
+<li data-ui="without internet"></li>
 </ul>
-<h2>अभी क्या बाकी है</h2>
-<p>यह शुरुआती रूप है। इसे अभी किसी दृष्टिबाधित विद्यार्थी ने नहीं परखा है, और बोलने के शब्द भी किसी ने नहीं जाँचे हैं। मराठी, बांग्ला, तेलुगु और तमिल के शब्द उस भाषा के जानकार से जँचवाने बाकी हैं।</p>
-<p lang="en">Sumjho turns maths book pages in Hindi, English, Marathi, Bengali, Telugu and Tamil into pages that read themselves aloud, words and equations, and open every equation part by part.</p>
+<h2 data-ui="still to do"></h2>
+<p data-ui="not checked yet"></p>
+<p data-ui="about"></p>
 </div>
 </main>
+<script src="language.js"></script>
 <script>
 // Own books need the Sumjho server. On a plain website this part stays hidden.
 const own = document.getElementById("own");
@@ -157,7 +161,7 @@ async function findServer() {
   }
   own.hidden = false;
   document.getElementById("mine").hidden = !books.length;
-  document.querySelector("#mine ul").append(...books.map(({ id, title, chapters }) => {
+  document.querySelector("#mine ul").append(...books.map(({ id, names, chapters }) => {
     const item = document.createElement("li");
     const link = document.createElement("a");
     link.href = `books/${id}/`;
@@ -167,8 +171,10 @@ async function findServer() {
     cover.loading = "lazy";
     const words = document.createElement("span");
     const name = document.createElement("b");
-    name.textContent = title;
-    words.append(name, ` ${chapters} अध्याय`);
+    const count = document.createElement("i");
+    appLanguage.showOwn(name, names);
+    appLanguage.show(count, "chapters count", { count: chapters });
+    words.append(name, count);
     link.append(cover, words);
     item.append(link);
     return item;
@@ -180,7 +186,7 @@ async function send(files) {
   const form = new FormData();
   form.append("language", document.getElementById("language").value);
   files.forEach((file) => form.append("files", file, file.name));
-  ownStatus.textContent = "किताब तैयार की जा रही है…";
+  appLanguage.show(ownStatus, "preparing");
   start.disabled = true;
   own.classList.add("busy");
   try {
@@ -189,9 +195,9 @@ async function send(files) {
       location.href = `books/${answer.id}/#new`;
       return;
     }
-    ownStatus.textContent = answer.error;
+    appLanguage.show(ownStatus, answer.text.name, answer.text.values);
   } catch {
-    ownStatus.textContent = "किताब नहीं पहुँची। दोबारा कोशिश करें।";
+    appLanguage.show(ownStatus, "book not sent");
   }
   own.classList.remove("busy");
   start.disabled = false;
@@ -204,9 +210,10 @@ function showTray() {
     const picture = document.createElement("img");
     const remove = document.createElement("button");
     picture.src = URL.createObjectURL(file);
-    picture.alt = `पन्ना ${number + 1}`;
+    Object.assign(picture.dataset, { uiAlt: "picture of page", uiValues: JSON.stringify({ number: number + 1 }) });
+    picture.alt = appLanguage.text("picture of page", { number: number + 1 });
     remove.type = "button";
-    remove.textContent = `${number + 1} हटाएँ`;
+    appLanguage.show(remove, "remove picture", { number: number + 1 });
     remove.addEventListener("click", () => {
       photos.splice(number, 1);
       showTray();
@@ -216,7 +223,7 @@ function showTray() {
     return item;
   }));
   start.hidden = !photos.length;
-  ownStatus.textContent = photos.length ? `${photos.length} पन्ने चुने गए। और भी जोड़ सकते हैं।` : "";
+  appLanguage.show(ownStatus, photos.length ? "pictures chosen" : "", { count: photos.length });
 }
 
 // Chapters that were saved as separate files go in the order of their names.
@@ -232,9 +239,8 @@ function take(chosen) {
     photos.push(...files);
     showTray();
   } else {
-    ownStatus.textContent = files.every((file) => isPdf(file) || isPhoto(file))
-      ? "PDF और फ़ोटो एक साथ नहीं, अलग-अलग किताब में डालें।"
-      : "सिर्फ़ PDF, या JPEG और PNG फ़ोटो डाली जा सकती हैं।";
+    const isKnown = files.every((file) => isPdf(file) || isPhoto(file));
+    appLanguage.show(ownStatus, isKnown ? "not together" : "wrong files");
   }
 }
 for (const id of ["pdf", "photos"]) {
@@ -266,13 +272,7 @@ own.addEventListener("submit", (event) => {
 });
 
 // The same words the reader page says for this equation, one part at a time.
-const PARTS = [
-  ["whole", "x बराबर है fraction शुरू, minus b plus minus root शुरू, b square minus four A c, root खत्म, upon, two A, fraction खत्म"],
-  ["left", "left side: x"],
-  ["top", "ऊपर: minus b plus minus root शुरू, b square minus four A c, root खत्म"],
-  ["root", "root के अंदर: b square minus four A c"],
-  ["bottom", "नीचे: two A"],
-];
+const PARTS = ["whole", "left", "top", "root", "bottom"];
 // Where the server makes Sarvam's voice for a line, if there is one.
 const VOICE_AT = {{voiceAt}};
 const player = new Audio();
@@ -284,16 +284,18 @@ function stop() {
   player.pause();
   window.speechSynthesis?.cancel();
   play.classList.remove("on");
-  play.firstElementChild.textContent = "यह equation सुनें";
+  appLanguage.show(play.firstElementChild, "hear example");
 }
+document.addEventListener("languagechosen", stop);
 function step(number) {
   if (number === PARTS.length) return stop();
   const mine = turn;
   const next = () => { if (mine === turn) setTimeout(() => mine === turn && step(number + 1), 400); };
-  const [id, text] = PARTS[number];
+  const id = PARTS[number];
+  const text = appLanguage.text(`example ${id}`);
   document.querySelector("math .on")?.classList.remove("on");
   document.getElementById(id).classList.add("on");
-  said.textContent = text;
+  appLanguage.show(said, `example ${id}`);
   if (VOICE_AT) sayWithSarvam(text, next, () => mine === turn && sayOnPhone(text, next));
   else sayOnPhone(text, next);
 }
@@ -304,7 +306,7 @@ async function sayWithSarvam(text, next, failed) {
     const answer = await fetch(VOICE_AT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text, language: "hi" }),
+      body: JSON.stringify({ text, language: appLanguage.code === "en" ? "en-IN" : appLanguage.code }),
     });
     if (!answer.ok) throw new Error(answer.status);
     const sound = URL.createObjectURL(await answer.blob());
@@ -318,9 +320,8 @@ async function sayWithSarvam(text, next, failed) {
 }
 // Only a voice on the phone itself is used. Without one the screen reader says the line.
 function sayOnPhone(text, next) {
-  const own = window.speechSynthesis?.getVoices().find((one) => one.localService && one.lang.startsWith("hi"));
+  const own = window.speechSynthesis?.getVoices().find((one) => one.localService && one.lang.startsWith(appLanguage.code));
   said.setAttribute("aria-live", own ? "off" : "polite");
-  said.textContent = text;
   if (!own) return setTimeout(next, 1500 + text.length * 60);
   const line = new SpeechSynthesisUtterance(text);
   Object.assign(line, { voice: own, lang: own.lang, onend: next, onerror: next });
@@ -329,7 +330,7 @@ function sayOnPhone(text, next) {
 play.addEventListener("click", () => {
   if (play.classList.contains("on")) return stop();
   play.classList.add("on");
-  play.firstElementChild.textContent = "रोकें";
+  appLanguage.show(play.firstElementChild, "stop");
   step(0);
 });
 </script>

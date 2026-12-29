@@ -102,7 +102,7 @@ def test_every_wording_fills_the_same_slots(style):
 @pytest.mark.parametrize("code", NEW)
 def test_only_the_script_of_the_language_is_used(code):
     """A letter of another script would be silent, or spelled out, in this voice."""
-    language, words = NEW[code], WORDINGS[next(iter(NEW[code].styles))]
+    language, words = NEW[code], WORDINGS[NEW[code].printed]
     texts = [*language.help, *language.page.values(), *language.messages.values()]
     texts += [text for text in language.asking.values() if isinstance(text, str)]
     texts += [*words.names.values(), *words.texts.values(), *words.forms.values()]

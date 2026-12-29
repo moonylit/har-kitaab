@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#ffc400">
 <link rel="stylesheet" href="/site.css">
-<title>{{title}}</title>
+<title {{title names}}>{{title}}</title>
 <style>
 * { box-sizing: border-box; }
 body { margin: 0; font: 500 1.25rem/1.5 Anek, "Nirmala UI", sans-serif; color: var(--ink); background: #fff; overflow-wrap: anywhere; }
@@ -21,7 +21,10 @@ li img { display: block; width: 100%; height: 5.75rem; object-fit: cover; object
 li b { display: block; font-size: 1.4rem; font-weight: 800; line-height: 1.3; }
 li small { font-size: 1.1rem; }
 li button.on { background: var(--yellow); }
-a:focus-visible, button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+.app-language { display: flex; align-items: center; gap: .75rem; }
+.app-language select { min-height: 48px; padding: .25rem .75rem; border: 3px solid var(--ink); border-radius: 0; color: inherit; background: #fff; font: inherit; }
+i { font-style: normal; }
+a:focus-visible, button:focus-visible, select:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 #status { position: sticky; bottom: 0; margin: 1.5rem 0 0; padding: 1rem; color: #fff; background: var(--ink); font-size: 1.35rem; }
 #status:empty { padding: 0; }
 progress { display: block; width: 100%; height: .9rem; margin: 1.5rem 0 0; border: 3px solid var(--ink); background: #fff; appearance: none; }
@@ -36,10 +39,12 @@ progress + #status { margin-top: 0; }
 <main>
 <header><div class="in">
 <p><a href="/">Sumjho</a></p>
-<h1>{{title}}</h1>
+<h1 {{title names}}>{{title}}</h1>
+<p class="app-language"><label for="app-language" data-ui="app language"></label>
+<select id="app-language" data-language-choice></select></p>
 </div></header>
 <div class="in">
-<h2>कौन-सा अध्याय पढ़ना है?</h2>
+<h2 data-ui="which chapter"></h2>
 <ol>
 {{chapters}}
 </ol>
@@ -47,12 +52,15 @@ progress + #status { margin-top: 0; }
 <p id="status" role="status"></p>
 </div>
 </main>
+<script src="/language.js"></script>
 <script>
 const status = document.getElementById("status");
 const progress = document.getElementById("progress");
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 let busy = false;
-function say(text) { if (status.textContent !== text) status.textContent = text; }
+const say = (name, values) => appLanguage.show(status, name, values);
+// The sentences are made for the language that is chosen now.
+const inLanguage = () => `?language=${appLanguage.name}`;
 
 // A chapter that was read before opens at once. A new one is read first, page by page.
 async function open(button) {
@@ -61,24 +69,22 @@ async function open(button) {
   button.classList.add("on");
   const place = `${location.pathname}${button.dataset.number}/`;
   try {
-    let now = await (await fetch(`${place}state`)).json();
-    if (now.state === "new") now = await (await fetch(place, { method: "POST" })).json();
+    let now = await (await fetch(`${place}state${inLanguage()}`)).json();
+    if (now.state === "new") now = await (await fetch(place + inLanguage(), { method: "POST" })).json();
     while (now.state === "reading") {
       Object.assign(progress, { hidden: false, max: now.total, value: now.done });
-      say(now.done < now.total
-        ? `पन्ने पढ़े जा रहे हैं: ${now.total} में से ${now.done} तैयार। यह सिर्फ़ पहली बार होता है।`
-        : "पन्ने पढ़ लिए गए। अब वाक्य Hinglish और English में बन रहे हैं। यह सिर्फ़ पहली बार होता है।");
+      say(now.done < now.total ? "reading pages" : "making sentences", { done: now.done, total: now.total });
       await wait(1500);
-      now = await (await fetch(`${place}state`)).json();
+      now = await (await fetch(`${place}state${inLanguage()}`)).json();
     }
     if (now.state === "ready") {
-      say("अध्याय तैयार है।");
+      say("chapter ready");
       location.href = place;
     } else {
-      say(now.problem || "अध्याय नहीं पढ़ा जा सका। दोबारा कोशिश करें।");
+      say(now.text?.name ?? "chapter not read", now.text?.values);
     }
   } catch {
-    say("Sumjho से संपर्क टूट गया। दोबारा कोशिश करें।");
+    say("connection lost");
   }
   progress.hidden = true;
   button.classList.remove("on");

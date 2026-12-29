@@ -75,9 +75,10 @@ def test_the_list_of_chapters_says_which_one_opens_at_once(books):  # noqa: F811
     from sumjho.library import Upload
 
     code = books.add([Upload("a.pdf", pdf_of(20))], "hi")
-    assert "तैयार" not in books.book_page(code).split("<ol>")[1].split("</ol>")[0]
+    ready = 'data-ui="and ready"'
+    assert ready not in books.book_page(code)
     finish(books, code, 1)
-    assert books.book_page(code).split("</ol>")[0].count(", तैयार") == 1
+    assert books.book_page(code).count(ready) == 1
 
 
 SCRIPT = """<script>{
