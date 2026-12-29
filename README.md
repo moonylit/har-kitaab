@@ -111,8 +111,8 @@ and the voice. The device remembers it. All our texts are in `src/sumjho/languag
 The words of the book itself change too, where they are translated. A sentence that is not is
 shown and said in the language of the book, never half in each, and the page says so. How an
 uploaded book gets its sentences is under "Your own book"; the rest of this part is about the
-website and `make_reader_page.py`. **Its nine pages are translated into English, and the Hindi
-ones into Hinglish. In the other languages their sentences stay as printed.**
+website and `make_reader_page.py`. Its nine pages
+have every sentence in all seven languages.
 
 - `--translate`, for `make_site.py` and `make_reader_page.py`, sends the sentences to Sarvam's
   translation. It shows the cost and asks first, and no sentence is paid for twice.
@@ -127,8 +127,10 @@ translated on 26 December 2026. No sentence lost an equation, but of the 161 Eng
 82 were corrected afterwards, and in about 40 of them the maths itself was wrong. "Real only when
 the number is not negative" had become "only when it is negative", and similar triangles had
 become isosceles and congruent ones. The 109 Hinglish sentences sounded translated, so they
-were written again in the words a teacher would use in class. An AI assistant did all this; no
-teacher or speaker of the languages has checked it yet.
+were written again in the words a teacher would use in class. On 29 December the sentences in
+Marathi, Bengali, Telugu and Tamil, and those of the four small pages in Hindi and Hinglish, were
+written too, without Sarvam's translation. An AI assistant did all this; no teacher or speaker of
+the languages has checked it yet.
 A new book gets the translation without any such check.
 
 ## Books in Marathi, Bengali, Telugu and Tamil
