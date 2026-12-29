@@ -3,7 +3,7 @@
 With --serve it also opens the site on this computer for a try. Add --translate to
 translate the words of the pages, --voice to record them, or --voice-questions to send
 spoken questions to Sarvam. With --books the site also takes the student's own PDFs and
-photos, with --live-words their sentences are put into Hinglish and English, and with
+photos, with --live-words their sentences are put into the language you choose, and with
 --live-voice Sarvam says every line that is not recorded. All of these show the cost and
 ask first.
 """
@@ -63,9 +63,9 @@ def voice_desk(rupees: float) -> VoiceDesk:
 def word_desk(rupees: float) -> WordDesk:
     client = reader.sarvam_client(ROOT / ".env")
     reader.ask_to_pay(
-        "Let Sarvam put the sentences of your books into Hinglish and English, for at most "
-        f"{rupees:.2f} rupees + GST in all? A chapter is only sent when it is opened, and "
-        "no sentence is paid for twice."
+        "Let Sarvam put the sentences of your books into the language you choose, for at "
+        f"most {rupees:.2f} rupees + GST in all? A chapter is only sent when it is opened in "
+        "a new language, and no sentence is paid for twice."
     )
     return WordDesk(client, WORDS, rupees)
 
@@ -175,7 +175,7 @@ def main() -> None:
         type=float,
         const=WORDS_RUPEES,
         metavar="RUPEES",
-        help="with --books: put their sentences into Hinglish and English for at most "
+        help="with --books: put their sentences into the chosen language for at most "
         f"this ({WORDS_RUPEES})",
     )
     parser.add_argument(
