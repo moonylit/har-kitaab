@@ -29,6 +29,8 @@
 html { color-scheme: light; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; font: 500 1.25rem/1.55 Anek, "Anek Devanagari", "Nirmala UI", "Noto Sans Devanagari", sans-serif; color: var(--violet); background: var(--lavender); overflow-wrap: anywhere; }
 h1, h2, h3 { margin: 0; font-weight: 800; line-height: 1.15; text-wrap: balance; }
+/* Words of these two scripts are the longest, and must not break inside. */
+:root:lang(ta), :root:lang(te) { --longest: 7.2vw; }
 a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: .22em; }
 button, input, select { font: inherit; color: inherit; }
 i { font-style: normal; }
@@ -50,7 +52,7 @@ button { border: 0; background: none; cursor: pointer; touch-action: manipulatio
 .home { display: inline-block; padding: .35rem 0; border-radius: 6px; }
 
 /* The one thing to do next on a page. */
-.go { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; min-height: 4rem; padding: 1rem 1.4rem .6rem; border: 3px solid var(--violet); border-radius: var(--round); color: var(--lavender); background: var(--violet); font-size: 1.4rem; font-weight: 800; line-height: 1.25; text-align: start; text-decoration: none; cursor: pointer; }
+.go { display: flex; align-items: center; justify-content: space-between; gap: min(1rem, 4vw); width: 100%; min-height: 4rem; padding: 1rem min(1.4rem, 6vw) .6rem; border: 3px solid var(--violet); border-radius: var(--round); color: var(--lavender); background: var(--violet); font-size: min(1.4rem, 8.5vw); font-weight: 800; line-height: 1.25; text-align: start; text-decoration: none; cursor: pointer; }
 .violet .go { border-color: var(--lime); color: var(--violet); background: var(--lime); }
 .go:hover { color: var(--violet); background: var(--lavender); }
 .violet .go:hover { border-color: var(--lavender); }
@@ -68,7 +70,7 @@ button { border: 0; background: none; cursor: pointer; touch-action: manipulatio
 /* There the logo is beside it, and its name is only for a screen reader. */
 .top label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-.icon::before, .go::after { content: ""; flex: none; width: 1.5rem; height: 1.5rem; background: currentColor; mask: var(--icon) center / contain no-repeat; -webkit-mask: var(--icon) center / contain no-repeat; }
+.icon::before, .go::after { content: ""; flex: none; width: min(1.5rem, 8vw); height: min(1.5rem, 8vw); background: currentColor; mask: var(--icon) center / contain no-repeat; -webkit-mask: var(--icon) center / contain no-repeat; }
 .go { --icon: var(--i-right); }
 
 /* Equations in the same letters as the words, large and upright, so no letter is thin. */
