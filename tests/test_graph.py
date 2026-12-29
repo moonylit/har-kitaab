@@ -4,7 +4,7 @@ import json
 import math
 import re
 from fractions import Fraction
-from itertools import pairwise
+from itertools import groupby, pairwise
 
 import pytest
 from browser import run_in_browser
@@ -170,6 +170,15 @@ def test_a_wave_is_played_once_from_start_to_end():
     )
 
 
+@pytest.mark.parametrize("latex", ["p(x)=x^3-4x", "y=-x^3+3x+1", "y=x^3-6x^2+9x"])
+def test_both_turns_of_a_cubic_curve_can_be_heard(latex):
+    heights = [height for height, _ in groupby(read_graph(latex).heights)]
+    threes = zip(heights, heights[1:], heights[2:], strict=False)
+    turns = [b for a, b, c in threes if (b - a) * (b - c) > 0]
+
+    assert len(turns) == 2 and abs(turns[0] - turns[1]) > 250
+
+
 def test_there_is_silence_where_the_curve_has_a_gap():
     heights = read_graph(r"y=\frac{1}{x}").heights
 
@@ -241,6 +250,9 @@ async function run() {
   result.noGraph = spoken.textContent;
   press(curve, "KeyG");
   result.byKey = view.source !== second;
+  page.getElementById("ask-open").click();
+  result.asked = Number.isFinite(view.source.stopped);
+  press(curve, "KeyG");
   page.getElementById("controls-close").click();
   result.closed = Number.isFinite(view.source.stopped);
   return result;
@@ -285,7 +297,7 @@ def test_the_words_come_only_after_the_tone(heard):
 
 def test_a_second_press_or_closing_stops_it(heard):
     assert heard["stopped"] == [True, None, ""]
-    assert heard["byKey"] and heard["closed"]
+    assert heard["byKey"] and heard["asked"] and heard["closed"]
 
 
 def test_an_equation_without_a_graph_has_no_button_and_says_so(heard):

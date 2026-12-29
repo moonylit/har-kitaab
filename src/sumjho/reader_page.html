@@ -833,6 +833,8 @@ document.addEventListener("keydown", (event) => {
 });
 
 async function openAsk(isOpen) {
+  // The microphone must not hear the graph.
+  stopTone();
   if (!isOpen) dropClip();
   askForm.hidden = !isOpen;
   askOpen.setAttribute("aria-expanded", String(isOpen));
@@ -1160,6 +1162,7 @@ function useSpeed(chosen) {
 function changeSpeed(step) {
   useSpeed(SPEEDS[Math.min(Math.max(SPEEDS.indexOf(speed) + step, 0), SPEEDS.length - 1)]);
   remember(SPEED_KEY, speed);
+  stopTone();
   // A recording changes while it plays, but the voice of a phone must say its line again.
   if (isReading && !isOn(voice)) readFrom(lineNow);
   player.playbackRate = speed;

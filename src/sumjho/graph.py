@@ -240,17 +240,19 @@ def _written(name: str, values: list[Value], with_point: bool) -> tuple[str, ...
     return tuple(texts)
 
 
-def _step(width: Fraction) -> Fraction:
-    """1, 2 or 5 with zeros, about a sixth of the width."""
-    size = Fraction(10) ** math.floor(math.log10(width / 6))
-    return next(size * n for n in (1, 2, 5, 10) if size * n * 6 >= width)
+def _step(width: Fraction, steps: int = 6) -> Fraction:
+    """1, 2 or 5 with zeros, so that about this many steps make the width."""
+    size = Fraction(10) ** math.floor(math.log10(width / steps))
+    return next(size * n for n in (1, 2, 5, 10) if size * n * steps >= width)
 
 
-def _window(places: list[Fraction]) -> tuple[Fraction, Fraction]:
+def _window(
+    places: list[Fraction], share: Fraction = Fraction(1, 2), steps: int = 6
+) -> tuple[Fraction, Fraction]:
     """From where to where the curve is heard: around 0 and every place that is named."""
     low, high = min(0, *places), max(0, *places)
-    room = (high - low) / 2 or Fraction(3)
-    step = _step(high - low + 2 * room)
+    room = (high - low) * share or Fraction(3)
+    step = _step(high - low + 2 * room, steps)
     return (
         math.floor((low - room) / step) * step,
         math.ceil((high + room) / step) * step,
@@ -322,8 +324,12 @@ def _polynomial_graph(side: Node, with_point: bool) -> Graph | None:
             Line(*turn) for turn in zip(names, zip(xs, ys, strict=True), strict=True)
         ]
     places = [value.number for value in (*zeros, *turns)]
-    # As much of a parabola is heard after its turning point as before it.
-    window = _window([*places, *(2 * t.number for t in turns if len(turns) == 1)])
+    if len(turns) == 2:
+        # Further out the curve is so steep that its two turns could not be heard.
+        window = _window(places, Fraction(1, 8), 12)
+    else:
+        # As much of a parabola is heard after its turning point as before it.
+        window = _window([*places, *(2 * turn.number for turn in turns)])
     lines += [
         _meets("x", zeros, with_point),
         _meets("y", [Value(polynomial[0])], with_point),
