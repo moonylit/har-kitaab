@@ -15,7 +15,7 @@ import pypdfium2
 from PIL import Image, ImageOps, UnidentifiedImageError
 from sarvamai import SarvamAI
 
-from sumjho import app_texts, book, reader
+from sumjho import app_texts, book, brand, reader
 from sumjho.book_language import language_in, language_of_pdf
 from sumjho.chapters import Chapter, chapters_of, parts
 from sumjho.document import Block, read_document
@@ -32,13 +32,13 @@ PDF_LOCK = threading.Lock()
 MOST_PAGES = 800
 PAGES_KEPT = 12
 SCAN_SIDE = 1400
-COVER_SIDE = 320
+COVER_SIDE = 960
 LONGEST_SIDE = 3000
 BOOK_PAGE = Path(__file__).with_name("site_files") / "book.html"
 PROBLEMS = {NoCredits: "no credits", NotReached: "no internet"}
-HEAD = """<meta name="theme-color" content="#ffc400">
-<link rel="stylesheet" href="/site.css">
-<link rel="stylesheet" href="/chapters.css">"""
+HEAD = f"""<meta name="theme-color" content="{brand.VIOLET}">
+<link rel="icon" href="/icon-192.png">
+<link rel="stylesheet" href="/site.css">"""
 
 
 class NotABook(ValueError):
@@ -479,9 +479,9 @@ class Library:
             f"{html.escape(c['title'])}</a></li>"
             for n, c in enumerate(about["chapters"], 1)
         )
-        # After the text, so a screen reader reaches the chapter first. On a wide screen
-        # the list stands beside it.
+        # After the text, so a screen reader reaches the chapter first.
         side = (
+            f"{self._next_chapter(code, number, about['chapters'], language)}"
             '<aside id="chapters" aria-labelledby="chapters-title">\n'
             f'<h2 id="chapters-title" data-ui="all chapters"></h2>\n<ol>\n{items}\n</ol></aside>'
         )
@@ -492,7 +492,8 @@ class Library:
             title,
             pages,
             head=HEAD,
-            top=f'<p><a href="/books/{code}/" {self._name(about["title"], language)}>'
+            top=f'<a class="home" href="/">{brand.LOGO}</a>',
+            book_link=f'<p><a href="/books/{code}/" {self._name(about["title"], language)}>'
             f"{html.escape(about['title'])}</a></p>",
             foot=app_texts.with_texts(side),
             ask_at="/question",
@@ -507,16 +508,30 @@ class Library:
         """The title of a book or a chapter in every language we have it in."""
         if not language:
             return app_texts.own_name(title, {})
+        return app_texts.own_name(title, self._known(title, language), language.code)
+
+    def _known(self, title: str, language: Language) -> dict[str, str]:
         made = self.words.known(language, [title]) if self.words else {}
         names = {style: words[title] for style, words in made.items()}
-        return app_texts.own_name(
-            title, names | {language.printed: title}, language.code
+        return names | {language.printed: title}
+
+    def _next_chapter(
+        self, code: str, number: int, chapters: list[dict], language: Language
+    ) -> str:
+        if number == len(chapters):
+            return ""
+        title = chapters[number]["title"]
+        names = app_texts.own_names(title, self._known(title, language))
+        words = html.escape(app_texts.text("next chapter", title=title))
+        return (
+            f'<a class="go" href="/books/{code}/#read-{number + 1}">'
+            f"<span {app_texts.asks('next chapter', title=names)}>{words}</span></a>\n"
         )
 
     def _is_read(self, code: str, number: int) -> str:
         if not self.pages_read(code, number):
             return ""
-        return f"<i {app_texts.asks('and ready')}>{app_texts.text('and ready')}</i>"
+        return f" <mark {app_texts.asks('ready')}>{app_texts.text('ready')}</mark>"
 
     def pages_read(self, code: str, number: int) -> bool:
         state = self.state(code, number)
@@ -540,20 +555,20 @@ class Library:
         language = LANGUAGES.get(about["language"])
         items = "\n".join(
             f'<li id="c{n}"><button type="button" data-number="{n}">'
-            f'<img src="/books/{code}/{n}/cover.jpg" alt="" loading="lazy">'
             f"<span><b {self._name(c['title'], language)}>"
             f"{html.escape(c['title'])}</b> "
-            f"<small><i {app_texts.asks('pages count', count=count)}>"
-            f"{app_texts.text('pages count', count=count)}</i>"
-            f"{self._is_read(code, n)}</small>"
+            f"<small {app_texts.asks('pages count', count=count)}>"
+            f"{app_texts.text('pages count', count=count)}</small>"
+            f"{self._is_read(code, n)}"
             "</span></button></li>"
             for n, c in enumerate(about["chapters"], 1)
             for count in [c["last"] - c["first"] + 1]
         )
         return (
-            app_texts.with_texts(BOOK_PAGE.read_text(encoding="utf-8"))
+            app_texts.with_texts(brand.dressed(BOOK_PAGE.read_text(encoding="utf-8")))
             .replace("{{title names}}", self._name(about["title"], language))
             .replace("{{title}}", html.escape(about["title"]))
+            .replace("{{cover}}", f"/books/{code}/1/cover.jpg")
             .replace("{{chapters}}", items)
             .replace("{{languages}}", self._languages(about["language"]))
         )

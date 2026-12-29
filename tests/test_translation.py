@@ -228,7 +228,8 @@ async function run() {
   const result = {};
   equations[1].click();
   for (const name of ["english", "hindi", "hinglish", "english"]) {
-    document.querySelector(`[data-style=${name}]`).click();
+    styleChoice.value = name;
+    styleChoice.dispatchEvent(new Event("change"));
     result[name] = look();
     result[name].next = equations[1].nextElementSibling === controls;
   }

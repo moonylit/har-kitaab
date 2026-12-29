@@ -3,120 +3,194 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#ffc400">
+<meta name="theme-color" content="#5b34b5">
+<link rel="icon" href="/icon-192.png">
 <link rel="stylesheet" href="/site.css">
 <title {{title names}}>{{title}}</title>
 <style>
-* { box-sizing: border-box; }
-body { margin: 0; font: 500 1.25rem/1.5 Anek, "Nirmala UI", sans-serif; color: var(--ink); background: #fff; overflow-wrap: anywhere; }
-header { padding: 1rem 0 1.75rem; background: var(--yellow); }
-.in { max-width: 46rem; margin: 0 auto; padding: 0 1.25rem; }
-a { color: inherit; font-weight: 700; text-underline-offset: .2em; }
-h1 { margin: 1.25rem 0 0; font-size: clamp(2.3rem, 10vw, 4rem); font-weight: 800; line-height: 1.1; }
-h2 { margin: 2rem 0 .75rem; font-size: 1.9rem; font-weight: 800; }
-ol { margin: 0; padding: 0; list-style: none; border-top: 3px solid var(--ink); }
-li button { display: grid; grid-template-columns: 4.5rem 1fr; align-items: center; gap: 1rem; width: 100%; padding: .75rem .5rem; cursor: pointer; border: 0; border-bottom: 3px solid var(--ink); color: inherit; background: #fff; font: inherit; text-align: start; touch-action: manipulation; }
-li button:hover { background: #fff3c4; }
-li img { display: block; width: 100%; height: 5.75rem; object-fit: cover; object-position: top; border: 2px solid var(--ink); background: #f4f3f8; }
-li b { display: block; font-size: 1.4rem; font-weight: 800; line-height: 1.3; }
+{{look}}
+body { min-height: 100vh; padding-bottom: var(--status, 0px); }
+header { padding: 1rem 1.25rem calc(2rem + var(--sheet)); }
+h1 { margin-top: 1.5rem; font-size: clamp(2.3rem, 10vw, 4.5rem); }
+header img { display: none; }
+.chapters { margin-top: calc(-1 * var(--sheet)); padding: 2rem 1.25rem 3rem; border-radius: var(--sheet) var(--sheet) 0 0; background: var(--lavender); }
+h2 { font-size: min(clamp(1.6rem, 5vw, 2.4rem), var(--longest, 2.4rem)); }
+ol { margin: 1.25rem 0 0; padding: 0; list-style: none; border-bottom: 2px solid; counter-reset: chapter; }
+li { border-top: 2px solid; counter-increment: chapter; }
+li button { display: flex; align-items: center; gap: min(1.1rem, 4vw); width: 100%; min-height: 5.25rem; padding: .8rem .5rem; text-align: start; line-height: 1.3; }
+li button::before { content: counter(chapter); flex: none; min-width: min(2.9rem, 12vw); font-size: min(2.6rem, 11vw); font-weight: 800; line-height: 1; }
+li button::after { content: ""; flex: none; width: min(1.7rem, 7vw); height: min(1.7rem, 7vw); margin-right: min(.5rem, 1vw); background: currentColor; mask: var(--i-play) center / contain no-repeat; -webkit-mask: var(--i-play) center / contain no-repeat; }
+li img { display: none; }
+li button > span { flex: 1; min-width: 0; }
+li b { display: block; font-size: min(1.4rem, 8.5vw); font-weight: 800; }
 li small { font-size: 1.1rem; }
-li button.on { background: var(--yellow); }
-.app-language, .book-language { display: flex; align-items: center; gap: .75rem; }
-.app-language select, .book-language select { min-height: 48px; padding: .25rem .75rem; border: 3px solid var(--ink); border-radius: 0; color: inherit; background: #fff; font: inherit; }
-i { font-style: normal; }
-a:focus-visible, button:focus-visible, select:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
-#status { position: sticky; bottom: 0; margin: 1.5rem 0 0; padding: 1rem; color: #fff; background: var(--ink); font-size: 1.35rem; }
-#status:empty { padding: 0; }
-progress { display: block; width: 100%; height: .9rem; margin: 1.5rem 0 0; border: 3px solid var(--ink); background: #fff; appearance: none; }
-progress::-webkit-progress-bar { background: #fff; }
-progress::-webkit-progress-value { background: var(--yellow); transition: width .4s; }
-progress::-moz-progress-bar { background: var(--yellow); }
-progress + #status { margin-top: 0; }
-[hidden] { display: none !important; }
+/* Read before, so it opens at once. */
+li mark { display: inline-block; white-space: nowrap; margin-left: .35rem; padding: .05rem .7rem 0; border-radius: 99px; color: inherit; background: var(--lime); font-weight: 700; }
+li button:hover b { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .2em; }
+li button.on { color: var(--violet); background: var(--lime); }
+#printed { margin-top: 2rem; }
+#language-help { margin: .5rem 0 0; font-size: 1.1rem; }
+/* The one question that a scan can leave open is asked where the news is. */
+#news #printed { margin-top: 1rem; }
+#news #language-help { display: none; }
+/* While a chapter is read, and if something goes wrong, the news comes up from below. */
+#news { position: fixed; inset: auto 0 0; z-index: 2; max-height: 60vh; overflow-y: auto; padding: 1.5rem 1.25rem 1.75rem; border-radius: var(--sheet) var(--sheet) 0 0; }
+#news:not(:has(#status:not(:empty))) { padding: 0; }
+#status { margin: 0; font-size: 1.4rem; font-weight: 700; line-height: 1.4; }
+#news.wrong { color: var(--violet); background: var(--lime); }
+#news.wrong :focus-visible { outline-color: var(--violet); }
+#news.wrong .go { margin-top: 1rem; border-color: var(--violet); color: var(--lavender); background: var(--violet); --icon: var(--i-again); }
+#news.wrong:has(#printed) .go { --icon: var(--i-play); }
+/* One small page for every page of the chapter; it fills when that page is ready. */
+#progress { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+#progress i { width: 2rem; height: 2.7rem; border: 3px solid var(--lavender); border-radius: 6px; }
+#progress i.done { border-color: var(--lime); background: var(--lime); }
+#progress i.now { animation: reading 1.2s ease-in-out infinite alternate; }
+@keyframes reading { to { border-color: var(--lime); } }
+@media (max-height: 26em) { #news { position: static; } }
+@media (min-width: 60rem) {
+  :root { --sheet: 40px; }
+  main { display: grid; grid-template-columns: minmax(min(22rem, 40%), 38%) minmax(0, 1fr); min-height: 100vh; }
+  header { position: sticky; top: 0; display: flex; flex-direction: column; height: 100vh; padding: 1.75rem 2.5rem 0 3rem; overflow: hidden; }
+  h1 { font-size: clamp(2.6rem, 4.6vw, 4.5rem); }
+  header img { display: block; flex: 1 1 0; min-height: 0; width: 100%; margin-top: 2.25rem; object-fit: cover; object-position: top; border-radius: var(--sheet) var(--sheet) 0 0; background: var(--lavender); }
+  .chapters { margin: 0; padding: 3.5rem 3.5rem 4rem; border-radius: 0; }
+  .chapters > * { max-width: 52rem; }
+  #news { left: max(min(22rem, 40%), 38%); padding: 2rem 3.5rem 2.25rem; }
+}
 </style>
 </head>
 <body>
 <main>
-<header><div class="in">
-<p><a href="/">Sumjho</a></p>
+<header class="violet">
+<div class="top"><a class="home" href="/">{{logo}}</a>
+<p class="pick"><label for="app-language" data-ui="app language"></label>
+<span><select id="app-language" data-language-choice></select></span></p></div>
 <h1 {{title names}}>{{title}}</h1>
-<p class="app-language"><label for="app-language" data-ui="app language"></label>
-<select id="app-language" data-language-choice></select></p>
-</div></header>
-<div class="in">
-<h2 data-ui="which chapter"></h2>
+<img src="{{cover}}" alt="">
+</header>
+<div class="chapters">
+<h2 data-ui="which chapter to hear"></h2>
 <ol>
 {{chapters}}
 </ol>
-<p class="book-language"><label for="book-language" data-ui="book language"></label>
-<select id="book-language" aria-describedby="language-help">{{languages}}</select></p>
+<div id="printed">
+<p class="pick"><label for="book-language" data-ui="book language"></label>
+<span><select id="book-language" aria-describedby="language-help">{{languages}}</select></span></p>
 <p id="language-help" data-ui="language can be wrong"></p>
-<progress id="progress" aria-hidden="true" hidden></progress>
+</div>
+</div>
+<div id="news" class="violet">
+<div id="progress" aria-hidden="true" hidden></div>
 <p id="status" role="status"></p>
+<button id="again" class="go" type="button" data-ui="try again" hidden></button>
 </div>
 </main>
 <script src="/language.js"></script>
 <script>
 const status = document.getElementById("status");
 const progress = document.getElementById("progress");
+const news = document.getElementById("news");
+const again = document.getElementById("again");
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+const printed = document.getElementById("printed");
+const chapters = printed.parentElement;
 const bookLanguage = document.getElementById("book-language");
 let busy = false;
-// The chapter that waits until the language of the book is chosen.
-let waiting = null;
+let tried;
+let saved;
 const say = (name, values) => appLanguage.show(status, name, values);
 // The sentences are made for the language that is chosen now.
 const inLanguage = () => `?language=${appLanguage.name}`;
+// What went wrong always comes with a button to go on.
+function sayWrong(name, values) {
+  say(name, values);
+  news.classList.add("wrong");
+  appLanguage.show(again, "try again");
+  again.hidden = false;
+}
+function askForLanguage() {
+  sayWrong("which language");
+  appLanguage.show(again, "start reading");
+  again.before(printed);
+  bookLanguage.focus();
+}
+function showPages(total, done) {
+  progress.hidden = false;
+  while (progress.childElementCount < total) progress.append(document.createElement("i"));
+  [...progress.children].forEach((page, number) => {
+    page.className = number < done ? "done" : number === done ? "now" : "";
+  });
+}
+// The last chapters stay in reach above the news.
+new ResizeObserver(() => {
+  document.body.style.setProperty("--status", `${status.textContent ? news.offsetHeight : 0}px`);
+}).observe(news);
 
-const showBookLanguage = ({ language }) => { if (language) bookLanguage.value = language; };
-bookLanguage.addEventListener("change", async () => {
+// The words are taken for another language, but no page is read again.
+bookLanguage.addEventListener("change", () => { saved = saveLanguage(); });
+async function saveLanguage() {
   try {
     const answer = await fetch(`${location.pathname}in-${bookLanguage.value}`, { method: "POST" });
     if (!answer.ok) throw new Error(answer.status);
     bookLanguage.querySelector("[value='']")?.remove();
-    say("book language is changed");
-    if (waiting) open(waiting);
+    if (chapters.contains(printed) && !busy) say("book language is changed");
   } catch {
     say("connection lost");
   }
-});
+}
 
 // A chapter that was read before opens at once. A new one is read first, page by page.
 async function open(button) {
   if (busy) return;
   busy = true;
+  tried = button;
+  // The button is about to go, and the focus must not go with it.
+  if (document.activeElement === again) button.focus();
+  again.hidden = true;
+  chapters.append(printed);
+  news.classList.remove("wrong");
+  progress.replaceChildren();
+  say("opening chapter");
   button.classList.add("on");
   const place = `${location.pathname}${button.dataset.number}/`;
   try {
+    await saved;
     const start = async () => (await fetch(place + inLanguage(), { method: "POST" })).json();
     let now = await (await fetch(`${place}state${inLanguage()}`)).json();
     if (now.state === "new") now = await start();
     while (now.state === "reading") {
-      Object.assign(progress, { hidden: false, max: now.total, value: now.done });
+      showPages(now.total, now.done);
       say(now.done < now.total ? "reading pages" : "making sentences", { done: now.done, total: now.total });
       await wait(1500);
       now = await (await fetch(`${place}state${inLanguage()}`)).json();
       // Another language was chosen meanwhile. Its sentences are not made yet.
       if (now.state === "new" && !now.text) now = await start();
     }
-    showBookLanguage(now);
-    waiting = now.text?.name === "which language" ? button : null;
+    if (now.language) bookLanguage.value = now.language;
     if (now.state === "ready") {
       say("chapter ready");
       location.href = place;
+    } else if (now.text?.name === "which language") {
+      askForLanguage();
     } else {
-      say(now.text?.name ?? "chapter not read", now.text?.values);
+      sayWrong(now.text?.name ?? "chapter not read", now.text?.values);
     }
   } catch {
-    say("connection lost");
+    sayWrong("connection lost");
   }
   progress.hidden = true;
   button.classList.remove("on");
   busy = false;
-  if (waiting) bookLanguage.focus();
 }
+again.addEventListener("click", () => {
+  if (news.contains(printed) && !bookLanguage.value) bookLanguage.focus();
+  else open(tried);
+});
 const buttons = [...document.querySelectorAll("li button")];
 buttons.forEach((button) => button.addEventListener("click", () => open(button)));
+// Coming back to this page, the news of the last time is old.
+window.addEventListener("pageshow", ({ persisted }) => persisted && say(""));
 // A chapter chosen in the list beside another one opens at once, and so does a new book
 // with a single part, because it has nothing to choose.
 const wanted = /^#read-(\d+)$/.exec(location.hash)?.[1]

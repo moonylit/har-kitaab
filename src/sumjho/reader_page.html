@@ -6,108 +6,254 @@
 <title>{{title}}</title>
 {{head}}
 <style>
-:root { --yellow: #ffc400; --ink: #17124a; }
-body { font: 500 1.3rem/1.6 Anek, "Nirmala UI", "Noto Sans Devanagari", sans-serif; max-width: 50rem; margin: 0 auto; padding: 0 1.25rem var(--controls, 0px); color: var(--ink); background: #fff; overflow-wrap: anywhere; }
-li { margin-bottom: .5rem; }
-a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 2px; }
-/* The yellow runs to both edges of the screen, behind the name of the page. */
-header { padding: 1rem 0 1.5rem; background: var(--yellow); box-shadow: 0 0 0 100vmax var(--yellow); clip-path: inset(0 -100vmax); }
+{{look}}
+/* --dock is how high the player at the bottom is, and --below how much of the screen
+   everything at the bottom covers. */
+html { scroll-padding: 1.5rem 0 calc(var(--below, 0px) + 1.5rem); }
+body { padding-bottom: var(--below, 0px); }
+#text { padding: 0 1.25rem 2rem; }
+
+/* The violet side: whose page this is, and in which words it is heard. */
+header { padding: 1rem 1.25rem 1.5rem; }
 /* Letters of some scripts reach high above their line, and must not cover the link. */
-header p { position: relative; z-index: 1; margin: 0; font-weight: 700; }
-h1 { margin: 1.25rem 0 0; font-size: clamp(2.5rem, 11vw, 4.5rem); font-weight: 800; line-height: 1.08; }
-:lang(ta) h1, :lang(te) h1 { font-size: clamp(1.9rem, 8.4vw, 4rem); }
-h2 { margin: 2.25rem 0 .75rem; font-size: 1.9rem; font-weight: 800; line-height: 1.2; }
-summary { padding: .75rem 0; cursor: pointer; }
-summary h2 { display: inline; font-size: 1.3rem; }
-details { border-block: 2px solid var(--ink); }
+header p { position: relative; z-index: 1; margin: .6rem 0 0; font-weight: 700; }
+header p a { display: inline-block; min-height: 48px; padding: .65rem 0 .3rem; }
+h1 { margin-top: .5rem; font-size: clamp(1.9rem, 8.5vw, 3rem); }
+.top + h1 { margin-top: 1.5rem; }
+:lang(ta) h1, :lang(te) h1 { font-size: clamp(1.7rem, 7.5vw, 2.7rem); }
+
+/* The book itself. */
+h2 { margin: 2.5rem 0 .75rem; font-size: min(1.9rem, var(--longest, 1.9rem)); }
+h3 { margin: 2.25rem 0 .6rem; font-size: 1.6rem; }
+p { margin: 1rem 0; }
+li { margin-bottom: .5rem; }
 .divided { border-top: 2px solid; padding: 0 0.25em; }
-.table { overflow-x: auto; }
-table { overflow-wrap: normal; border-collapse: collapse; }
-th, td { border: 1px solid #767676; padding: .5rem .75rem; text-align: start; }
-th { background: #f1f3f4; }
-article { margin-top: 1rem; }
-nav ul { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; padding: 0; list-style: none; }
-nav a { display: inline-block; padding: .25rem 0; }
-[hidden] { display: none !important; }
-#styles, #voices { display: flex; flex-wrap: wrap; gap: .5rem; }
-#styles { gap: 0; margin: 1.5rem 0; border: 3px solid var(--ink); }
-#styles button { flex: 1 1 auto; border: 0; background: #fff; }
-#styles button, #voices button { min-height: 48px; }
-a:focus-visible { outline: 4px solid #0b57d0; outline-offset: 2px; }
-button { font: inherit; padding: .5rem 1rem; color: var(--ink); }
-button[aria-pressed="true"], #styles button[aria-pressed="true"] { color: #fff; background: var(--ink); }
-button:focus-visible { outline: 4px solid #0b57d0; outline-offset: 2px; }
-.equation { display: inline-block; max-width: 100%; box-sizing: border-box; vertical-align: middle; margin: .15rem; padding: .3rem .5rem; border: 0; border-bottom: 5px solid var(--yellow); overflow: auto hidden; scroll-margin: 9rem 0 calc(8rem + var(--controls, 0px)); }
-.equation:focus { outline: 4px solid #0b57d0; outline-offset: 2px; }
-.equation.current { color: var(--yellow); background: var(--ink); }
-p > .equation:only-child, article > .equation { font-size: 1.25em; }
-math { font-size: 1.5rem; }
-#reader { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: .25rem; padding: .25rem; background: var(--ink); }
-/* A long word moves its button to the next row and is never cut. */
-#reader button { flex: 1 1 30%; min-width: min-content; min-height: max(3rem, 48px); padding: .25rem; border: 0; color: var(--ink); background: #fff; font-size: min(1em, 5vw); line-height: 1.3; overflow-wrap: normal; touch-action: manipulation; }
-#reader button:focus-visible { outline-offset: -4px; }
-#reader #slower, #reader #faster { flex-basis: 20%; }
-/* The Tamil words are so long that beside others this button gets five lines high. */
-:lang(ta) #reader #read { flex-basis: 100%; }
-#reader button[aria-disabled="true"] { color: #595959; background: #ddd; }
+.table { overflow-x: auto; margin: 1.25rem 0; }
+table { overflow-wrap: normal; border: 2px solid; border-radius: var(--round); border-collapse: separate; border-spacing: 0; }
+th, td { padding: .6rem 1rem; border: solid; border-width: 0 2px 2px 0; text-align: start; }
+th { font-weight: 800; }
+th:last-child, td:last-child { border-right: 0; }
+tr:last-child > * { border-bottom: 0; }
+nav ul { display: flex; gap: .4rem; margin: 1rem -.25rem 0; padding: .25rem; overflow-x: auto; scrollbar-width: thin; list-style: none; }
+nav li { flex: none; margin: 0; }
+nav a { display: grid; place-items: center; min-width: 48px; min-height: 48px; padding: .65rem 1rem .3rem; border: 2px solid; border-radius: 99px; font-size: 1.1rem; font-weight: 700; text-decoration: none; }
+nav a:hover { background: var(--lime); }
+nav a.here { color: var(--lavender); background: var(--violet); }
+article > h2[id] { font-size: 1.15rem; font-weight: 700; }
+article + article { margin-top: 2.5rem; border-top: 2px solid; }
+
+/* An equation is a thing to press, so it looks like one: in a line it has a thick line
+   below, and on its own it is the largest thing on the page. */
+.equation { display: inline-block; max-width: 100%; vertical-align: middle; margin: .1rem; padding: .3rem .5rem .15rem; border-bottom: 3px solid; border-radius: 8px 8px 0 0; overflow: auto hidden; cursor: pointer; font-size: 1.15em; scroll-margin: 2rem 0; }
+.equation:hover, .equation.current { background: var(--lime); }
+/* Inside an open equation only the part that is said is marked. */
+.equation .part { border-radius: 8px; background: var(--lime); }
+.equation.current:has(.part), .alone .read .equation:has(.part) { background: none; }
+.alone { margin: 1.5rem 0; text-align: center; }
+.alone .equation { min-width: min(100%, 18rem); padding: 1.35rem 1.5rem 1.1rem; border: 2px solid; border-radius: var(--round); font-size: clamp(1.7rem, 7vw, 2.75rem); line-height: 1.2; }
 .can-start [data-said] { cursor: pointer; }
-.can-start [data-said]:hover, .can-start [data-said]:hover th { background: #fff1b8; }
-.can-start [data-said].read, .read, .read th { background: var(--yellow); }
-/* As on the yellow tiles of a station platform: bars mean go, dots mean stop. */
-#reader #read { position: relative; flex-basis: 100%; padding-left: 5rem; min-height: 4.5rem; font-size: min(1.25em, 6vw); font-weight: 800; text-align: start; background: var(--yellow); }
-#read::before { content: ""; position: absolute; inset: .6rem auto .6rem 1rem; width: 51px; background: repeating-linear-gradient(90deg, var(--ink) 0 6px, transparent 6px 15px); }
-#reader.reading #read::before { background: radial-gradient(circle, var(--ink) 5px, transparent 5.8px) center / 17px 17px; }
-#controls { position: fixed; inset: auto 0 0; z-index: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: .25rem; padding: .25rem; background: var(--ink); }
-#controls > button { grid-column: span 2; min-width: 0; min-height: max(3rem, 48px); padding: .25rem; border: 0; color: var(--ink); background: #fff; font-size: min(1em, 7vw); line-height: 1.3; overflow-wrap: normal; touch-action: manipulation; }
-#controls > button:nth-child(-n+2) { grid-column: span 3; }
-#controls > #ask-open, #controls > #change { grid-column: span 3; font-weight: 800; background: var(--yellow); }
-#ask { grid-column: 1 / -1; max-height: 40vh; overflow-y: auto; padding: .5rem; color: #fff; }
-#ask button, #ask input { font: inherit; box-sizing: border-box; width: 100%; min-height: 48px; margin: .25rem 0; }
-#ask p { margin: .25rem 0; }
-#ask input { padding: .25rem .5rem; }
-#ask input:focus-visible { outline: 4px solid #0b57d0; outline-offset: -4px; }
-/* On a very low screen the buttons stay in the text, so they do not cover it. */
-@media (max-height: 26em) { #controls, #reader { position: static; } }
-html { scroll-padding: 9rem 0 var(--controls, 0px); }
+.can-start [data-said]:not(tr, :has(> .equation:only-child)):hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .3em; }
+.can-start tr[data-said]:hover, tr.read { background: var(--lime); }
+.read:not(tr) { padding: .1em .12em 0; border-radius: 6px; background: var(--lime); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.alone .read { padding: 0; background: none; }
+header .read { color: var(--violet); }
+.alone .read .equation { background: var(--lime); }
+
+/* Help, and what the page has to say about itself. */
+.note { margin: 1.25rem 0 0; padding: .9rem 1.2rem .7rem; border-radius: var(--round); background: var(--lime); font-size: 1.1rem; }
+.about-words { margin-top: 1.25rem; font-size: 1.05rem; }
+.about-words p { margin: 0 0 .25rem; }
+details { margin-top: 1.25rem; border-block: 2px solid; }
+summary { display: flex; align-items: center; justify-content: space-between; min-height: 3.5rem; padding: .5rem 0; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; flex: none; width: 1.5rem; height: 1.5rem; background: currentColor; mask: var(--i-plus) center / contain no-repeat; -webkit-mask: var(--i-plus) center / contain no-repeat; }
+details[open] summary::after { mask-image: var(--i-minus); -webkit-mask-image: var(--i-minus); }
+summary h2 { margin: 0; padding-top: .35rem; font-size: 1.25rem; }
+details h2 { font-size: 1.25rem; }
+details h2, details p { margin-block: 1rem .5rem; }
+summary h2 { margin: 0; }
+#help { padding-left: 1.25rem; }
+#voices { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.25rem; }
+#voices button { min-height: 48px; padding: .6rem 1.2rem .4rem; border: 2px solid; border-radius: 99px; font-weight: 700; }
+#voices button[aria-pressed="true"] { color: var(--lavender); background: var(--violet); }
+#text > footer { margin-top: 2.5rem; border-top: 2px solid; font-size: 1rem; }
+#chapters { margin-top: 2.5rem; }
+#chapters ol { margin: 0; padding: 0; list-style: none; border-bottom: 2px solid; counter-reset: chapter; }
+#chapters li { margin: 0; border-top: 2px solid; counter-increment: chapter; }
+#chapters a { display: flex; align-items: center; gap: 1rem; min-height: 3.75rem; padding: .6rem .5rem .4rem; font-weight: 700; line-height: 1.3; text-decoration: none; }
+#chapters a::before { content: counter(chapter); min-width: 2rem; font-size: 1.6rem; font-weight: 800; }
+#chapters a:hover, #chapters a[aria-current] { background: var(--lime); }
+#text > .go { margin-top: 2.5rem; }
+
+/* The player. A lime circle is what plays, as in the name of Sumjho. */
+#reader { position: fixed; inset: auto 0 0; z-index: 3; display: grid; grid-template: "read read read read read" "slower back next faster open" / minmax(min-content, 1fr) minmax(min-content, 1fr) minmax(min-content, 1fr) minmax(min-content, 1fr) minmax(min-content, 1fr); align-items: start; gap: .6rem 4px; padding: .9rem 12px .7rem; border-radius: var(--sheet) var(--sheet) 0 0; }
+#reader button { --size: 48px; position: relative; isolation: isolate; display: grid; justify-items: center; gap: .15rem; min-width: 0; min-height: 48px; padding: 0; font-size: .8rem; font-weight: 700; line-height: 1.15; text-align: center; overflow-wrap: normal; }
+#reader button::before { content: ""; width: var(--size); height: var(--size); background: currentColor; mask: var(--icon) center / 22px no-repeat; -webkit-mask: var(--icon) center / 22px no-repeat; }
+#reader button::after { content: ""; position: absolute; z-index: -1; top: 0; left: 50%; width: var(--size); height: var(--size); border: 2px solid; border-radius: 50%; translate: -50%; }
+#reader button:not(#read):hover::before { color: var(--violet); }
+#reader button:not(#read):hover::after { border-color: var(--lavender); background: var(--lavender); }
+#reader button:focus-visible { outline-offset: 2px; border-radius: var(--round); }
+#reader button[aria-disabled="true"]::after { border-style: dotted; }
+#slower { grid-area: slower; --icon: var(--i-minus); }
+#line-back { grid-area: back; --icon: var(--i-before); }
+#line-next { grid-area: next; --icon: var(--i-after); }
+#faster { grid-area: faster; --icon: var(--i-plus); }
+#open-equation { grid-area: open; --icon: var(--i-root); }
+#reader #read { grid-area: read; --icon: var(--i-play); display: flex; align-items: center; justify-content: center; gap: .75rem; min-height: 4rem; padding: .4rem min(1.5rem, 5vw); border-radius: 99px; color: var(--violet); background: var(--lime); font-size: min(1.25rem, 6.5vw); font-weight: 800; line-height: 1.2; text-align: start; }
+#reader #read::before { flex: none; width: 1.9rem; height: 1.9rem; mask-size: contain; -webkit-mask-size: contain; }
+#reader.round #read::before { width: 30px; height: 30px; }
+#reader #read::after { content: none; }
+#reader #read:hover { background: var(--lavender); }
+#reader.reading #read { --icon: var(--i-pause); }
 /* What is heard right now, for those who also look: a sum is told in more words than it has. */
-#follow { display: none; position: fixed; inset: auto 0 0; z-index: 1; background: var(--ink); }
-.following #follow { display: block; }
-#now { max-height: 6.2em; box-sizing: border-box; margin: 0; padding: .7rem 1rem; overflow-y: auto; color: #fff; font-size: 1.15rem; line-height: 1.4; }
-#scan { display: none; }
-@media (max-width: 47.99rem) and (min-height: 26em) {
-  /* Two rows of buttons and not three, so the text gets the screen. */
-  :root #reader #read { min-height: 3.6rem; }
-  :root #reader button:not(#read), :root #reader #slower, :root #reader #faster { flex: 1 1 0; padding: .45rem .2rem .15rem; font-size: .95rem; line-height: 1.15; }
-  html:root { scroll-padding-top: 8.5rem; }
+#now { grid-area: now; max-height: 4.3em; margin: 0; padding: 0 .5rem; overflow-y: auto; color: var(--lime); font-size: 1.25rem; font-weight: 800; line-height: 1.35; }
+/* Once it reads, or an equation is open, the button is the round one of the name. */
+#reader.round { grid-template: "now now now now now now" auto "slower back read next faster open" auto / minmax(min-content, 1fr) minmax(min-content, 1fr) auto minmax(min-content, 1fr) minmax(min-content, 1fr) minmax(min-content, 1fr); }
+#reader #read span { padding-top: .3rem; }
+#reader:not([data-layout="row"], .round) #read { width: 0; min-width: 100%; }
+#reader.round #read { --play: 64px; justify-self: center; width: var(--play); height: var(--play); min-height: 0; padding: 0; border-radius: 50%; }
+#reader.round #read span, #reader[data-layout~="plain"] button:not(#read) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* An open equation is a lime sheet above the player. */
+main:has(#controls:not([hidden])) #open-equation { visibility: hidden; }
+#controls { --tuck: min(var(--dock, 0px), var(--sheet)); position: fixed; inset: auto 0 calc(var(--dock, 0px) - var(--tuck)); z-index: 2; display: grid; grid-template-columns: repeat(12, 1fr); gap: .5rem; max-height: calc(100vh - var(--dock, 0px)); padding: .9rem 1rem calc(1rem + var(--tuck)); overflow-y: auto; border-radius: var(--sheet) var(--sheet) 0 0; background: var(--lime); font-size: 1.25rem; font-weight: 500; line-height: 1.4; text-align: start; }
+#controls button { display: flex; align-items: center; justify-content: center; gap: .5rem; min-width: 0; min-height: 52px; padding: .6rem .5rem .3rem; border-radius: var(--round); color: var(--lavender); background: var(--violet); font-size: min(1.1rem, 6.4vw, max(17.6px, 3.8vh)); font-weight: 700; line-height: 1.2; overflow-wrap: normal; }
+#controls button:hover { color: var(--violet); background: var(--lavender); }
+#controls > button { grid-column: span 4; }
+#controls > button::before, #mic::before { content: ""; flex: none; width: 1.25rem; height: 1.25rem; margin-top: -.3rem; background: currentColor; mask: var(--icon) center / contain no-repeat; -webkit-mask: var(--icon) center / contain no-repeat; }
+#controls > button:nth-child(-n+2) { grid-column: span 6; }
+#controls > #change { grid-column: span 4; }
+#controls > #ask-open { grid-column: span 5; }
+#controls > #controls-close { grid-column: span 3; }
+/* The script takes the first of these layouts in which every word has its place. */
+#controls[data-layout~="plain"] > button:not(#controls-close)::before { display: none; }
+#controls[data-layout~="plain"] > button { padding-inline: 2px; }
+#controls[data-layout~="plain"] > #controls-close span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#controls[data-layout~="pairs"] > button:nth-child(n) { grid-column: span 6; font-size: min(1.1rem, 5.4vw); }
+#controls[data-layout~="pairs"] > button#ask-open { grid-column: span 9; }
+#controls[data-layout~="pairs"] > button#controls-close { grid-column: span 3; }
+[data-key="ArrowDown"] { --icon: var(--i-down); }
+[data-key="ArrowUp"] { --icon: var(--i-up); }
+[data-key="ArrowLeft"] { --icon: var(--i-left); }
+[data-key="ArrowRight"] { --icon: var(--i-right); }
+[data-key=" "] { --icon: var(--i-again); }
+#change { --icon: var(--i-change); }
+#ask-open { --icon: var(--i-ask); }
+#controls-close { --icon: var(--i-close); }
+#mic { --icon: var(--i-mic); }
+#ask { grid-column: 1 / -1; }
+/* While a question is asked, only what is needed for it is on the screen. */
+#controls:has(#ask:not([hidden])) > button:not(#ask-open, #controls-close) { display: none; }
+#controls:has(#ask:not([hidden])) > button#ask-open { grid-column: span 9; }
+#ask button, #ask input { width: 100%; min-height: 52px; margin: .35rem 0; }
+#ask p { margin: .35rem 0; font-size: 1.1rem; }
+#ask input { padding: .4rem 1rem .25rem; border: 3px solid var(--violet); border-radius: var(--round); background: var(--lavender); }
+/* What is said now. With an equation open it is the top of the same lime sheet. */
+#spoken { position: fixed; inset: auto 0 calc(var(--under, 0px) - var(--sheet)); z-index: 1; min-height: 3.2rem; max-height: 30vh; margin: 0; padding: 1rem 1.25rem calc(.4rem + var(--sheet)); overflow-y: auto; border-radius: var(--sheet) var(--sheet) 0 0; background: var(--lime); font-size: min(1.45rem, max(23px, 5vh)); font-weight: 800; line-height: 1.3; }
+#spoken:empty { min-height: 0; padding: 0; }
+/* With an equation open its words leave room for the equation itself, but never less than
+   two lines. The rest can be scrolled. */
+main:has(#controls:not([hidden])) #spoken { max-height: max(2.6em + 1.4rem + var(--sheet), min(30vh, 100vh - var(--under, 0px) - 150px + var(--sheet))); }
+/* On a very low screen everything stays in the text, so nothing covers it. */
+@media (max-height: 26em) { #controls, #reader { position: static; } #spoken { position: sticky; bottom: 0; padding-bottom: .5rem; } }
+
+/* The page of the book. On a phone it comes up from below while it is read. */
+#follow { display: none; container-type: inline-size; position: fixed; inset: auto 0 calc(var(--dock, 0px) - var(--sheet)); z-index: 2; padding-bottom: var(--sheet); border-radius: var(--sheet) var(--sheet) 0 0; }
+.following #follow:has(#scan:not([hidden])) { display: block; }
+#scan p { display: flex; align-items: center; gap: .25rem; margin: 0; padding: .35rem .5rem .35rem 1.25rem; }
+#scan b { flex: 1; }
+#scan button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border-radius: 50%; }
+#scan button::before { content: ""; width: 1.3rem; height: 1.3rem; background: currentColor; mask: var(--icon) center / contain no-repeat; -webkit-mask: var(--icon) center / contain no-repeat; }
+#scan button:hover { color: var(--violet); background: var(--lavender); }
+#scan-size { --icon: var(--i-wide); }
+#follow-close { --icon: var(--i-close); }
+#sheet { height: 18vh; overflow: auto; margin: 0 .75rem; border-radius: var(--round) var(--round) 0 0; background: var(--lavender); }
+#scan.big #sheet { height: 58vh; }
+#paper { position: relative; cursor: pointer; }
+#scan-picture { display: block; width: 100%; }
+#mark { position: absolute; outline: 3px solid var(--violet); outline-offset: 2px; border-radius: 4px; background: var(--lime); mix-blend-mode: multiply; transition: top .35s, left .35s, width .35s, height .35s; }
+@media (max-height: 31em) { .following #follow:has(#scan:not([hidden])) { display: none; } }
+
+/* In a narrow row a word would not fit beside its icon, so only a screen reader has it. */
+@media (max-width: 39.99rem) { #controls-close span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+/* With very big text there is no room for the picture. A rem is as big as the text is now. */
+@container (max-width: 18.4rem) { #scan { display: none !important; } }
+@media (max-width: 345px) { #reader { column-gap: 0; } #reader.round #read { --play: 56px; } }
+@media (min-width: 40rem) and (min-height: 26em) {
+  #text { max-width: 50rem; margin: 0 auto; padding: 0 2rem 3rem; }
+  /* One row, with the words that are heard in the middle. */
+  #reader[data-layout="row"] { grid-template: "read back next now slower faster open" / auto auto auto 1fr auto auto auto; align-items: center; gap: 1.1rem; padding: .9rem 1.75rem .75rem; }
+  #reader.round[data-layout="row"] { grid-template: "back read next now slower faster open" / auto auto auto 1fr auto auto auto; }
+  #reader[data-layout="row"] button:not(#read) { min-width: 3.6rem; max-width: 7rem; }
+  #now { max-height: 2.75em; font-size: 1.35rem; }
+  #controls { padding: 1rem 1.75rem calc(1.1rem + var(--tuck)); }
+  #controls[data-layout="row"] > button:nth-child(n), #controls[data-layout="row"] > button#ask-open, #controls[data-layout="row"] > button#change { grid-column: span 3; }
+  #ask { display: grid; grid-template-columns: 1fr auto; gap: 0 .75rem; }
+  #ask > *:not(#question, [type="submit"]) { grid-column: 1 / -1; }
+  #ask [type="submit"] { width: auto; padding-inline: 2rem; }
 }
-@media (max-height: 26em) { .following #follow { display: none; } }
-#spoken { max-height: 30vh; box-sizing: border-box; overflow-y: auto; position: sticky; bottom: var(--controls, 0px); min-height: 3.2rem; margin: 0; padding: .75rem 1rem; font-size: 1.4rem; line-height: 1.35; color: #fff; background: var(--ink); }
-#spoken:empty { background: none; }
+@media (min-width: 64rem) and (min-height: 26em) {
+  :root { --sheet: 32px; }
+  main { display: grid; grid-template-columns: minmax(min(24rem, 40%), 38%) minmax(0, 1fr); }
+  header { position: sticky; top: 0; z-index: 3; display: flex; flex-direction: column; height: calc(100vh - var(--dock, 0px) + var(--sheet)); padding: 1.5rem 2.25rem calc(var(--sheet) + 1.25rem); overflow: hidden; }
+  h1 { font-size: clamp(2rem, 3.6vw, 3.5rem); }
+  header:has(#scan:not([hidden])) h1 { font-size: clamp(1.8rem, 2.6vw, 2.6rem); }
+  /* Without a picture of the page, the sign of Sumjho fills the violet side. */
+  header:not(:has(#scan:not([hidden])))::after { content: ""; flex: 1 1 0; min-height: 0; margin: 2.5rem -2.25rem calc(-1 * var(--sheet) - 1.25rem) 0; background: var(--sign) left 0 top 0 / auto max(26rem, 125%) no-repeat; }
+  body { padding-bottom: 0; }
+  #text { width: 100%; max-width: 54rem; margin: 0; padding: .75rem 3.5rem calc(3rem + var(--below, 0px)); }
+  #controls, #spoken { left: max(min(24rem, 40%), 38%); }
+  #spoken { padding-inline: 3.5rem; }
+  #controls { padding-inline: min(3.5rem, 4.2vw); }
+  /* The page of the book stands beside its text, and the mark on it moves along. */
+  #follow:has(#scan:not([hidden])), .following #follow:has(#scan:not([hidden])) { display: flex; position: static; flex: 1 1 0; min-height: 0; margin-top: .9rem; padding: 0; border-radius: 0; }
+  #scan { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+  #scan p { padding: 0 0 .25rem; }
+  #sheet, #scan.big #sheet { flex: 1 1 0; height: auto; min-height: 0; margin: 0; border-radius: var(--round); }
+  #follow-close { display: none !important; }
+  header:has(#scan.big) { width: min(62rem, 92vw); }
+  #scan.big #scan-size { --icon: var(--i-close); }
+}
+@media (prefers-reduced-motion: reduce) { #mark { transition: none; } }
 </style>
 </head>
 <body>
 <main>
-<header>
+<header class="violet">
+<div class="top">
 {{top}}
-<h1>{{heading}}</h1>
-</header>
-<div id="reader" role="group" aria-label="{{whole page}}" hidden>
-<button type="button" id="read">{{read}}</button>
-<button type="button" id="slower">{{slower}}</button>
-<button type="button" id="faster">{{faster}}</button>
-<button type="button" id="line-back">{{line back}}</button>
-<button type="button" id="line-next">{{line next}}</button>
-<button type="button" id="open-equation">{{open equation}}</button>
-</div>
-<h2 id="styles-title" hidden>{{styles title}}</h2>
-<div id="styles" role="group" aria-labelledby="styles-title">
+<p class="pick"><label for="styles">{{styles title}}</label>
+<span><select id="styles">
 {{styles}}
+</select></span></p>
 </div>
+{{book link}}
+<h1>{{heading}}</h1>
+<div id="reader" class="violet" role="group" aria-label="{{whole page}}" hidden>
+<button type="button" id="read"><span>{{read}}</span></button>
+<button type="button" id="slower"><span>{{slower}}</span></button>
+<button type="button" id="faster"><span>{{faster}}</span></button>
+<button type="button" id="line-back"><span>{{line back}}</span></button>
+<button type="button" id="line-next"><span>{{line next}}</span></button>
+<button type="button" id="open-equation"><span>{{open equation}}</span></button>
+<p id="now" aria-hidden="true" tabindex="-1" hidden></p>
+</div>
+<!-- Only for the eyes: everything on the picture is in the text too. -->
+<div id="follow" class="violet" aria-hidden="true">
+<div id="scan" hidden>
+<p><b id="scan-page"></b><button type="button" id="scan-size" tabindex="-1"></button><button type="button" id="follow-close" tabindex="-1"></button></p>
+<div id="sheet" tabindex="-1"><div id="paper"><img id="scan-picture" alt=""><div id="mark" hidden></div></div></div>
+</div>
+</div>
+</header>
+<div id="text">
+<div class="about-words">
 <p id="translated" hidden>{{translated}}</p>
 <p data-for="{{unchecked}}" data-ui="words not checked" hidden></p>
 <p id="untranslated" role="status" hidden></p>
-<p id="no-voice" hidden>{{no voice}}</p>
-<p id="voice-problem" hidden></p>
+</div>
+<p id="no-voice" class="note" hidden>{{no voice}}</p>
+<p id="voice-problem" class="note" hidden></p>
 <details>
 <summary><h2 id="help-title">{{help title}}</h2></summary>
 <ul id="help">
@@ -129,6 +275,7 @@ html { scroll-padding: 9rem 0 var(--controls, 0px); }
 <button type="button" data-key=" ">{{again}}</button>
 <button type="button" id="change" data-key="KeyB">{{change}}</button>
 <button type="button" id="ask-open" aria-expanded="false" aria-controls="ask">{{ask}}</button>
+<button type="button" id="controls-close"><span>{{close}}</span></button>
 <form id="ask" hidden>
 <p id="ask-note"></p>
 <button type="button" id="mic" aria-describedby="ask-note" hidden>{{start talking}}</button>
@@ -139,13 +286,6 @@ html { scroll-padding: 9rem 0 var(--controls, 0px); }
 </form>
 </div>
 {{foot}}
-<!-- Only for the eyes: everything on the picture is in the text too. -->
-<div id="follow" aria-hidden="true">
-<div id="scan" hidden>
-<p><b id="scan-page"></b><button type="button" id="scan-size" tabindex="-1">⤢</button><button type="button" id="follow-close" tabindex="-1">✕</button></p>
-<div id="sheet"><div id="paper"><img id="scan-picture" alt=""><div id="mark" hidden></div></div></div>
-</div>
-<p id="now" hidden></p>
 </div>
 <p id="spoken" role="status" aria-live="assertive" aria-atomic="true"></p>
 </main>
@@ -156,6 +296,7 @@ const equations = [...document.querySelectorAll(".equation")];
 const REPEAT_GAP_MS = 50;
 const LINE_GAP_MS = 300;
 const AGAIN_MS = 1500;
+const CHOOSING_MS = 700;
 const SLOW_RATE = 0.6;
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 // Our own texts in every style, and the ones in use now.
@@ -201,13 +342,14 @@ const heard = document.getElementById("heard");
 const CODES = {{codes}};
 const PRINTED = "{{printed}}";
 const SCRIPTS = { hi: /[\u0900-\u0963\u0966-\u097f]/, bn: /[\u0980-\u09ff]/, te: /[\u0c00-\u0c7f]/, ta: /[\u0b80-\u0bff]/ };
-const styles = [...document.querySelectorAll("#styles button")];
+const styleChoice = document.getElementById("styles");
+const styles = [...styleChoice.options].map((option) => option.value);
 const STYLE_KEY = "sumjho-style";
 const SPEED_KEY = "sumjho-speed";
 const trees = new Map(equations.map((element) => [element, JSON.parse(element.dataset.parts)]));
 const moves = new Map();
 const places = new Map();
-let style = styles[0].dataset.style;
+let style = styles[0];
 let current;
 let timer;
 let slowly = false;
@@ -224,6 +366,8 @@ let phoneStandsIn = false;
 const sounds = new Map();
 
 {{questions}}
+
+{{shown part}}
 
 const isOn = (button) => button.getAttribute("aria-pressed") === "true";
 // The page itself says the text, so the screen reader must not say it too.
@@ -262,11 +406,15 @@ function quiet() {
   clearTimeout(timer);
 }
 
+// A voice needs a capital A to say the letter a. On the screen it stands as in the book.
+const asPrinted = (text) => /A/.test(lines[lineNow].element.textContent)
+  ? text : text.replace(/(?<![A-Za-z])A(?![A-Za-z])/g, "a");
+
 // Only shown, because the screen reader already reads it or another voice does.
 function show(text) {
   spoken.setAttribute("aria-live", "off");
   spoken.lang = languageOf(text);
-  spoken.textContent = text;
+  spoken.textContent = asPrinted(text);
 }
 
 // Only one voice speaks: the recorded one, the one on the phone or the screen reader.
@@ -493,10 +641,10 @@ function readFrom(index) {
   quiet();
   const { element, said } = lines[index];
   const text = textIn(said);
+  document.body.classList.toggle("following", isFollowing);
   moveTo(index);
   showNow();
   now.hidden = false;
-  document.body.classList.toggle("following", isFollowing);
   leaveRoomBelow();
   element.scrollIntoView({ block: "center" });
   spoken.textContent = "";
@@ -516,7 +664,7 @@ function readFrom(index) {
 }
 
 function showNow() {
-  now.textContent = textIn(lines[lineNow].said);
+  now.textContent = asPrinted(textIn(lines[lineNow].said));
   now.lang = languageOf(now.textContent);
 }
 
@@ -563,6 +711,7 @@ function startReading(index) {
   }
   usePageVoice();
   dropClip();
+  if (current) showPart(current, treeOf(current), []);
   controls.hidden = true;
   readFrom(Math.min(Math.max(index, 0), lines.length - 1));
 }
@@ -599,7 +748,7 @@ document.getElementById("open-equation").addEventListener("click", () => {
   usePageVoice();
   last.focus();
   last.click();
-  // Up under the buttons, or its own text at the bottom could cover it.
+  // Up, or its own text at the bottom could cover it.
   last.scrollIntoView({ block: "start" });
 });
 // Going to another page of a book also moves the reading there.
@@ -610,20 +759,60 @@ document.querySelector("nav")?.addEventListener("click", (event) => {
   moveTo(lineOf(document.getElementById(target).firstElementChild));
 });
 
+// The same word is short in one language and long in another, and the text can be very big.
+// So the first layout is taken in which every word fits into its button.
+function layOut(bar, layouts) {
+  const isTooWide = (element) => element.scrollWidth > element.clientWidth;
+  const read = document.getElementById("read");
+  layouts.some((layout) => {
+    bar.dataset.layout = layout;
+    const isLow = layout !== "row" || read.offsetHeight < 5.5 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+    return isLow && !isTooWide(bar) && ![...bar.children].some(isTooWide);
+  });
+}
+
+// Nothing at the bottom may cover the text, or each other: the player, above it the open
+// equation or the picture of the page, and on top the words that are said.
 function leaveRoomBelow() {
-  const covers = getComputedStyle(controls).position === "fixed";
-  // Beside the text the picture of the page covers nothing of it.
-  const isBelow = follow.offsetWidth === document.documentElement.clientWidth;
-  const height = Math.max(covers ? controls.offsetHeight : 0, isBelow ? follow.offsetHeight : 0);
-  document.documentElement.style.setProperty("--controls", `${height}px`);
+  reader.classList.toggle("round", !now.hidden || !controls.hidden);
+  layOut(reader, ["row", "rows", "rows plain"]);
+  layOut(controls, ["row", "rows", "rows plain", "rows plain pairs"]);
+  const root = document.documentElement.style;
+  const covers = (element) => element.offsetHeight && getComputedStyle(element).position === "fixed";
+  const highest = (elements) => innerHeight
+    - Math.min(innerHeight, ...elements.filter(covers).map((one) => one.getBoundingClientRect().top));
+  root.setProperty("--dock", `${highest([reader])}px`);
+  const under = highest([reader, controls, follow]);
+  root.setProperty("--under", `${under}px`);
+  root.setProperty("--below", `${spoken.textContent ? highest([reader, controls, follow, spoken]) : under}px`);
+  if (!controls.hidden) current.scrollIntoView({ block: "nearest" });
 }
 const bottom = new ResizeObserver(leaveRoomBelow);
-bottom.observe(controls);
-bottom.observe(follow);
+[reader, controls, follow, spoken].forEach((element) => bottom.observe(element));
+window.addEventListener("resize", leaveRoomBelow);
+
+// Back to the text. The focus stays on the equation, which is not said once more.
+let isClosing = false;
+function closeControls() {
+  quiet();
+  dropClip();
+  controls.hidden = true;
+  spoken.textContent = "";
+  current.classList.remove("current");
+  showPart(current, treeOf(current), []);
+  isClosing = true;
+  current.focus();
+  isClosing = false;
+}
+document.getElementById("controls-close").addEventListener("click", closeControls);
 
 controls.addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (button?.dataset.key) moves.get(current)[button.dataset.key]();
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !controls.hidden) closeControls();
 });
 
 async function openAsk(isOpen) {
@@ -640,7 +829,9 @@ async function openAsk(isOpen) {
 }
 askOpen.addEventListener("click", () => openAsk(askForm.hidden));
 askForm.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") openAsk(false);
+  if (event.key !== "Escape") return;
+  event.stopPropagation();
+  openAsk(false);
 });
 askForm.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -707,6 +898,7 @@ equations.forEach((element, number) => {
   function go(steps) {
     path = steps;
     choices = [];
+    showPart(element, at([]), path);
     say(at(path).text);
   }
 
@@ -754,7 +946,9 @@ equations.forEach((element, number) => {
   element.addEventListener("focus", () => {
     path = [];
     choices = [];
+    showPart(element, at([]), path);
     moveTo(lineOf(element));
+    if (isClosing) return;
     const { text } = treeOf(element);
     if (slowly || pageSays(text)) {
       say(text);
@@ -883,7 +1077,7 @@ function setLanguage(element, code) {
 function useStyle(chosen) {
   const goesOn = isReading;
   style = chosen;
-  styles.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.style === style)));
+  styleChoice.value = style;
   quiet();
   spoken.textContent = "";
   showWords();
@@ -897,10 +1091,10 @@ function useStyle(chosen) {
 // Only a style with every equation recorded counts, so the voice does not keep changing.
 const isRecorded = (name) => (isLive() || equations.length > 0)
   && equations.every((element) => canPlay(trees.get(element)[name].text));
-const recorded = () => styles.map((button) => button.dataset.style).find(isRecorded);
+const recorded = () => styles.find(isRecorded);
 const isReadable = (name) => lines.every(({ said }) => canPlay(textIn(said, name)))
   && (!equations.length || isRecorded(name));
-const readable = () => styles.map((button) => button.dataset.style).find(isReadable);
+const readable = () => styles.find(isReadable);
 const phoneCanRead = (name) => lines.every(({ said }) => ownVoice(languageOf(textIn(said, name), name)));
 
 function offerVoices() {
@@ -956,11 +1150,14 @@ slower.addEventListener("click", () => changeSpeed(-1));
 faster.addEventListener("click", () => changeSpeed(1));
 useSpeed(Number(remembered(SPEED_KEY) ?? 1));
 
-styles.forEach((button) => button.addEventListener("click", () => {
-  useStyle(button.dataset.style);
+let wordsTimer;
+styleChoice.addEventListener("change", () => {
+  useStyle(styleChoice.value);
   remember();
-  askForWords();
-}));
+  // The arrow keys go through the list one by one, and only the last one is wanted.
+  clearTimeout(wordsTimer);
+  wordsTimer = setTimeout(askForWords, CHOOSING_MS);
+});
 function chooseVoice(chosen, turnOn) {
   hasChosenVoice = true;
   if (turnOn && chosen === voice && !isRecorded(style)) {
@@ -978,7 +1175,7 @@ function chooseVoice(chosen, turnOn) {
 // Coming back to this page, or after a change in another tab, it follows the last choice.
 const followChoice = () => {
   const now = remembered(STYLE_KEY);
-  if (now !== style && styles.some((button) => button.dataset.style === now)) {
+  if (now !== style && styles.includes(now)) {
     useStyle(now);
     askForWords();
   }
@@ -986,7 +1183,7 @@ const followChoice = () => {
 window.addEventListener("pageshow", ({ persisted }) => persisted && followChoice());
 window.addEventListener("storage", ({ key }) => key === STYLE_KEY && followChoice());
 const last = remembered(STYLE_KEY);
-useStyle(styles.some((button) => button.dataset.style === last) ? last : recorded() ?? style);
+useStyle(styles.includes(last) ? last : recorded() ?? style);
 // The book's page has asked already, but a bookmark or a reload leads straight to here.
 askForWords();
 </script>

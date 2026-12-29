@@ -65,7 +65,7 @@ def test_every_chapter_has_a_cover_before_it_is_read(books, sent):  # noqa: F811
     for number in (1, 2):
         with Image.open(io.BytesIO(books.cover(code, number))) as picture:
             assert picture.format == "JPEG" and max(picture.size) <= COVER_SIDE
-        assert f"/books/{code}/{number}/cover.jpg" in books.book_page(code)
+    assert f"/books/{code}/1/cover.jpg" in books.book_page(code)
     with pytest.raises(KeyError):
         books.cover(code, 3)
     assert sent == []
@@ -75,7 +75,7 @@ def test_the_list_of_chapters_says_which_one_opens_at_once(books):  # noqa: F811
     from sumjho.library import Upload
 
     code = books.add([Upload("a.pdf", pdf_of(20))], "hi")
-    ready = 'data-ui="and ready"'
+    ready = '<mark data-ui="ready">'
     assert ready not in books.book_page(code)
     finish(books, code, 1)
     assert books.book_page(code).count(ready) == 1

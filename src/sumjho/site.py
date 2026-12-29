@@ -6,9 +6,7 @@ import shutil
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from PIL import Image, ImageDraw
-
-from sumjho import app_texts
+from sumjho import app_texts, brand
 from sumjho.audio import audio_name
 from sumjho.document import Block, equations_in
 from sumjho.languages import LANGUAGES
@@ -18,11 +16,12 @@ from sumjho.translation import Translations
 
 FILES = Path(__file__).with_name("site_files")
 ICON_SIZES = (192, 512)
-ICON_YELLOW = "#ffc400"
-ICON_INK = "#17124a"
-HEAD = """<link rel="manifest" href="../manifest.webmanifest">
+# A phone may cut the icon to a circle, so this one keeps the plus away from its corner.
+MASKABLE = 0.56
+HEAD = f"""<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../icon-192.png">
-<meta name="theme-color" content="#ffc400">
+<meta name="theme-color" content="{brand.VIOLET}">
 <link rel="stylesheet" href="../site.css">
 <script src="../app.js" defer></script>"""
 
@@ -64,16 +63,6 @@ def _credit(page: SitePage, language: Language) -> str:
     )
 
 
-def _icon(size: int) -> Image.Image:
-    """An equals sign, inside the middle part that phones never crop."""
-    icon = Image.new("RGB", (size, size), ICON_YELLOW)
-    draw = ImageDraw.Draw(icon)
-    for top in (0.36, 0.54):
-        box = [size * 0.27, size * top, size * 0.73, size * (top + 0.1)]
-        draw.rounded_rectangle(box, radius=size * 0.03, fill=ICON_INK)
-    return icon
-
-
 def language_of(page: SitePage, translations: dict[str, Translations]) -> Language:
     known = translations.get(page.language, {})
     return replace(LANGUAGES[page.language], translations=known)
@@ -108,11 +97,12 @@ def _names(page: SitePage, translations: dict[str, Translations]) -> str:
 def _manifest() -> str:
     icons = [
         {
-            "src": f"icon-{size}.png",
+            "src": f"{name}-{size}.png",
             "sizes": f"{size}x{size}",
             "type": "image/png",
-            "purpose": "any maskable",
+            "purpose": purpose,
         }
+        for name, purpose in (("icon", "any"), ("maskable", "maskable"))
         for size in ICON_SIZES
     ]
     manifest = {
@@ -122,8 +112,8 @@ def _manifest() -> str:
         "start_url": "./",
         "scope": "./",
         "display": "standalone",
-        "background_color": "#ffffff",
-        "theme_color": ICON_YELLOW,
+        "background_color": brand.VIOLET,
+        "theme_color": brand.VIOLET,
         "icons": icons,
     }
     return json.dumps(manifest, ensure_ascii=False, indent=2)
@@ -140,19 +130,21 @@ def _home(
         if all(page.language != language.code for page in SITE_PAGES):
             continue
         items = "\n".join(
-            f'<li><a href="{page.name}/" {_names(page, translations)}>'
+            f'<li><div class="about"><a href="{page.name}/" {_names(page, translations)}>'
             f"{html.escape(page.title)}</a> "
             f"<span {app_texts.asks('equations count', count=count)}>"
-            f"{app_texts.text('equations count', count=count)}</span></li>"
+            f"{app_texts.text('equations count', count=count)}</span></div></li>"
             for page in SITE_PAGES
             if page.language == language.code
             for count in [len(equations_in(readings[page.name]))]
         )
         groups.append(
             f'<section lang="{language.code}"><h3>{language.name}</h3>\n'
-            f'<ul class="pages">\n{items}\n</ul></section>'
+            f'<ul class="rows">\n{items}\n</ul></section>'
         )
-    template = app_texts.with_texts((FILES / "home.html").read_text(encoding="utf-8"))
+    template = app_texts.with_texts(
+        brand.dressed((FILES / "home.html").read_text(encoding="utf-8"))
+    )
     return template.replace("{{pages}}", "\n".join(groups)).replace(
         "{{voiceAt}}", json.dumps(voice_at)
     )
@@ -176,13 +168,17 @@ def build_site(
     folder.mkdir(parents=True, exist_ok=True)
     for page in SITE_PAGES:
         blocks, language = readings[page.name], language_of(page, translations or {})
-        link = f'<a href="../" data-ui="all pages">{language.page["all pages"]}</a>'
+        name = language.page["all pages"]
+        home = (
+            f'<a class="home" href="../" aria-label="{name}" data-ui-label="all pages">'
+            f"{brand.LOGO}</a>"
+        )
         text = reader_page(
             page.title,
             [blocks],
             _copy_audio(page, blocks, language, audio, folder),
             head=HEAD,
-            top=f"<p>{link}</p>",
+            top=home,
             foot=_credit(page, language),
             ask_at="../question",
             voice_at=voice_at,
@@ -195,8 +191,9 @@ def build_site(
     )
     (folder / "manifest.webmanifest").write_text(_manifest(), encoding="utf-8")
     (folder / "language.js").write_text(app_texts.script(), encoding="utf-8")
-    for name in ("app.js", "sw.js", "site.css", "scan.jpg", "chapters.css"):
+    for name in ("app.js", "sw.js", "site.css"):
         shutil.copyfile(FILES / name, folder / name)
     shutil.copytree(FILES / "fonts", folder / "fonts", dirs_exist_ok=True)
     for size in ICON_SIZES:
-        _icon(size).save(folder / f"icon-{size}.png")
+        brand.icon(size).save(folder / f"icon-{size}.png")
+        brand.icon(size, MASKABLE).save(folder / f"maskable-{size}.png")

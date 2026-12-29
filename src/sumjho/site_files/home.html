@@ -4,143 +4,150 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" data-ui-content="description">
-<meta name="theme-color" content="#ffc400">
+<meta name="theme-color" content="#5b34b5">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="site.css">
-<title>Sumjho</title>
+<title data-ui="home page title"></title>
 <style>
-* { box-sizing: border-box; }
-body { margin: 0; font: 500 1.25rem/1.55 Anek, "Nirmala UI", "Noto Sans Devanagari", sans-serif; color: var(--ink); background: var(--paper); overflow-wrap: anywhere; }
-.in { max-width: 64rem; margin: 0 auto; padding: 0 1.25rem; }
-a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 2px; }
-a:focus-visible, button:focus-visible { outline: 4px solid var(--ink); outline-offset: 4px; }
-.hero { background: var(--yellow); padding: 1.25rem 0 2rem; }
-.name { margin: 0; font-size: 1.5rem; font-weight: 800; }
-h1 { margin: 1.25rem 0 0; font-size: clamp(3.1rem, 14.5vw, 7rem); font-weight: 800; line-height: 1.02; letter-spacing: -.01em; }
-[hidden] { display: none !important; }
-#own { margin-top: 1.75rem; }
-#own label, #own button { font: inherit; }
-.choose { display: grid; border: 3px solid var(--ink); background: var(--ink); gap: 3px; }
-.choose label, #start { display: flex; align-items: center; min-height: 5rem; padding: .75rem 1.1rem; background: #fff; cursor: pointer; }
-.choose b { display: block; font-size: 1.55rem; font-weight: 800; line-height: 1.25; }
-.choose input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.choose label:has(:focus-visible) { outline: 4px solid var(--ink); outline-offset: 4px; }
-i { font-style: normal; }
-.app-language { display: flex; align-items: center; gap: .75rem; margin: 1rem 0; }
-.app-language select { min-height: 48px; padding: .25rem .75rem; border: 3px solid var(--ink); border-radius: 0; color: inherit; background: #fff; font: inherit; }
-#tray { margin: 1rem 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: .75rem; }
-#tray img { display: block; width: 100%; aspect-ratio: 3/4; object-fit: cover; border: 3px solid var(--ink); }
-#tray button { width: 100%; min-height: 48px; border: 3px solid var(--ink); border-top: 0; color: #fff; background: var(--ink); }
-#start { width: 100%; margin-top: 1rem; border: 3px solid var(--ink); color: #fff; background: var(--ink); font-size: 1.5rem !important; font-weight: 800; }
-#own-status { margin: 1rem 0 0; font-size: 1.35rem; font-weight: 700; }
-#mine ul { margin: 0; padding: 0; list-style: none; }
-#mine ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1rem; }
-#mine a { display: grid; grid-template-columns: 5.5rem 1fr; gap: 1rem; align-items: center; height: 100%; border: 3px solid var(--ink); text-decoration: none; }
-#mine a:hover { background: var(--yellow); }
-#mine img { display: block; width: 100%; height: 7.25rem; object-fit: cover; object-position: top; border-right: 3px solid var(--ink); background: #f4f3f8; }
-#mine b { display: block; font-size: 1.35rem; font-weight: 800; line-height: 1.25; }
-#mine a span { padding: .5rem .75rem .5rem 0; }
-.drop { display: none; margin: .75rem 0 0; font-weight: 600; }
-@media (hover: hover) and (min-width: 50rem) { .drop { display: block; } }
-.dropping .choose { outline: 5px dashed var(--ink); outline-offset: 6px; }
-.dropping .choose label { background: #fff3c4; }
-#own.busy .choose { opacity: .55; pointer-events: none; }
-#own.busy #own-status::after { content: ""; display: block; height: .6rem; margin-top: .75rem; border: 3px solid var(--ink); background: linear-gradient(90deg, var(--ink) 35%, #fff 0) 0 0 / 200% 100%; animation: wait 1.4s linear infinite; }
-@keyframes wait { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-@media (prefers-reduced-motion: reduce) { #own.busy #own-status::after { animation: none; } }
-.hero math { display: block; margin: 2rem 0 1.25rem; font-size: clamp(2.1rem, 10vw, 4.5rem); }
-.hero math .on { color: var(--yellow); background: var(--ink); }
-#said { min-height: 5.6rem; margin: 0; padding: .8rem 1rem; color: #fff; background: var(--ink); font-size: 1.4rem; line-height: 1.4; }
-#play { display: grid; grid-template-columns: 5rem 1fr; align-items: stretch; width: 100%; min-height: 5rem; padding: 0; border: 3px solid var(--ink); color: var(--ink); background: #fff; font: inherit; font-size: 1.6rem; font-weight: 800; text-align: start; touch-action: manipulation; }
-#play span { align-self: center; padding: .25rem 1rem; }
-#play::before { content: ""; border-right: 3px solid var(--ink); background: repeating-linear-gradient(90deg, var(--ink) 0 6px, transparent 6px 15px) center / 51px 3rem no-repeat var(--yellow); }
-#play.on::before { background: radial-gradient(circle, var(--ink) 5px, transparent 5.8px) center / 17px 17px var(--yellow); }
-h2 { margin: 0 0 1rem; font-size: clamp(2rem, 8vw, 3.25rem); font-weight: 800; line-height: 1.1; }
-.path { display: grid; grid-template-columns: 2.5rem 1fr; gap: 1.25rem; margin: 3rem 0; }
-.path::before { content: ""; background: repeating-linear-gradient(90deg, var(--ridge) 0 4px, transparent 4px 10px) center / 34px 100% no-repeat var(--yellow); }
-.path img { display: block; width: 100%; border: 1px solid #8c8aa3; }
-.path p { margin: 0 0 .5rem; }
-.path blockquote { margin: 1.5rem 0 0; font-size: 1.45rem; font-weight: 700; line-height: 1.45; }
-.books { padding: 2.5rem 0; color: #fff; background: var(--ink); }
-.books section { display: grid; gap: .25rem 2rem; padding: 1.25rem 0; border-top: 2px solid #6d69a0; }
-.books h3 { margin: 0; color: var(--yellow); font-size: 2.1rem; font-weight: 800; line-height: 1.2; }
-.pages { margin: 0; padding: 0; list-style: none; }
-.pages li { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
-.pages a { flex: 1; padding: .6rem 0; min-height: 48px; font-size: 1.3rem; font-weight: 600; line-height: 1.35; }
-.pages span { flex: none; color: #cfcde6; font-size: 1.05rem; }
-.books a:focus-visible { outline-color: var(--yellow); }
-.how { padding-top: 3rem; padding-bottom: 3rem; }
-.how ul { margin: 0 0 3rem; padding-left: 1.25rem; }
-.how li { margin-bottom: .75rem; }
-.how li::marker { color: var(--ridge); }
-.how p { max-width: 60ch; }
-#mine { margin-top: 3rem; }
-@media (min-width: 50rem) {
-  .choose { grid-template-columns: 1fr 1fr; }
-  .hero { padding-bottom: 3.5rem; }
-  .demo { display: grid; grid-template-columns: 1fr 1fr; gap: 0 3rem; align-items: center; }
-  .demo math { grid-row: span 2; }
-  .books section { grid-template-columns: 14rem 1fr; }
-  .path { grid-template-columns: 4rem minmax(0, 44rem); }
+{{look}}
+html { scroll-behavior: smooth; }
+.in { width: min(100%, 80rem); margin: 0 auto; padding: 0 min(1.25rem, 6vw); }
+/* Each part of the page is a sheet that lies on the one before it. */
+.sheet { position: relative; margin-top: calc(-1 * var(--sheet)); padding: 2.5rem 0 calc(3rem + var(--sheet)); border-radius: var(--sheet) var(--sheet) 0 0; }
+.sheet h2 { font-size: min(clamp(2rem, 5vw, 3.25rem), var(--longest, 3.25rem)); }
+.light { background: var(--lavender); }
+
+.hero { padding: 1rem 0 calc(2.25rem + var(--sheet)); }
+.hero .app { justify-content: flex-end; margin-bottom: 1rem; }
+.hero .logo { width: min(17rem, 100%); height: auto; }
+h1 { margin-top: .9rem; white-space: pre-line; font-size: clamp(1.6rem, 7.5vw, 3.4rem); }
+:lang(ta) h1 { font-size: min(clamp(1.6rem, 7.5vw, 3.4rem), 8vw); }
+#own, #ready-first { margin-top: 1.5rem; }
+.upload { --icon: var(--i-upload); position: relative; min-height: 5rem; font-size: min(1.6rem, 8.5vw); }
+.upload::after, #start::after { width: min(2rem, 9vw); height: min(2rem, 9vw); }
+.upload input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.upload:has(:focus-visible) { outline: 4px solid var(--lime); outline-offset: 4px; }
+.upload.less:has(:focus-visible) { outline-color: var(--lavender); }
+.hint { margin: .75rem 0 0; font-size: 1.1rem; }
+.dropping .upload { outline: 5px dashed var(--lime); outline-offset: 6px; }
+#tray { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: .75rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+#tray:empty { display: none; }
+#tray img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; object-position: top; border-radius: var(--round) var(--round) 0 0; background: var(--lavender); }
+#tray button { width: 100%; min-height: 48px; border-radius: 0 0 var(--round) var(--round); color: var(--violet); background: var(--lavender); font-weight: 700; }
+#tray button:hover { background: var(--lime); }
+#start { --icon: var(--i-play); margin-bottom: 1rem; min-height: 5rem; font-size: min(1.6rem, 8.5vw); }
+#own-status { margin: 1rem 0 0; padding: 1rem 1.25rem; border-radius: var(--round); color: var(--violet); background: var(--lavender); font-size: 1.3rem; font-weight: 700; line-height: 1.4; }
+#own-status:empty { display: none; }
+#own.busy .upload, #own.busy #start, #own.busy .hint, #own.busy #tray { display: none; }
+#own.busy #own-status { font-size: 1.6rem; }
+#own.busy #own-status::after { content: ""; display: block; height: .8rem; margin-top: .9rem; border-radius: 99px; background: linear-gradient(90deg, var(--violet) 40%, #0000 0) 0 0 / 250% 100%; animation: wait 1.6s linear infinite; }
+@keyframes wait { from { background-position: 165% 0; } to { background-position: 0 0; } }
+
+/* A piece of the reading page, to be heard before anything is uploaded. */
+.demo { container-type: inline-size; display: flex; flex-direction: column; margin-top: 2.5rem; border-radius: var(--sheet); color: var(--violet); background: var(--lavender); }
+.demo math { margin: auto; padding: 2.5rem 0 1.75rem; font-size: min(9.6cqw, 3.4rem); }
+.demo math .on { border-radius: 8px; background: var(--lime); box-shadow: 0 .06em 0 .04em var(--lime); }
+#said { min-height: 5.4rem; margin: 0; padding: 0 1.5rem; font-size: 1.3rem; font-weight: 700; line-height: 1.35; text-align: center; }
+#play { display: flex; align-items: center; justify-content: center; gap: min(.9rem, 3vw); margin: .5rem min(1.25rem, 4vw) 1.5rem; padding: 0; border-radius: 99px; font-size: min(1.3rem, 8cqi); font-weight: 800; text-align: start; }
+#play i { flex: none; display: grid; place-items: center; width: min(4.1rem, 20cqi); height: min(4.1rem, 20cqi); border-radius: 50%; color: var(--lime); background: var(--violet); }
+#play i::before { width: min(1.8rem, 9cqi); height: min(1.8rem, 9cqi); --icon: var(--i-play); }
+#play.on i::before { --icon: var(--i-pause); }
+#play:hover i { color: var(--violet); background: var(--lime); }
+#play:focus-visible, .light :focus-visible { outline-color: var(--violet); }
+.demo :focus-visible { outline-color: var(--violet); }
+
+.rows { margin: 1.25rem 0 0; padding: 0; list-style: none; }
+.rows li { position: relative; display: flex; align-items: center; gap: min(1rem, 4vw); min-height: 5rem; padding: .75rem 0; border-top: 2px solid; }
+.rows .number { flex: none; min-width: min(2.25rem, 10vw); font-size: min(2.4rem, 11vw); font-weight: 800; line-height: 1; }
+.rows img { flex: none; width: min(3.5rem, 15vw); aspect-ratio: 7/9; object-fit: cover; object-position: top; border: 2px solid; border-radius: 8px; }
+.rows .about { flex: 1; min-width: 0; line-height: 1.3; }
+.rows a { display: block; font-size: min(1.35rem, 8.5vw); font-weight: 700; text-decoration: none; }
+/* The whole row is the link. */
+.rows a::after { content: ""; position: absolute; inset: 0; border-radius: var(--round); }
+.rows a:focus-visible { outline: none; }
+.rows a:focus-visible::after { outline: 4px solid; outline-offset: 2px; }
+.rows li::after { content: ""; flex: none; width: min(1.6rem, 8vw); height: min(1.6rem, 8vw); background: currentColor; mask: var(--i-play) center / contain no-repeat; -webkit-mask: var(--i-play) center / contain no-repeat; }
+.rows li:has(a:hover) a { text-decoration: underline; text-decoration-thickness: 3px; }
+
+.languages section { display: grid; gap: 0 3rem; margin-top: 2.25rem; }
+.languages h3 { color: var(--lime); font-size: clamp(2.5rem, 7vw, 4.25rem); }
+.languages .rows { margin-top: .75rem; }
+
+.help { display: grid; gap: 3rem; }
+.help ol { margin: 1.25rem 0 0; padding: 0; list-style: none; counter-reset: step; }
+.help li { display: flex; gap: 1rem; padding: .9rem 0; border-top: 2px solid; counter-increment: step; }
+.help li::before { content: counter(step); flex: none; min-width: 2.25rem; font-size: 2.4rem; font-weight: 800; line-height: 1; }
+.help p { margin: 1.25rem 0 0; }
+
+@media (min-width: 60rem) {
+  :root { --sheet: 40px; }
+  .in { padding: 0 3rem; }
+  :lang(ta) h1 { font-size: min(3.1rem, 3.9vw); }
+  .sheet { padding-top: 4rem; }
+  .hero { display: flex; flex-direction: column; min-height: min(100vh - 1.5rem, 58rem); padding-top: 1.25rem; }
+  .hero .in:last-child { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 4.5rem; align-items: center; flex: 1; }
+  .hero .app { justify-content: flex-end; margin-bottom: 1rem; }
+.hero .logo { width: min(100%, 31rem); }
+  .demo { align-self: stretch; margin: .5rem 0 0; min-height: 26rem; max-height: 36rem; }
+  .demo math { font-size: min(clamp(3.4rem, 5vw, 4.4rem), 11.5cqi); }
+  #mine ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 4rem; }
+  .languages section { grid-template-columns: 17rem 1fr; margin-top: 2.75rem; }
+  .help { grid-template-columns: 1.2fr 1fr; gap: 5rem; }
 }
 </style>
 <script src="app.js" defer></script>
 </head>
 <body>
 <main>
-<div class="hero"><div class="in">
-<p class="name">Sumjho</p>
-<p class="app-language"><label for="app-language" data-ui="app language"></label>
-<select id="app-language" data-language-choice></select></p>
-<h1 data-ui="slogan"></h1>
+<div class="hero violet">
+<div class="in"><p class="pick app"><label for="app-language" data-ui="app language"></label>
+<span><select id="app-language" data-language-choice></select></span></p></div>
+<div class="in">
+<div>
+{{logo}}
+<h1 data-ui="slogan in two lines"></h1>
 <form id="own" hidden>
-<div class="choose">
-<label><input id="pdf" type="file" accept="application/pdf,.pdf" multiple><span><b data-ui="choose pdf"></b> <i data-ui="pdf is split"></i></span></label>
-<label><input id="photos" type="file" accept="image/jpeg,image/png" multiple><span><b data-ui="choose photos"></b> <i data-ui="many photos"></i></span></label>
-</div>
-<p class="drop" data-ui="drop files"></p>
-<p data-ui="language is found"></p>
 <ol id="tray"></ol>
-<button id="start" type="submit" data-ui="start reading" hidden></button>
+<button id="start" class="go" type="submit" data-ui="start reading" hidden></button>
+<label class="go upload"><span id="choose" data-ui="choose files"></span><input id="files" type="file" accept="application/pdf,.pdf,image/jpeg,image/png" multiple></label>
+<p class="hint" data-ui="what to choose"></p>
 <p id="own-status" role="status"></p>
 </form>
+<a id="ready-first" class="go" href="#ready" data-ui="hear ready pages"></a>
+</div>
 <div class="demo">
 <math aria-hidden="true"><mrow id="whole"><mi id="left">x</mi><mo>=</mo><mfrac><mrow id="top"><mo>−</mo><mi>b</mi><mo>±</mo><msqrt><mrow id="root" class="on"><msup><mi>b</mi><mn>2</mn></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></mrow></msqrt></mrow><mrow id="bottom"><mn>2</mn><mi>a</mi></mrow></mfrac></mrow></math>
 <p id="said" role="status" data-ui="example root"></p>
-<button id="play" type="button"><span data-ui="hear example"></span></button>
+<button id="play" type="button"><i class="icon" aria-hidden="true"></i><span data-ui="hear example"></span></button>
 </div>
-</div></div>
-<div class="in">
-<section id="mine" hidden>
-<h2 data-ui="my books"></h2>
-<ul></ul>
-</section>
-<div class="path"><div>
-<h2 data-ui="print that speaks"></h2>
-<p data-ui="scan of a book"></p>
-<img src="scan.jpg" width="900" height="313" data-ui-alt="scan picture">
-<blockquote data-ui="scan is heard"></blockquote>
-<p><a href="p4/" data-ui="open that page"></a></p>
-</div></div>
 </div>
-<div class="books"><div class="in">
-<h2 data-ui="ready pages"></h2>
+</div>
+<section id="mine" class="sheet light" aria-labelledby="mine-title" hidden><div class="in">
+<h2 id="mine-title" data-ui="my books"></h2>
+<ul class="rows"></ul>
+</div></section>
+<section id="ready" class="sheet violet languages" aria-labelledby="ready-title"><div class="in">
+<h2 id="ready-title" data-ui="ready pages"></h2>
 {{pages}}
-</div></div>
-<div class="in how">
-<h2 data-ui="on a phone"></h2>
-<ul>
-<li data-ui="listen to all"></li>
-<li data-ui="listen inside"></li>
-<li data-ui="keep on phone"></li>
-<li data-ui="without internet"></li>
-</ul>
+</div></section>
+<section id="help" class="sheet light" data-ui-label="help"><div class="in help">
+<div>
+<h2 data-ui="how to listen"></h2>
+<ol>
+<li><span data-ui="listen to all"></span></li>
+<li><span data-ui="listen inside"></span></li>
+<li><span data-ui="keep on phone"></span></li>
+<li><span data-ui="without internet"></span></li>
+</ol>
+</div>
+<div>
 <h2 data-ui="still to do"></h2>
 <p data-ui="not checked yet"></p>
 <p data-ui="about"></p>
 </div>
+</div></section>
 </main>
 <script src="language.js"></script>
 <script>
@@ -149,6 +156,7 @@ const own = document.getElementById("own");
 const tray = document.getElementById("tray");
 const start = document.getElementById("start");
 const ownStatus = document.getElementById("own-status");
+const chosen = document.getElementById("files");
 let photos = [];
 
 async function findServer() {
@@ -159,23 +167,27 @@ async function findServer() {
     return;
   }
   own.hidden = false;
+  document.getElementById("ready-first").hidden = true;
   document.getElementById("mine").hidden = !books.length;
-  document.querySelector("#mine ul").append(...books.map(({ id, names, chapters }) => {
+  document.querySelector("#mine ul").append(...books.map(({ id, names, chapters }, index) => {
     const item = document.createElement("li");
-    const link = document.createElement("a");
-    link.href = `books/${id}/`;
+    const number = document.createElement("span");
+    number.className = "number";
+    number.ariaHidden = "true";
+    number.textContent = index + 1;
     const cover = document.createElement("img");
     cover.src = `books/${id}/1/cover.jpg`;
     cover.alt = "";
     cover.loading = "lazy";
-    const words = document.createElement("span");
-    const name = document.createElement("b");
-    const count = document.createElement("i");
-    appLanguage.showOwn(name, names);
+    const about = document.createElement("div");
+    about.className = "about";
+    const link = document.createElement("a");
+    link.href = `books/${id}/`;
+    const count = document.createElement("span");
+    appLanguage.showOwn(link, names);
     appLanguage.show(count, "chapters count", { count: chapters });
-    words.append(name, count);
-    link.append(cover, words);
-    item.append(link);
+    about.append(link, count);
+    item.append(number, cover, about);
     return item;
   }));
 }
@@ -200,7 +212,7 @@ async function send(files) {
   own.classList.remove("busy");
   start.disabled = false;
   // A disabled button loses the focus, and then a keyboard starts at the top again.
-  (photos.length ? start : document.getElementById("pdf")).focus();
+  (photos.length ? start : chosen).focus();
 }
 
 function showTray() {
@@ -217,19 +229,22 @@ function showTray() {
     remove.addEventListener("click", () => {
       photos.splice(number, 1);
       showTray();
-      (tray.querySelectorAll("button")[number] ?? document.getElementById("photos")).focus();
+      (tray.querySelectorAll("button")[number] ?? chosen).focus();
     });
     item.append(picture, remove);
     return item;
   }));
+  // The next thing to do is the bright button, and only one is bright.
   start.hidden = !photos.length;
+  chosen.parentElement.classList.toggle("less", photos.length > 0);
+  appLanguage.show(document.getElementById("choose"), photos.length ? "more photos" : "choose files");
   appLanguage.show(ownStatus, photos.length ? "pictures chosen" : "", { count: photos.length });
 }
 
 // Chapters that were saved as separate files go in the order of their names.
 const inOrder = (files) => [...files].sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }));
-function take(chosen) {
-  const files = inOrder(chosen);
+function take(list) {
+  const files = inOrder(list);
   if (!files.length || own.classList.contains("busy")) return;
   const isPdf = (file) => file.type === "application/pdf" || /\.pdf$/i.test(file.name);
   const isPhoto = (file) => /^image\/(jpeg|png)$/.test(file.type);
@@ -243,14 +258,12 @@ function take(chosen) {
     appLanguage.show(ownStatus, isKnown ? "not together" : "wrong files");
   }
 }
-for (const id of ["pdf", "photos"]) {
-  document.getElementById(id).addEventListener("change", ({ target }) => {
-    const files = [...target.files];
-    target.value = "";
-    take(files);
-  });
-}
-// A file dropped beside the boxes would otherwise replace this page.
+chosen.addEventListener("change", () => {
+  const files = [...chosen.files];
+  chosen.value = "";
+  take(files);
+});
+// A file dropped beside the button would otherwise replace this page.
 const hasFiles = (event) => !own.hidden && event.dataTransfer?.types.includes("Files");
 document.addEventListener("dragover", (event) => {
   if (!hasFiles(event)) return;
@@ -284,9 +297,19 @@ function stop() {
   player.pause();
   window.speechSynthesis?.cancel();
   play.classList.remove("on");
-  appLanguage.show(play.firstElementChild, "hear example");
+  appLanguage.show(play.lastElementChild, "hear example");
 }
-document.addEventListener("languagechosen", stop);
+// A voice needs a capital A to say the letter a. On the screen it stands as in the equation.
+function showSaid(id) {
+  appLanguage.show(said, `example ${id}`);
+  said.textContent = said.textContent.replace(/(?<![A-Za-z])A(?![A-Za-z])/g, "a");
+}
+function startAgain() {
+  stop();
+  showSaid(document.querySelector("math .on").id);
+}
+document.addEventListener("languagechosen", startAgain);
+startAgain();
 function step(number) {
   if (number === PARTS.length) return stop();
   const mine = turn;
@@ -295,7 +318,7 @@ function step(number) {
   const text = appLanguage.text(`example ${id}`);
   document.querySelector("math .on")?.classList.remove("on");
   document.getElementById(id).classList.add("on");
-  appLanguage.show(said, `example ${id}`);
+  showSaid(id);
   if (VOICE_AT) sayWithSarvam(text, next, () => mine === turn && sayOnPhone(text, next));
   else sayOnPhone(text, next);
 }
@@ -330,7 +353,7 @@ function sayOnPhone(text, next) {
 play.addEventListener("click", () => {
   if (play.classList.contains("on")) return stop();
   play.classList.add("on");
-  appLanguage.show(play.firstElementChild, "stop");
+  appLanguage.show(play.lastElementChild, "stop");
   step(0);
 });
 </script>

@@ -10,6 +10,7 @@ from pathlib import Path
 
 from latex2mathml.converter import convert
 
+from sumjho.brand import dressed
 from sumjho.changes import what_changed
 from sumjho.document import Block, Cell, Equation, Line, Prose, equations_in
 from sumjho.equation import Node, ParseError, Relation, Sym, parse
@@ -33,6 +34,7 @@ from sumjho.working import Steps, read_division
 TEMPLATE = Path(__file__).with_name("reader_page.html")
 QUESTIONS = Path(__file__).with_name("questions.js")
 MICROPHONE = Path(__file__).with_name("microphone.js")
+SHOWN_PART = Path(__file__).with_name("shown_part.js")
 HINDI_PAGE = LANGUAGES["hi"]
 # Our other texts that the reading page uses too.
 APP_NAMES = (
@@ -51,6 +53,8 @@ STOP_AFTER_EQUATION = re.compile(r"\.(?=\s+\S)")
 # A letter in the words, such as x or 2.5x, is said as in an equation.
 LETTER = re.compile(r"(?<![\w.,/])(?:\d+(?:\.\d+)?)?[a-z](?!\w|[./]\w)")
 NUMBER = re.compile(r"\d+(?:\.\d+)?")
+# The library writes ± and ∓ as letters, and then no space is left beside them.
+LOST_SIGN = re.compile(r"<mi>(&#x0*(?:B1|2213);|[±∓])</mi>")
 VERB = re.compile(r"\s*(?:है|हैं|हो|हों|होगा|होगी|होंगे|होता|होती|था|थे)(?![\u0900-\u0963])")
 SIGN_VERB = re.compile(r" है(?![\u0900-\u0963])")
 SAID = re.compile(r"data-said='([^']*)'")
@@ -190,7 +194,7 @@ def _picture(latex: str) -> str:
         after = "" if quotient is None else f" ( {quotient}"
         return f'{divisor} ) <span class="divided">{dividend}</span>{after}'
     try:
-        return convert(LAYOUT.sub(" ", latex))
+        return LOST_SIGN.sub(r"<mo>\1</mo>", convert(LAYOUT.sub(" ", latex)))
     except Exception:  # noqa: BLE001 - broken LaTeX makes the library fail in many ways
         return f"<code>{html.escape(latex)}</code>"
 
@@ -481,7 +485,14 @@ def _block_html(block: Block, heading: str, language: Language) -> str:
             return _image_html(block, language)
         case "footer":
             return f"<p>{_footer_html(block.lines[0], language)}</p>"
-    return "".join(f"<p>{line}</p>" for line in lines)
+    # An equation on its own line is shown larger than one in a sentence.
+    is_alone = [
+        all(isinstance(part, Equation) for part in line) for line in block.lines
+    ]
+    return "".join(
+        f'<p class="alone">{line}</p>' if alone else f"<p>{line}</p>"
+        for line, alone in zip_longest(lines, is_alone, fillvalue=False)
+    )
 
 
 def _page_html(blocks: list[Block], heading: str, language: Language) -> str:
@@ -599,11 +610,10 @@ def _untranslated(
 
 
 def _with_texts(template: str, language: Language) -> str:
-    """Fills in the language, the help, the buttons of the styles and all other texts."""
+    """Fills in the language, the help, the list of the styles and all other texts."""
     helps = "\n".join(f"<li>{line}</li>" for line in language.help)
     styles = "\n".join(
-        f'<button type="button" data-style="{style}" lang="{STYLE_CODES[style]}" '
-        f'aria-pressed="false">{name}</button>'
+        f'<option value="{style}" lang="{STYLE_CODES[style]}">{name}</option>'
         for style, name in language.styles.items()
     )
     filled = (
@@ -628,6 +638,7 @@ def reader_page(
     audio: dict[str, str] | None = None,
     head: str = "",
     top: str = "",
+    book_link: str = "",
     foot: str = "",
     ask_at: str = "",
     voice_at: str = "",
@@ -644,7 +655,7 @@ def reader_page(
     scans has the address of the picture of each page, to show it beside the text.
     words_at is where the sentences can be asked for in one of the missing styles.
     """
-    template = _with_texts(TEMPLATE.read_text(encoding="utf-8"), language)
+    template = _with_texts(dressed(TEMPLATE.read_text(encoding="utf-8")), language)
     equations = equations_in([block for blocks in pages for block in blocks])
     heading, body = _read_aloud(title, pages, language)
     return (
@@ -652,8 +663,10 @@ def reader_page(
         .replace("{{heading}}", heading)
         .replace("{{head}}", head)
         .replace("{{top}}", top)
+        .replace("{{book link}}", book_link)
         .replace("{{foot}}", foot)
         .replace("{{questions}}", QUESTIONS.read_text(encoding="utf-8"))
+        .replace("{{shown part}}", SHOWN_PART.read_text(encoding="utf-8"))
         .replace("{{microphone}}", MICROPHONE.read_text(encoding="utf-8"))
         .replace(
             "{{words}}",

@@ -53,6 +53,7 @@ def test_no_screen_has_words_that_stay_when_the_language_changes(screen):
     assert {t.strip() for t in left} - {
         "",
         "Sumjho",
+        "{{logo}}",
         "{{pages}}",
         "{{chapters}}",
         "{{languages}}",
@@ -71,6 +72,14 @@ def test_every_text_that_a_screen_asks_for_exists(screen):
     asked |= set(re.findall(r'(?:show\([^,()]+, |say\()"([^"]+)"', page))
 
     assert asked and asked <= FIRST.keys()
+
+
+@pytest.mark.parametrize("screen", SCREENS)
+def test_every_part_that_a_script_looks_for_is_on_the_screen(screen):
+    page = SCREENS[screen]
+    wanted = set(re.findall(r'getElementById\("([^"]+)"\)', page))
+
+    assert wanted and wanted <= set(re.findall(r'\sid="([^"]+)"', page))
 
 
 def test_our_own_names_are_known_in_every_language():
@@ -120,9 +129,10 @@ async function run() {
     page = await load("/chapter.html");
     await wait(50);
     result[name].chapter = about(page);
-    result[name].pressed = page.querySelector("#styles [aria-pressed=true]").dataset.style;
+    result[name].pressed = page.querySelector("#styles").value;
   }
-  page.querySelector("#styles [data-style=hindi]").click();
+  page.querySelector("#styles").value = "hindi";
+  page.querySelector("#styles").dispatchEvent(new Event("change"));
   page = await load("/");
   result.back = choice().value;
   return result;
@@ -156,7 +166,7 @@ def test_the_choice_changes_every_screen_and_is_kept(app):
             own = script_of(app_texts.text("stop", style))
             others = "".join(s for code, s in SCRIPTS.items() if code != own)
             assert re.findall(f"[{others}]+", words + title) == [], (style, screen)
-        assert app_texts.text("which chapter", style) in seen["book"][1]
+        assert app_texts.text("which chapter to hear", style) in seen["book"][1]
         assert app_texts.text("pages count", style, count=10) in seen["book"][1]
         assert (
             app_texts.text("some pages", style, first=1, last=10) in seen["chapter"][2]

@@ -325,8 +325,9 @@ def test_new_sentences_come_into_the_open_page(tmp_path):
   hold = true;
   press("read");
   press("line-next");
-  document.querySelector("#styles [data-style=english]").click();
-  await wait(100);
+  styleChoice.value = "english";
+  styleChoice.dispatchEvent(new Event("change"));
+  await wait(900);
   result.waiting = [note.hidden, note.textContent, isReading];
   await wait(1500);
   result.calls = calls;

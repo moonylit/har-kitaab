@@ -222,7 +222,7 @@ async function run() {
   await wait(80);
   return {answers, lang, english: [spoken.textContent, spoken.lang],
     title, englishTitle: helpTitle(),
-    styles: styles.map((button) => button.textContent)};
+    styles: [...styleChoice.options].map((option) => option.textContent)};
 }
 run().catch((error) => ({error: String(error)})).then((result) =>
   fetch("/result", {method: "POST", body: JSON.stringify(result)}));
@@ -266,8 +266,7 @@ def test_every_book_can_be_heard_in_every_language(code):
 
     assert set(language.styles) == set(WORDINGS)
     for style, name in language.styles.items():
-        assert f'data-style="{style}" lang="{STYLE_CODES[style]}"' in page
-        assert name in page
+        assert f'<option value="{style}" lang="{STYLE_CODES[style]}">{name}<' in page
         said = spoken_texts(blocks, style, language)
         assert speak(parse(r"x=\frac{y^3}{2}"), style) in said
         voice = f"{STYLE_CODES[style]}-IN"
@@ -288,10 +287,14 @@ def test_a_voice_never_gets_the_letters_of_another_language():
 
 SWITCH = """<script>
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+const choose = (name) => {
+  styleChoice.value = name;
+  styleChoice.dispatchEvent(new Event("change"));
+};
 async function run() {
   const result = {};
   for (const name of Object.keys(CODES)) {
-    document.querySelector(`#styles [data-style=${name}]`).click();
+    choose(name);
     equations[0].click();
     await wait(80);
     const part = spoken.textContent;
