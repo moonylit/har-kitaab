@@ -14,8 +14,8 @@ import pypdfium2
 from PIL import Image, ImageOps, UnidentifiedImageError
 from sarvamai import SarvamAI
 
-from sumjho import book, brand, reader
-from sumjho.chapters import Chapter, Names, chapters_of, names_for, parts
+from sumjho import app_texts, book, brand, reader
+from sumjho.chapters import Chapter, chapters_of, parts
 from sumjho.document import Block, read_document
 from sumjho.languages import LANGUAGES
 from sumjho.languages.base import Language
@@ -39,7 +39,14 @@ HEAD = f"""<meta name="theme-color" content="{brand.VIOLET}">
 
 
 class NotABook(ValueError):
-    """What is wrong with the files, in words for the student."""
+    """What is wrong, as the name of one of our texts and what stands in its places."""
+
+    def __init__(self, name: str, **values: object):
+        super().__init__(app_texts.text(name, "hindi", **values))
+        self.name, self.values = name, values
+
+    def as_json(self) -> dict:
+        return {"name": self.name, "values": self.values}
 
 
 @dataclass(frozen=True)
@@ -58,14 +65,11 @@ def _save_photo(upload: Upload, number: int, path: Path) -> None:
         with Image.open(io.BytesIO(upload.content)) as opened:
             photo = ImageOps.exif_transpose(opened).convert("RGB")
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
-        raise NotABook(f"फ़ाइल {number} न PDF है, न JPEG या PNG फ़ोटो।") from None
+        raise NotABook("not a picture", number=number) from None
     photo.thumbnail((LONGEST_SIDE, LONGEST_SIDE))
     photo.save(path, quality=90)
     if book.too_dark([path]):
-        raise NotABook(
-            f"फ़ोटो {number} में रोशनी कम है, समीकरण ग़लत पढ़े जा सकते हैं। "
-            "उसे ज़्यादा रोशनी में दोबारा लें।"
-        )
+        raise NotABook("dark photo", number=number)
 
 
 def _save_whole(picture: Image.Image, path: Path) -> None:
@@ -95,21 +99,21 @@ class Library:
         self.left, self.voice_at, self.words = most, voice_at, words
         self.lock = threading.Lock()
         self.reading: set[tuple[str, int]] = set()
-        self.problems: dict[tuple[str, int], str] = {}
+        self.problems: dict[tuple[str, int], NotABook] = {}
         # Chapters whose sentences were asked for, and whether all of them came.
-        self.worded: dict[tuple[str, int], bool] = {}
+        self.worded: dict[tuple[str, int, str], bool] = {}
         # The chapters opened last. A chapter that is ready never changes.
         self.opened: OrderedDict[tuple[str, int], str] = OrderedDict()
 
     def add(self, uploads: list[Upload], language: str) -> str:
         """Nothing is sent yet. Several PDFs are taken as the chapters of one book."""
         if not uploads or language not in LANGUAGES:
-            raise NotABook("कोई फ़ाइल नहीं मिली।")
+            raise NotABook("no file")
         code = uuid.uuid4().hex[:12]
         folder = self.folder / f"new-{code}"
         folder.mkdir(parents=True)
         try:
-            about = self._sort(uploads, folder, names_for(language))
+            about = self._sort(uploads, folder, LANGUAGES[language].printed)
             about["language"] = language
             (folder / "book.json").write_text(
                 json.dumps(about, ensure_ascii=False, indent=1), encoding="utf-8"
@@ -122,13 +126,13 @@ class Library:
             raise
         return code
 
-    def _sort(self, uploads: list[Upload], folder: Path, names: Names) -> dict:
+    def _sort(self, uploads: list[Upload], folder: Path, style: str) -> dict:
         pages: list[list] = []
         chapters: list[Chapter] = []
         photos = 0
         pdfs = [upload for upload in uploads if _is_pdf(upload)]
         if pdfs and len(pdfs) < len(uploads):
-            raise NotABook("PDF और फ़ोटो एक साथ नहीं, अलग-अलग किताब में डालें।")
+            raise NotABook("not together")
         for number, upload in enumerate(uploads, 1):
             if not pdfs:
                 name = f"{number:03}.jpg"
@@ -141,23 +145,22 @@ class Library:
             try:
                 with PDF_LOCK:
                     found, count = chapters_of(
-                        folder / name, Path(upload.name).stem, names
+                        folder / name, Path(upload.name).stem, style
                     )
             except pypdfium2.PdfiumError:
-                raise NotABook(
-                    f"“{upload.name}” नहीं खुली। शायद उस पर पासवर्ड है।"
-                ) from None
+                raise NotABook("locked file", file=upload.name) from None
             start = len(pages)
             chapters += [
                 Chapter(c.title, c.first + start, c.last + start) for c in found
             ]
             pages += [[name, page] for page in range(count)]
         if len(pages) > MOST_PAGES:
-            raise NotABook(f"किताब में {MOST_PAGES} से ज़्यादा पन्ने हैं।")
+            raise NotABook("too many pages", most=MOST_PAGES)
         if photos:
-            chapters = parts(photos, names.all_pages, names)
+            chapters = parts(photos, app_texts.text("all pages", style), style)
+        my_book = app_texts.text("my book", style)
         return {
-            "title": Path(uploads[0].name).stem if len(pdfs) == 1 else names.my_book,
+            "title": Path(uploads[0].name).stem if len(pdfs) == 1 else my_book,
             "pages": pages,
             "chapters": [asdict(chapter) for chapter in chapters],
         }
@@ -172,6 +175,7 @@ class Library:
             {
                 "id": f.parent.name,
                 "title": about["title"],
+                "names": app_texts.own_names(about["title"], {}),
                 "chapters": len(about["chapters"]),
             }
             for f in files
@@ -226,7 +230,8 @@ class Library:
             pictures.append(self.folder / code / file)
         return pictures if all(p.exists() for p in pictures) else None
 
-    def state(self, code: str, number: int) -> dict:
+    def state(self, code: str, number: int, style: str = "") -> dict:
+        """With a style the chapter is only ready once its sentences are in that style too."""
         chapter = self._chapter(code, number)
         total = chapter["last"] - chapter["first"] + 1
         drawn = self._drawn(code, number)
@@ -239,18 +244,24 @@ class Library:
         with self.lock:
             name = (
                 "ready"
-                if done == total and not self._wants_words(key)
+                if done == total and not self._wants_words((*key, style))
                 else "reading"
                 if key in self.reading
                 else "new"
             )
-            problem = "" if name != "new" else self.problems.get(key, "")
-        return {"state": name, "done": done, "total": total, "problem": problem}
+            problem = self.problems.get(key) if name == "new" else None
+        return {
+            "state": name,
+            "done": done,
+            "total": total,
+            "text": problem.as_json() if problem else None,
+        }
 
-    def _wants_words(self, key: tuple[str, int]) -> bool:
-        return bool(self.words and self.words.is_on) and key not in self.worded
+    def _wants_words(self, key: tuple[str, int, str]) -> bool:
+        is_on = bool(key[2] and self.words and self.words.is_on)
+        return is_on and key not in self.worded
 
-    def start(self, code: str, number: int) -> None:
+    def start(self, code: str, number: int, style: str = "") -> None:
         """Reads the chapter in the background; a second call while it runs does nothing."""
         self._chapter(code, number)
         key = (code, number)
@@ -259,51 +270,57 @@ class Library:
                 return
             self.reading.add(key)
             self.problems.pop(key, None)
-        threading.Thread(target=self._read, args=key, daemon=True).start()
+        threading.Thread(target=self._read, args=(*key, style), daemon=True).start()
 
-    def _read(self, code: str, number: int) -> None:
+    def _read(self, code: str, number: int, style: str) -> None:
         # Kept if the thread dies in a way we did not expect, so nobody waits forever.
-        problem = "कुछ गड़बड़ हुई। दोबारा कोशिश करें।"
+        problem: NotABook | None = NotABook("went wrong")
         try:
             pictures = self._pictures(code, number)
             folders = book.unread(pictures, self.results)
             if dark := book.too_dark(list(folders.values())):
                 names = ", ".join(str(pictures.index(p) + 1) for p in dark)
-                raise NotABook(f"पन्ना {names} बहुत गहरा है, इसलिए नहीं भेजा गया।")
+                raise NotABook("dark pages", numbers=names)
             unpaid = sum("job_id" not in reader.load_job(folder) for folder in folders)
             with self.lock:
                 if unpaid > self.left:
-                    raise NotABook(
-                        f"इस अध्याय के {unpaid} पन्ने पढ़ने हैं, पर अभी {self.left} की ही "
-                        "अनुमति है। कोई छोटा अध्याय चुनें।"
-                    )
+                    raise NotABook("more than agreed", pages=unpaid, left=self.left)
                 self.left -= unpaid
             language = LANGUAGES[self.about(code)["language"]]
             book.read_book(self.client, pictures, self.results, language.sarvam_code)
-            problem = ""
-            if self._wants_words((code, number)):
-                self._word(code, number)
+            problem = None
+            if self._wants_words((code, number, style)):
+                self._word(code, number, style)
         except NotABook as error:
-            problem = str(error)
+            problem = error
         except ReadingError as error:
             print(error, file=sys.stderr)
-            problem = "कुछ पन्ने नहीं पढ़े जा सके। दोबारा कोशिश करें, पढ़े हुए पन्ने बचे हैं।"
+            problem = NotABook("pages failed")
         finally:
             with self.lock:
                 self.reading.discard((code, number))
                 if problem:
                     self.problems[(code, number)] = problem
 
-    def _word(self, code: str, number: int) -> None:
+    def _word(self, code: str, number: int, style: str) -> None:
         """Without the new words the chapter still opens, in those of the book."""
         came = False
         try:
             title, pages, language = self._printed(code, number)
-            wanted = words_to_translate(title, pages, language)
-            came = self.words.fill(language, wanted)
+            wanted = self._sentences(title, pages, language)
+            came = self.words.fill(language, wanted, style)
         finally:
             with self.lock:
-                self.worded[code, number] = came
+                self.worded[code, number, style] = came
+                self.opened.pop((code, number), None)
+
+    def _sentences(
+        self, title: str, pages: list[list[Block]], language: Language
+    ) -> list[str]:
+        """What has to be put into other words; the names we gave ourselves do not."""
+        ours = app_texts.names_in(title)
+        found = words_to_translate(title, pages, language)
+        return [text for text in found if not ours or text != title]
 
     def _printed(
         self, code: str, number: int
@@ -358,11 +375,11 @@ class Library:
             if page := self.opened.get(key):
                 self.opened.move_to_end(key)
                 return page
-            is_final = key not in self.reading and not self._wants_words(key)
+            is_final = key not in self.reading
             # Sentences that did not come are asked for again the next time it is opened.
-            if self.worded.get(key) is False:
-                del self.worded[key]
-                is_final = False
+            for worded in [w for w, came in self.worded.items() if not came]:
+                if worded[:2] == key:
+                    del self.worded[worded]
         page = self._make_chapter_page(code, number)
         if not is_final:
             return page
@@ -375,22 +392,29 @@ class Library:
     def _make_chapter_page(self, code: str, number: int) -> str:
         about = self.about(code)
         title, pages, language = self._printed(code, number)
-        if self.words:
-            wanted = words_to_translate(title, pages, language)
-            words = self.words.known(language, wanted)
-            language = replace(language, translations=words)
+        wanted = self._sentences(title, pages, language)
+        words = self.words.known(language, wanted) if self.words else {}
+        is_on = self.words and self.words.is_on
+        missing = [
+            style
+            for style in language.styles
+            if is_on and self.words.missing(language, wanted, style)
+        ]
+        for style, name in app_texts.names_in(title).items():
+            words[style] = words.get(style, {}) | {title: name}
+        language = replace(language, translations=words)
         ask_at = "/question" if language.code == "hi" else f"/question/{language.code}"
         items = "\n".join(
-            f'<li><a href="/books/{code}/#read-{n}"'
+            f'<li><a href="/books/{code}/#read-{n}" {self._name(c["title"], language)}'
             f"{' aria-current="page"' if n == number else ''}>"
             f"{html.escape(c['title'])}</a></li>"
             for n, c in enumerate(about["chapters"], 1)
         )
         # After the text, so a screen reader reaches the chapter first.
         side = (
-            f"{self._next_chapter(code, number, about['chapters'])}"
+            f"{self._next_chapter(code, number, about['chapters'], language)}"
             '<aside id="chapters" aria-labelledby="chapters-title">\n'
-            f'<h2 id="chapters-title">सभी अध्याय</h2>\n<ol>\n{items}\n</ol></aside>'
+            f'<h2 id="chapters-title" data-ui="all chapters"></h2>\n<ol>\n{items}\n</ol></aside>'
         )
         scans = [
             f"/books/{code}/{number}/scan-{n}.jpg" for n in range(1, len(pages) + 1)
@@ -400,25 +424,43 @@ class Library:
             pages,
             head=HEAD,
             top=f'<a class="home" href="/">{brand.LOGO}</a>'
-            f'<p><a href="/books/{code}/">{html.escape(about["title"])}</a></p>',
-            foot=side,
+            f'<p><a href="/books/{code}/" {self._name(about["title"], language)}>'
+            f"{html.escape(about['title'])}</a></p>",
+            foot=app_texts.with_texts(side),
             ask_at=ask_at,
             voice_at=self.voice_at,
             scans=scans,
             language=language,
+            words_at=f"/books/{code}/{number}/" if missing else "",
+            missing=missing,
         )
 
-    def _next_chapter(self, code: str, number: int, chapters: list[dict]) -> str:
+    def _name(self, title: str, language: Language) -> str:
+        """The title of a book or a chapter in every language we have it in."""
+        return app_texts.own_name(title, self._known(title, language), language.code)
+
+    def _known(self, title: str, language: Language) -> dict[str, str]:
+        made = self.words.known(language, [title]) if self.words else {}
+        names = {style: words[title] for style, words in made.items()}
+        return names | {language.printed: title}
+
+    def _next_chapter(
+        self, code: str, number: int, chapters: list[dict], language: Language
+    ) -> str:
         if number == len(chapters):
             return ""
-        title = html.escape(chapters[number]["title"])
+        title = chapters[number]["title"]
+        names = app_texts.own_names(title, self._known(title, language))
+        words = html.escape(app_texts.text("next chapter", title=title))
         return (
             f'<a class="go" href="/books/{code}/#read-{number + 1}">'
-            f"<span>अगला अध्याय: {title}</span></a>\n"
+            f"<span {app_texts.asks('next chapter', title=names)}>{words}</span></a>\n"
         )
 
     def _is_read(self, code: str, number: int) -> str:
-        return " <mark>तैयार</mark>" if self.pages_read(code, number) else ""
+        if not self.pages_read(code, number):
+            return ""
+        return f" <mark {app_texts.asks('ready')}>{app_texts.text('ready')}</mark>"
 
     def pages_read(self, code: str, number: int) -> bool:
         state = self.state(code, number)
@@ -426,15 +468,21 @@ class Library:
 
     def book_page(self, code: str) -> str:
         about = self.about(code)
+        language = LANGUAGES[about["language"]]
         items = "\n".join(
             f'<li id="c{n}"><button type="button" data-number="{n}">'
-            f"<span><b>{html.escape(c['title'])}</b> "
-            f"<small>{c['last'] - c['first'] + 1} पन्ने</small>{self._is_read(code, n)}"
+            f"<span><b {self._name(c['title'], language)}>"
+            f"{html.escape(c['title'])}</b> "
+            f"<small {app_texts.asks('pages count', count=count)}>"
+            f"{app_texts.text('pages count', count=count)}</small>"
+            f"{self._is_read(code, n)}"
             "</span></button></li>"
             for n, c in enumerate(about["chapters"], 1)
+            for count in [c["last"] - c["first"] + 1]
         )
         return (
-            brand.dressed(BOOK_PAGE.read_text(encoding="utf-8"))
+            app_texts.with_texts(brand.dressed(BOOK_PAGE.read_text(encoding="utf-8")))
+            .replace("{{title names}}", self._name(about["title"], language))
             .replace("{{title}}", html.escape(about["title"]))
             .replace("{{cover}}", f"/books/{code}/1/cover.jpg")
             .replace("{{chapters}}", items)

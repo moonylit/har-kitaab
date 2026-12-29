@@ -23,6 +23,8 @@ class Language:
     name: str
     # Styles of speaking an equation and their buttons. The first one is the default.
     styles: dict[str, str]
+    # The style in which the words of the book stay as they are printed.
+    printed: str
     help: tuple[str, ...]
     page: dict[str, str]
     # Said by the buttons of an equation, and recorded with its lines.
@@ -45,7 +47,7 @@ class Language:
 
     @property
     def spoken_code(self) -> str:
-        """What is spoken outside the English style; an English book is heard in Hinglish."""
+        """What is spoken outside the English style; an English book is heard in Hindi."""
         return "hi" if self.code == "en" else self.code
 
     def texts(self, style: str) -> "Texts | Language":

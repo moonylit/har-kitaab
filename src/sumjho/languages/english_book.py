@@ -1,30 +1,21 @@
-"""The page of a book that is printed in English, which can also be heard in Hinglish."""
-
-from dataclasses import replace
+"""The page of a book that is printed in English, with the same three styles as a Hindi one."""
 
 from sumjho.languages.base import ENGLISH_PARTS, Language
-from sumjho.languages.english import ENGLISH_TEXTS
+from sumjho.languages.english import ENGLISH_TEXTS, Texts
 from sumjho.languages.hindi import HINDI, HINDI_PAGE
-
-# In Hinglish the page only has to name the other place where the book's words are.
-HINGLISH = HINDI_PAGE.style_texts["hinglish"]
-TRANSLATED = "ये शब्द मशीन ने बदले हैं और ग़लत हो सकते हैं। किताब के अपने शब्द “English” में हैं।"
 
 ENGLISH_PAGE = Language(
     code="en",
     name="English",
-    styles={"english": "English", "hinglish": "हिंग्लिश"},
+    printed="english",
+    styles=HINDI.styles,
     help=ENGLISH_TEXTS.help,
     page=ENGLISH_TEXTS.page,
     messages=ENGLISH_TEXTS.messages,
     asking=ENGLISH_TEXTS.asking
-    | {
-        "names": {
-            "english": ENGLISH_PARTS,
-            "hinglish": HINDI.asking["names"]["hinglish"],
-        }
-    },
+    | {"names": HINDI.asking["names"] | {"english": ENGLISH_PARTS}},
     style_texts={
-        "hinglish": replace(HINGLISH, page=HINGLISH.page | {"translated": TRANSLATED})
+        "hinglish": HINDI_PAGE.style_texts["hinglish"],
+        "hindi": Texts(HINDI.help, HINDI.page, HINDI.messages, HINDI.asking),
     },
 )

@@ -46,10 +46,10 @@ def books(tmp_path, monkeypatch, chat):
     return library
 
 
-def test_an_english_book_goes_from_the_upload_to_both_styles(books):
+def test_an_english_book_goes_from_the_upload_to_the_chosen_style(books):
     code = books.add([Upload("Lines.pdf", pdf_of(1))], "en")
 
-    assert finish(books, code, 1)["state"] == "ready"
+    assert finish(books, code, 1, "hinglish")["state"] == "ready"
     page = books.chapter_page(code, 1)
 
     assert books.sent == ["en-IN"]
@@ -64,14 +64,15 @@ def test_a_chapter_that_was_read_before_gets_its_words_without_reading_again(
 ):
     words, books.words = books.words, None
     code = books.add([Upload("Lines.pdf", pdf_of(1))], "en")
-    finish(books, code, 1)
+    finish(books, code, 1, "hinglish")
     assert "अगर" not in books.chapter_page(code, 1)
 
     later = Library(None, books.folder, books.results, 0, words=words)
 
-    assert later.state(code, 1)["state"] == "new" and later.pages_read(code, 1)
-    assert "तैयार" in later.book_page(code)
-    assert finish(later, code, 1)["state"] == "ready"
+    assert later.state(code, 1, "hinglish")["state"] == "new" and later.pages_read(
+        code, 1
+    )
+    assert finish(later, code, 1, "hinglish")["state"] == "ready"
     assert "अगर" in later.chapter_page(code, 1)
     assert books.sent == ["en-IN"] and len(chat.sent) == 2
 
@@ -80,22 +81,22 @@ def test_a_chapter_opens_without_the_new_words_and_asks_again_later(books, chat)
     code = books.add([Upload("Lines.pdf", pdf_of(1))], "en")
     books.words.left = 0
 
-    assert finish(books, code, 1)["state"] == "ready"
+    assert finish(books, code, 1, "hinglish")["state"] == "ready"
     page = books.chapter_page(code, 1)
     assert "If x is equal to 2, find y." in page and "अगर" not in page
     assert "const TRANSLATED = [];" in page
 
     books.words.left = 10
-    assert finish(books, code, 1)["state"] == "ready"
+    assert finish(books, code, 1, "hinglish")["state"] == "ready"
     assert "अगर" in books.chapter_page(code, 1)
 
 
 def test_words_that_were_made_before_are_shown_without_paying(books, chat, tmp_path):
     code = books.add([Upload("Lines.pdf", pdf_of(1))], "en")
-    finish(books, code, 1)
+    finish(books, code, 1, "hinglish")
 
     free = WordDesk(None, tmp_path / "words", 0)
     later = Library(None, books.folder, books.results, 0, words=free)
 
-    assert later.state(code, 1)["state"] == "ready"
+    assert later.state(code, 1, "hinglish")["state"] == "ready"
     assert "अगर" in later.chapter_page(code, 1)

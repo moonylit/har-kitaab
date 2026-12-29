@@ -356,6 +356,6 @@ def test_a_changed_page_is_shown_at_once_and_not_its_old_copy(phone):
 def test_opened_pages_and_their_voice_work_without_a_network(phone):
     assert phone["pageSaved"] and phone["homeSaved"] and phone["soundSaved"]
     assert phone["offlinePage"] == 3
-    assert phone["offlineHome"] == "किताब डालो,गणित सुनो।"
+    assert phone["offlineHome"] == "किताब डालो,\nगणित सुनो।"
     assert phone["offlineSound"] == [206, "234"]
     assert phone["neverOpened"] == 0

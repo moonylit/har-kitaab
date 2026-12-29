@@ -6,7 +6,7 @@ import shutil
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from sumjho import brand
+from sumjho import app_texts, brand
 from sumjho.audio import audio_name
 from sumjho.document import Block, equations_in
 from sumjho.languages import LANGUAGES
@@ -90,6 +90,13 @@ def _copy_audio(
     return {text: f"../audio/{name}" for text, name in names.items()}
 
 
+def _names(page: SitePage, translations: dict[str, Translations]) -> str:
+    styles = translations.get(page.language, {}).items()
+    names = {style: words[page.title] for style, words in styles if page.title in words}
+    names[LANGUAGES[page.language].printed] = page.title
+    return app_texts.own_name(page.title, names, page.language)
+
+
 def _manifest() -> str:
     icons = [
         {
@@ -115,24 +122,32 @@ def _manifest() -> str:
     return json.dumps(manifest, ensure_ascii=False, indent=2)
 
 
-def _home(readings: dict[str, list[Block]], voice_at: str) -> str:
+def _home(
+    readings: dict[str, list[Block]],
+    translations: dict[str, Translations],
+    voice_at: str,
+) -> str:
     """The Hindi pages first, then every other language under its own name."""
     groups = []
     for language in LANGUAGES.values():
         if all(page.language != language.code for page in SITE_PAGES):
             continue
         items = "\n".join(
-            f'<li><div class="about"><a href="{page.name}/">{html.escape(page.title)}</a> '
-            f"{len(equations_in(readings[page.name]))} "
-            f"{language.page['equation']}</div></li>"
+            f'<li><div class="about"><a href="{page.name}/" {_names(page, translations)}>'
+            f"{html.escape(page.title)}</a> "
+            f"<span {app_texts.asks('equations count', count=count)}>"
+            f"{app_texts.text('equations count', count=count)}</span></div></li>"
             for page in SITE_PAGES
             if page.language == language.code
+            for count in [len(equations_in(readings[page.name]))]
         )
         groups.append(
             f'<section lang="{language.code}"><h3>{language.name}</h3>\n'
             f'<ul class="rows">\n{items}\n</ul></section>'
         )
-    template = brand.dressed((FILES / "home.html").read_text(encoding="utf-8"))
+    template = app_texts.with_texts(
+        brand.dressed((FILES / "home.html").read_text(encoding="utf-8"))
+    )
     return template.replace("{{pages}}", "\n".join(groups)).replace(
         "{{voiceAt}}", json.dumps(voice_at)
     )
@@ -177,8 +192,11 @@ def build_site(
         )
         (folder / page.name).mkdir(exist_ok=True)
         (folder / page.name / "index.html").write_text(text, encoding="utf-8")
-    (folder / "index.html").write_text(_home(readings, voice_at), encoding="utf-8")
+    (folder / "index.html").write_text(
+        _home(readings, translations or {}, voice_at), encoding="utf-8"
+    )
     (folder / "manifest.webmanifest").write_text(_manifest(), encoding="utf-8")
+    (folder / "language.js").write_text(app_texts.script(), encoding="utf-8")
     for name in ("app.js", "sw.js", "site.css"):
         shutil.copyfile(FILES / name, folder / name)
     shutil.copytree(FILES / "fonts", folder / "fonts", dirs_exist_ok=True)

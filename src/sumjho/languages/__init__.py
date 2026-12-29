@@ -1,5 +1,6 @@
 """Every language a page can be in. A new one is one more file, added here."""
 
+from sumjho.languages import english, hindi, hinglish
 from sumjho.languages.bengali import BENGALI, BENGALI_PAGE
 from sumjho.languages.english_book import ENGLISH_PAGE
 from sumjho.languages.hindi import HINDI_PAGE
@@ -19,6 +20,11 @@ LANGUAGES = {
         TAMIL_PAGE,
     )
 }
+# Our own texts outside the reading page. The first language is used until one is chosen.
+APP_TEXTS = {"hinglish": hinglish.APP, "hindi": hindi.APP, "english": english.APP}
+STYLE_NAMES = HINDI_PAGE.styles
+# What a style is spoken and marked in.
+STYLE_CODES = {"hinglish": "hi", "hindi": "hi", "english": "en"}
 WORDINGS = {
     "hinglish": HINGLISH,
     "hindi": HINDI,

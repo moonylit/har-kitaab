@@ -1,6 +1,6 @@
 const CACHE = "sumjho";
 const LONGEST_WAIT_MS = 2000;
-const SHELL = ["./", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "site.css",
+const SHELL = ["./", "app.js", "language.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "site.css",
   ...["devanagari", "bengali", "tamil", "telugu", "latin"].map((name) => `fonts/${name}.woff2`)];
 
 self.addEventListener("install", (event) => {

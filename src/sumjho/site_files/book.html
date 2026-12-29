@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5b34b5">
 <link rel="icon" href="/icon-192.png">
 <link rel="stylesheet" href="/site.css">
-<title>{{title}}: Sumjho</title>
+<title {{title names}}>{{title}}</title>
 <style>
 {{look}}
 body { min-height: 100vh; padding-bottom: var(--status, 0px); }
@@ -14,6 +14,8 @@ header { padding: 1rem 1.25rem calc(2rem + var(--sheet)); }
 h1 { margin-top: 1.5rem; font-size: clamp(2.3rem, 10vw, 4.5rem); }
 header img { display: none; }
 .chapters { margin-top: calc(-1 * var(--sheet)); padding: 2rem 1.25rem 3rem; border-radius: var(--sheet) var(--sheet) 0 0; background: var(--lavender); }
+/* On a phone the choice of the language stands beside the logo, without its name. */
+@media (max-width: 30rem) { .top label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 h2 { font-size: clamp(1.6rem, 5vw, 2.4rem); }
 ol { margin: 1.25rem 0 0; padding: 0; list-style: none; border-bottom: 2px solid; counter-reset: chapter; }
 li { border-top: 2px solid; counter-increment: chapter; }
@@ -57,12 +59,14 @@ li button.on { color: var(--violet); background: var(--lime); }
 <body>
 <main>
 <header class="violet">
-<div><a class="home" href="/">{{logo}}</a></div>
-<h1>{{title}}</h1>
+<div class="top"><a class="home" href="/">{{logo}}</a>
+<p class="pick"><label for="app-language" data-ui="app language"></label>
+<span><select id="app-language" data-language-choice></select></span></p></div>
+<h1 {{title names}}>{{title}}</h1>
 <img src="{{cover}}" alt="">
 </header>
 <div class="chapters">
-<h2>कौन-सा अध्याय सुनना है?</h2>
+<h2 data-ui="which chapter to hear"></h2>
 <ol>
 {{chapters}}
 </ol>
@@ -70,9 +74,10 @@ li button.on { color: var(--violet); background: var(--lime); }
 <div id="news" class="violet">
 <div id="progress" aria-hidden="true" hidden></div>
 <p id="status" role="status"></p>
-<button id="again" class="go" type="button" hidden>दोबारा कोशिश करें</button>
+<button id="again" class="go" type="button" data-ui="try again" hidden></button>
 </div>
 </main>
+<script src="/language.js"></script>
 <script>
 const status = document.getElementById("status");
 const progress = document.getElementById("progress");
@@ -81,10 +86,12 @@ const again = document.getElementById("again");
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 let busy = false;
 let tried;
-function say(text) { if (status.textContent !== text) status.textContent = text; }
+const say = (name, values) => appLanguage.show(status, name, values);
+// The sentences are made for the language that is chosen now.
+const inLanguage = () => `?language=${appLanguage.name}`;
 // What went wrong always comes with a button to go on.
-function sayWrong(text) {
-  say(text);
+function sayWrong(name, values) {
+  say(name, values);
   news.classList.add("wrong");
   again.hidden = false;
 }
@@ -110,28 +117,26 @@ async function open(button) {
   again.hidden = true;
   news.classList.remove("wrong");
   progress.replaceChildren();
-  say("अध्याय खुल रहा है…");
+  say("opening chapter");
   button.classList.add("on");
   const place = `${location.pathname}${button.dataset.number}/`;
   try {
-    let now = await (await fetch(`${place}state`)).json();
-    if (now.state === "new") now = await (await fetch(place, { method: "POST" })).json();
+    let now = await (await fetch(`${place}state${inLanguage()}`)).json();
+    if (now.state === "new") now = await (await fetch(place + inLanguage(), { method: "POST" })).json();
     while (now.state === "reading") {
       showPages(now.total, now.done);
-      say(now.done < now.total
-        ? `पन्ने पढ़े जा रहे हैं: ${now.total} में से ${now.done} तैयार। यह सिर्फ़ पहली बार होता है।`
-        : "पन्ने पढ़ लिए गए। अब वाक्य Hinglish और English में बन रहे हैं। यह सिर्फ़ पहली बार होता है।");
+      say(now.done < now.total ? "reading pages" : "making sentences", { done: now.done, total: now.total });
       await wait(1500);
-      now = await (await fetch(`${place}state`)).json();
+      now = await (await fetch(`${place}state${inLanguage()}`)).json();
     }
     if (now.state === "ready") {
-      say("अध्याय तैयार है।");
+      say("chapter ready");
       location.href = place;
     } else {
-      sayWrong(now.problem || "अध्याय नहीं पढ़ा जा सका।");
+      sayWrong(now.text?.name ?? "chapter not read", now.text?.values);
     }
   } catch {
-    sayWrong("Sumjho से संपर्क टूट गया।");
+    sayWrong("connection lost");
   }
   progress.hidden = true;
   button.classList.remove("on");
