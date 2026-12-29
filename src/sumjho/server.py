@@ -70,10 +70,9 @@ class SumjhoSite(SiteWithQuestions):
                 self._send("image/jpeg", scan)
             elif one := ONE_CHAPTER.match(path):
                 code, number = one[1], int(one[2])
-                state = self.library.state(code, number)
                 if one[3]:
-                    self._answer(200, state)
-                elif state["state"] == "ready":
+                    self._answer(200, self.library.state(code, number))
+                elif self.library.pages_read(code, number):
                     self._page(self.library.chapter_page(code, number))
                 else:
                     self.send_response(302)

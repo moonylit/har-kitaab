@@ -65,7 +65,9 @@ async function open(button) {
     if (now.state === "new") now = await (await fetch(place, { method: "POST" })).json();
     while (now.state === "reading") {
       Object.assign(progress, { hidden: false, max: now.total, value: now.done });
-      say(`पन्ने पढ़े जा रहे हैं: ${now.total} में से ${now.done} तैयार। यह सिर्फ़ पहली बार होता है।`);
+      say(now.done < now.total
+        ? `पन्ने पढ़े जा रहे हैं: ${now.total} में से ${now.done} तैयार। यह सिर्फ़ पहली बार होता है।`
+        : "पन्ने पढ़ लिए गए। अब वाक्य Hinglish और English में बन रहे हैं। यह सिर्फ़ पहली बार होता है।");
       await wait(1500);
       now = await (await fetch(`${place}state`)).json();
     }

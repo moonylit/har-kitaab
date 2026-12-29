@@ -3,7 +3,9 @@
 With --serve it also opens the site on this computer for a try. Add --translate to
 translate the words of the pages, --voice to record them, or --voice-questions to send
 spoken questions to Sarvam. With --books the site also takes the student's own PDFs and
-photos, and with --live-voice Sarvam says every line that is not recorded. All of these show the cost and ask first.
+photos, with --live-words their sentences are put into Hinglish and English, and with
+--live-voice Sarvam says every line that is not recorded. All of these show the cost and
+ask first.
 """
 
 import argparse
@@ -18,6 +20,7 @@ from sumjho.languages import LANGUAGES, WORDINGS
 from sumjho.library import RUPEES_PER_PAGE, Library
 from sumjho.questions import QuestionDesk, cost_in_rupees
 from sumjho.reader_page import reading_texts, spoken_texts, words_to_translate
+from sumjho.rewording import WordDesk
 from sumjho.server import SumjhoSite
 from sumjho.site import SITE_PAGES, build_site, language_of
 from sumjho.voice import ADDRESS, VoiceDesk
@@ -31,8 +34,11 @@ TRANSLATIONS = ROOT / "data" / "translations"
 PORT = 8000
 QUESTIONS_AT_ONCE = 60
 BOOKS = ROOT / "output" / "books"
+# The sentences of the student's own books in their other styles.
+WORDS = ROOT / "output" / "words"
 PAGES_AT_ONCE = 40
 VOICE_RUPEES = 20
+WORDS_RUPEES = 20
 
 
 def question_desk(most: int) -> QuestionDesk:
@@ -54,14 +60,24 @@ def voice_desk(rupees: float) -> VoiceDesk:
     return VoiceDesk(client, AUDIO, rupees)
 
 
-def own_books(most: int, voice_at: str) -> Library:
+def word_desk(rupees: float) -> WordDesk:
+    client = reader.sarvam_client(ROOT / ".env")
+    reader.ask_to_pay(
+        "Let Sarvam put the sentences of your books into Hinglish and English, for at most "
+        f"{rupees:.2f} rupees + GST in all? A chapter is only sent when it is opened, and "
+        "no sentence is paid for twice."
+    )
+    return WordDesk(client, WORDS, rupees)
+
+
+def own_books(most: int, voice_at: str, words: WordDesk) -> Library:
     client = reader.sarvam_client(ROOT / ".env")
     reader.ask_to_pay(
         f"Send up to {most} pages of uploaded books to Sarvam, for at most "
         f"{most * RUPEES_PER_PAGE:.2f} rupees + GST in all? A chapter is only sent when "
         "it is opened, and never twice."
     )
-    return Library(client, BOOKS, ROOT / "results", most, voice_at)
+    return Library(client, BOOKS, ROOT / "results", most, voice_at, words)
 
 
 def saved_translations() -> dict[str, translation.Translations]:
@@ -152,6 +168,15 @@ def main() -> None:
         help=f"with --serve: take own books and send at most this many ({PAGES_AT_ONCE}) pages",
     )
     parser.add_argument(
+        "--live-words",
+        nargs="?",
+        type=float,
+        const=WORDS_RUPEES,
+        metavar="RUPEES",
+        help="with --books: put their sentences into Hinglish and English for at most "
+        f"this ({WORDS_RUPEES})",
+    )
+    parser.add_argument(
         "--live-voice",
         nargs="?",
         type=float,
@@ -166,6 +191,10 @@ def main() -> None:
         parser.error("--live-voice needs --serve and a number above 0")
     if options.books is not None and (not options.serve or options.books < 1):
         parser.error("--books needs --serve and a number above 0")
+    if options.live_words is not None and (
+        options.books is None or options.live_words <= 0
+    ):
+        parser.error("--live-words needs --books and a number above 0")
     if options.voice_questions is not None and (
         not options.serve or options.voice_questions < 1
     ):
@@ -200,7 +229,12 @@ def main() -> None:
         try:
             most = options.voice_questions
             desk = question_desk(most) if most else None
-            library = own_books(options.books, voice_at) if options.books else None
+            library = None
+            if options.books:
+                # Words that were made before are shown without paying for more.
+                rupees = options.live_words
+                words = word_desk(rupees) if rupees else WordDesk(None, WORDS, 0)
+                library = own_books(options.books, voice_at, words)
             voice = voice_desk(options.live_voice) if options.live_voice else None
         except reader.ReadingError as error:
             sys.exit(str(error))

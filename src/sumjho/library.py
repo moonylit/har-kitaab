@@ -7,7 +7,7 @@ import sys
 import threading
 import uuid
 from collections import OrderedDict
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 import pypdfium2
@@ -15,12 +15,14 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from sarvamai import SarvamAI
 
 from sumjho import book, reader
-from sumjho.chapters import Chapter, chapters_of, parts
-from sumjho.document import read_document
+from sumjho.chapters import Chapter, Names, chapters_of, names_for, parts
+from sumjho.document import Block, read_document
 from sumjho.languages import LANGUAGES
+from sumjho.languages.base import Language
 from sumjho.pages import DPI
 from sumjho.reader import ReadingError
-from sumjho.reader_page import reader_page
+from sumjho.reader_page import reader_page, words_to_translate
+from sumjho.rewording import WordDesk
 
 RUPEES_PER_PAGE = 0.5
 # PDFium may only be used by one thread at a time.
@@ -77,6 +79,7 @@ class Library:
     """most is how many pages may be sent to Sarvam until the server is started again.
 
     voice_at is where the chapters ask for Sarvam's voice, or empty without it.
+    words puts the sentences of a chapter into its other styles, before it opens.
     """
 
     def __init__(
@@ -86,13 +89,16 @@ class Library:
         results: Path,
         most: int,
         voice_at: str = "",
+        words: WordDesk | None = None,
     ):
         self.client, self.folder, self.results = client, folder, results
-        self.left, self.voice_at = most, voice_at
+        self.left, self.voice_at, self.words = most, voice_at, words
         self.lock = threading.Lock()
         self.reading: set[tuple[str, int]] = set()
         self.problems: dict[tuple[str, int], str] = {}
-        # The chapters opened last. A chapter that was read never changes.
+        # Chapters whose sentences were asked for, and whether all of them came.
+        self.worded: dict[tuple[str, int], bool] = {}
+        # The chapters opened last. A chapter that is ready never changes.
         self.opened: OrderedDict[tuple[str, int], str] = OrderedDict()
 
     def add(self, uploads: list[Upload], language: str) -> str:
@@ -103,7 +109,7 @@ class Library:
         folder = self.folder / f"new-{code}"
         folder.mkdir(parents=True)
         try:
-            about = self._sort(uploads, folder)
+            about = self._sort(uploads, folder, names_for(language))
             about["language"] = language
             (folder / "book.json").write_text(
                 json.dumps(about, ensure_ascii=False, indent=1), encoding="utf-8"
@@ -116,7 +122,7 @@ class Library:
             raise
         return code
 
-    def _sort(self, uploads: list[Upload], folder: Path) -> dict:
+    def _sort(self, uploads: list[Upload], folder: Path, names: Names) -> dict:
         pages: list[list] = []
         chapters: list[Chapter] = []
         photos = 0
@@ -134,7 +140,9 @@ class Library:
             (folder / name).write_bytes(upload.content)
             try:
                 with PDF_LOCK:
-                    found, count = chapters_of(folder / name, Path(upload.name).stem)
+                    found, count = chapters_of(
+                        folder / name, Path(upload.name).stem, names
+                    )
             except pypdfium2.PdfiumError:
                 raise NotABook(
                     f"“{upload.name}” नहीं खुली। शायद उस पर पासवर्ड है।"
@@ -147,9 +155,9 @@ class Library:
         if len(pages) > MOST_PAGES:
             raise NotABook(f"किताब में {MOST_PAGES} से ज़्यादा पन्ने हैं।")
         if photos:
-            chapters = parts(photos, "सारे पन्ने")
+            chapters = parts(photos, names.all_pages, names)
         return {
-            "title": Path(uploads[0].name).stem if len(pdfs) == 1 else "मेरी किताब",
+            "title": Path(uploads[0].name).stem if len(pdfs) == 1 else names.my_book,
             "pages": pages,
             "chapters": [asdict(chapter) for chapter in chapters],
         }
@@ -231,13 +239,16 @@ class Library:
         with self.lock:
             name = (
                 "ready"
-                if done == total
+                if done == total and not self._wants_words(key)
                 else "reading"
                 if key in self.reading
                 else "new"
             )
             problem = "" if name != "new" else self.problems.get(key, "")
         return {"state": name, "done": done, "total": total, "problem": problem}
+
+    def _wants_words(self, key: tuple[str, int]) -> bool:
+        return bool(self.words and self.words.is_on) and key not in self.worded
 
     def start(self, code: str, number: int) -> None:
         """Reads the chapter in the background; a second call while it runs does nothing."""
@@ -270,6 +281,8 @@ class Library:
             language = LANGUAGES[self.about(code)["language"]]
             book.read_book(self.client, pictures, self.results, language.sarvam_code)
             problem = ""
+            if self._wants_words((code, number)):
+                self._word(code, number)
         except NotABook as error:
             problem = str(error)
         except ReadingError as error:
@@ -280,6 +293,28 @@ class Library:
                 self.reading.discard((code, number))
                 if problem:
                     self.problems[(code, number)] = problem
+
+    def _word(self, code: str, number: int) -> None:
+        """Without the new words the chapter still opens, in those of the book."""
+        came = False
+        try:
+            title, pages, language = self._printed(code, number)
+            wanted = words_to_translate(title, pages, language)
+            came = self.words.fill(language, wanted)
+        finally:
+            with self.lock:
+                self.worded[code, number] = came
+
+    def _printed(
+        self, code: str, number: int
+    ) -> tuple[str, list[list[Block]], Language]:
+        """The title and the pages of a chapter that was read, as they are in the book."""
+        blocks = book.book_blocks(self._pictures(code, number), self.results)
+        return (
+            self._chapter(code, number)["title"],
+            [read_document(page) for page in blocks],
+            LANGUAGES[self.about(code)["language"]],
+        )
 
     def scan(self, code: str, number: int, page: int) -> bytes:
         """A small picture of one page of a chapter, to be seen beside its text."""
@@ -323,7 +358,14 @@ class Library:
             if page := self.opened.get(key):
                 self.opened.move_to_end(key)
                 return page
+            is_final = key not in self.reading and not self._wants_words(key)
+            # Sentences that did not come are asked for again the next time it is opened.
+            if self.worded.get(key) is False:
+                del self.worded[key]
+                is_final = False
         page = self._make_chapter_page(code, number)
+        if not is_final:
+            return page
         with self.lock:
             self.opened[key] = page
             while len(self.opened) > PAGES_KEPT:
@@ -331,12 +373,12 @@ class Library:
         return page
 
     def _make_chapter_page(self, code: str, number: int) -> str:
-        about, chapter = self.about(code), self._chapter(code, number)
-        language = LANGUAGES[about["language"]]
-        pages = [
-            read_document(blocks)
-            for blocks in book.book_blocks(self._pictures(code, number), self.results)
-        ]
+        about = self.about(code)
+        title, pages, language = self._printed(code, number)
+        if self.words:
+            wanted = words_to_translate(title, pages, language)
+            words = self.words.known(language, wanted)
+            language = replace(language, translations=words)
         ask_at = "/question" if language.code == "hi" else f"/question/{language.code}"
         items = "\n".join(
             f'<li><a href="/books/{code}/#read-{n}"'
@@ -354,7 +396,7 @@ class Library:
             f"/books/{code}/{number}/scan-{n}.jpg" for n in range(1, len(pages) + 1)
         ]
         return reader_page(
-            chapter["title"],
+            title,
             pages,
             head=HEAD,
             top=f'<p><a href="/books/{code}/">{html.escape(about["title"])}</a></p>',
@@ -366,7 +408,11 @@ class Library:
         )
 
     def _is_read(self, code: str, number: int) -> str:
-        return ", तैयार" if self.state(code, number)["state"] == "ready" else ""
+        return ", तैयार" if self.pages_read(code, number) else ""
+
+    def pages_read(self, code: str, number: int) -> bool:
+        state = self.state(code, number)
+        return state["done"] == state["total"]
 
     def book_page(self, code: str) -> str:
         about = self.about(code)
