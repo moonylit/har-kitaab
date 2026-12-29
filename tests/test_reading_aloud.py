@@ -50,7 +50,14 @@ def test_every_line_is_read_in_the_order_of_the_page():
 
 def test_equations_inside_a_sentence_follow_the_style():
     assert texts(BLOCKS, style="hindi")[2] == "यदि एक्स का वर्ग बराबर 4, तो एक्स क्या है?"
-    assert "x squared is equal to 4" in texts(BLOCKS, style="english")[2]
+
+
+def test_a_sentence_that_is_not_translated_is_said_in_one_language_only():
+    for style in ("english", "tamil"):
+        said = texts(BLOCKS, style=style)
+
+        assert said[2] == "यदि एक्स का वर्ग बराबर 4, तो एक्स क्या है?"
+        assert said[-1] == LANGUAGES["hi"].texts(style).page["page end"]
 
 
 def test_a_line_that_is_only_an_equation_uses_its_own_recording():
@@ -135,12 +142,11 @@ def test_pictures_and_empty_pages_are_read_too():
 
 @pytest.mark.parametrize("code", LANGUAGES)
 def test_the_end_of_the_page_is_said_in_its_language(code):
-    [_, line, end] = texts(
-        BLOCKS[2:3], code=code, style=next(iter(LANGUAGES[code].styles))
-    )
+    for style in LANGUAGES[code].styles:
+        [_, line, end] = texts(BLOCKS[2:3], code=code, style=style)
 
-    assert line
-    assert end == LANGUAGES[code].page["page end"]
+        assert line
+        assert end == LANGUAGES[code].texts(style).page["page end"]
 
 
 @pytest.mark.parametrize("missing", [None, "भाग 1", HALF])
@@ -390,7 +396,7 @@ def test_a_link_to_a_page_also_moves_the_reading_there(tmp_path):
         page_with({}, pages=pages), PHONE_VOICE.replace("COUNT", "3"), tmp_path
     )
 
-    assert seen["whole"] == ["पन्ना 2", "भाग 1", END]
+    assert seen["whole"] == ["Page 2", "भाग 1", END]
 
 
 SPEED = """
@@ -423,10 +429,10 @@ def test_the_speed_changes_at_once_and_stays(tmp_path):
 
     seen = try_page(page_with(audio), SPEED, tmp_path)
 
-    assert seen["whenSilent"] == ["रफ़्तार 1.25", "assertive"]
+    assert seen["whenSilent"] == ["Speed 1.25", "assertive"]
     assert seen["first"] == 1.25
     # The line goes on, and a screen reader does not talk over it.
-    assert seen["whileReading"] == [1.5, [TITLE], "रफ़्तार 1.5", "off"]
+    assert seen["whileReading"] == [1.5, [TITLE], "Speed 1.5", "off"]
     assert seen["fastest"] == [2, "false", "true"]
     assert seen["slowest"] == [0.75, "true", "false"]
     assert (seen["nextLine"], seen["equation"], seen["kept"]) == (0.75, 0.75, "0.75")

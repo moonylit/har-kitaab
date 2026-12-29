@@ -2,8 +2,8 @@
 
 **Maths you can hear.** Sumjho takes a scanned maths book and turns it into a book a blind
 student can listen to: one button reads the whole page aloud, words and equations together,
-and every equation opens part by part. It started with Hindi and also has Marathi,
-Bengali, Telugu and Tamil.
+and every equation opens part by part. It started with Hindi and also reads books in English,
+Marathi, Bengali, Telugu and Tamil.
 
 The name is "sum" + "samjho" (understand).
 
@@ -85,10 +85,10 @@ one. The limit is a guess between one bad photo and two good ones.
 The photos are made by a script from the clean pages. **No photo from a real phone has been
 tried yet**, and neither have curved pages, shadows of a hand or handwriting.
 
-## Three ways to say an equation
+## Seven ways to say an equation
 
 Fixed rules, no AI, turn each equation into words. Buttons on every page switch between
-three styles, and the page remembers the choice:
+seven styles, and the page remembers the choice. The three that most of the work went into:
 
 | Style | x² + 5x = 0 |
 |---|---|
@@ -96,16 +96,23 @@ three styles, and the page remembers the choice:
 | Pure Hindi | एक्स का वर्ग धन 5 एक्स बराबर 0 |
 | English | x squared plus 5 x is equal to 0 |
 
-The words of the page change too, once they are translated (see below). The names of the
+Marathi, Bengali, Telugu and Tamil are below. The names of the
 sides of a triangle that Hindi books write inside equations, such as लम्ब, are said in English in
 Hinglish and English. The printed equation does not change. The 50 test equations are written
-out in all three styles in `results/spoken_equations.md`. **No person has checked the wording yet.**
+out in these three styles in `results/spoken_equations.md`. **No person has checked the wording yet.**
 
-## The whole page in Hindi, Hinglish or English
+## The whole app in one language
 
-The same three buttons change the words of the book, and our own buttons and help. "शुद्ध
-हिंदी" is always the book as it is printed. A book in another language has its own words and
-English.
+The student chooses a language once, on any screen: Hinglish, pure Hindi, English, Marathi,
+Bengali, Telugu or Tamil. From then on everything is in it: every button, message and label of
+the home page, of the page of a book and of its chapters, the equations, the questions, the help
+and the voice. The device remembers it. All our texts are in `src/sumjho/languages/`.
+
+The words of the book itself change too, where they are translated. A sentence that is not is
+shown and said in the language of the book, never half in each, and the page says so. How an
+uploaded book gets its sentences is under "Your own book"; the rest of this part is about the
+website and `make_reader_page.py`. Its nine pages
+have every sentence in all seven languages.
 
 - `--translate`, for `make_site.py` and `make_reader_page.py`, sends the sentences to Sarvam's
   translation. It shows the cost and asks first, and no sentence is paid for twice.
@@ -120,16 +127,19 @@ translated on 26 December 2026. No sentence lost an equation, but of the 161 Eng
 82 were corrected afterwards, and in about 40 of them the maths itself was wrong. "Real only when
 the number is not negative" had become "only when it is negative", and similar triangles had
 become isosceles and congruent ones. The 109 Hinglish sentences sounded translated, so they
-were written again in the words a teacher would use in class. An AI assistant did all this; no
-teacher or speaker of the languages has checked it yet.
+were written again in the words a teacher would use in class. On 29 December the sentences in
+Marathi, Bengali, Telugu and Tamil, and those of the four small pages in Hindi and Hinglish, were
+written too, without Sarvam's translation. An AI assistant did all this; no teacher or speaker of
+the languages has checked it yet.
 A new book gets the translation without any such check.
 
 ## Books in Marathi, Bengali, Telugu and Tamil
 
 `python scripts/make_reader_page.py book.pdf --language mr` makes the whole page in the
 language of the book: the reading, the buttons, the words of the equations, the questions and
-the voice. The codes are `mr`, `bn`, `te` and `ta`; Hindi is used if none is given. Each page
-has two styles, the language's own words and English.
+the voice. The codes are `mr`, `bn`, `te` and `ta`; Hindi is used if none is given. The same four
+can also be chosen for a book in any other language, with the same explanations, questions and
+help as Hindi.
 
 | Language | x² + 5x = 0 |
 |---|---|
@@ -138,7 +148,8 @@ has two styles, the language's own words and English.
 | Telugu | ఎక్స్ వర్గం ప్లస్ 5 ఎక్స్ సమానం 0 |
 | Tamil | x வர்க்கம் கூட்டல் 5 x சமம் 0 |
 
-- **No speaker of these four languages has checked the words yet.** Claude wrote them.
+- **No speaker of these four languages has checked the words yet.** The app says so on every
+  page that is heard in one of them.
 - Digits of the script, such as ३ or ৩, are read as numbers.
 - Tamil equations keep English letters, because Tamil writes b and p, or d and t, alike.
 - `data/language_pages/` has one page of our own in each language, with the 8 equations of
@@ -197,7 +208,7 @@ not kept in this repo.
 ## Your own book
 
 ```powershell
-python scripts/make_site.py --serve --books 40 --live-voice 20
+python scripts/make_site.py --serve --books 40 --live-words 20 --live-voice 20
 ```
 
 The home page then takes a PDF, or many photos of pages at once, chosen or dropped on it. The number is the most pages
@@ -215,7 +226,44 @@ that may be sent to Sarvam; the cost is shown and agreed to first.
 - Only the chapter that is opened is sent, and no page is paid for twice.
 - The books stay in `output/books/` on this computer and never become part of the website.
 - With `--live-voice` an uploaded book is heard in Sarvam's voice, or else in the voice of the
-  phone or computer. Its words are not translated.
+  phone or computer.
+- With `--live-words 20` the sentences change with the language too, not only the equations. The
+  number is the most rupees, before GST, that may be spent on this until the server is started
+  again.
+
+**The language of the book** is found by Sumjho itself. The words inside a PDF settle it, and
+nothing is sent for that. A scan or a photo has none, so its first page is read without telling
+Sarvam a language. The words that come back settle it, and the other pages are read with it. If a
+page has only equations, the next one decides, and if none does, the app asks. The page of the
+book says which language was found, and it can be corrected there without reading a page again.
+Sarvam asks for a language of its own for English, so an English page that was read without it is
+read a second time, for half a rupee.
+
+In an English book maths that is written without any mark, as in "If x = 2", is found between the
+English words.
+
+**How the sentences are changed.** Sarvam's chat model writes each sentence straight from the
+printed one, in the language that is chosen and in no other. Changing the language later makes
+the sentences then, while the reading goes on. By our own estimate a chapter costs about 3 rupees
+for each language.
+
+- Equations are sent as marks such as {1} and put back afterwards, as above.
+- A new sentence is used only if its equations, numbers and names such as AB are still there, a
+  "not" has neither come nor gone, "greater" has not become "less", and it is in the letters of the
+  language that was asked for. In Hinglish a Hindi sentence must also keep its equations in the same
+  order. In Telugu and Tamil "not" is often only the end of a verb, which the rules see less
+  surely. Otherwise it is asked for once more, and then the words of the book stay.
+- These rules cannot see every mistake, so the page says that a machine changed the words. The
+  book's own words are one button away.
+- A chapter that was read before gets its new sentences when it is opened from the page of its
+  book. Its pages are not sent again.
+- Every sentence is saved in `output/words/`, so it is never paid for twice, and it is still shown
+  when the server runs without `--live-words`.
+- If Sarvam cannot be reached or the rupees are used up, the chapter opens in the words of the
+  book, and the rest is asked for the next time.
+
+**Not tried yet:** the real chat model, a real English book, a photo whose language has to be
+found, and a real book in Marathi, Bengali, Telugu or Tamil. The tests use made-up answers.
 
 **Tried once:** a real Hindi book was uploaded and its text was read. Nobody has compared its
 equations with the book yet, and the tests use made-up answers. A public website would need its own server with a limit for each visitor.

@@ -5,8 +5,9 @@ import re
 import sys
 from email.parser import BytesParser
 from email.policy import HTTP
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
+from sumjho.languages import APP_TEXTS
 from sumjho.library import Library, NotABook, Upload
 from sumjho.questions import SiteWithQuestions
 from sumjho.reader import ReadingError
@@ -18,6 +19,7 @@ MAX_UPLOAD_BYTES = 200_000_000
 MAX_LINE_BYTES = 20_000
 ONE_BOOK = re.compile(r"^/books/([0-9a-f]{12})/$")
 ONE_CHAPTER = re.compile(r"^/books/([0-9a-f]{12})/(\d{1,3})/(state)?$")
+ONE_LANGUAGE = re.compile(r"^/books/([0-9a-f]{12})/in-([a-z]{2})$")
 ONE_COVER = re.compile(r"^/books/([0-9a-f]{12})/(\d{1,3})/cover\.jpg$")
 ONE_SCAN = re.compile(r"^/books/([0-9a-f]{12})/(\d{1,3})/scan-(\d{1,3})\.jpg$")
 
@@ -70,10 +72,9 @@ class SumjhoSite(SiteWithQuestions):
                 self._send("image/jpeg", scan)
             elif one := ONE_CHAPTER.match(path):
                 code, number = one[1], int(one[2])
-                state = self.library.state(code, number)
                 if one[3]:
-                    self._answer(200, state)
-                elif state["state"] == "ready":
+                    self._answer(200, self.library.state(code, number, self._style()))
+                elif self.library.pages_read(code, number):
                     self._page(self.library.chapter_page(code, number))
                 else:
                     self.send_response(302)
@@ -97,10 +98,17 @@ class SumjhoSite(SiteWithQuestions):
             self._take_book(self.library)
         elif (one := ONE_CHAPTER.match(path)) and not one[3]:
             try:
-                self.library.start(one[1], int(one[2]))
-                self._answer(200, self.library.state(one[1], int(one[2])))
+                chapter = (one[1], int(one[2]), self._style())
+                self.library.start(*chapter)
+                self._answer(200, self.library.state(*chapter))
             except KeyError:
                 self._refuse(404, "no such chapter")
+        elif one := ONE_LANGUAGE.match(path):
+            try:
+                self.library.set_language(one[1], one[2])
+                self._answer(200, {"language": one[2]})
+            except KeyError:
+                self._refuse(404, "no such book or language")
         else:
             self._refuse(404, "no such place")
 
@@ -138,17 +146,26 @@ class SumjhoSite(SiteWithQuestions):
         kind = self.headers.get("Content-Type", "")
         size = self.headers.get("Content-Length", "")
         if not kind.startswith("multipart/form-data"):
-            self._refuse(415, "फ़ाइल नहीं मिली।")
+            self._refuse_book(415, NotABook("no file"))
         elif not size.isdecimal() or not 0 < int(size) <= MAX_UPLOAD_BYTES:
-            self._refuse(413, "किताब 200 MB से बड़ी है। उसे हिस्सों में डालें।")
+            self._refuse_book(413, NotABook("too big"))
         else:
             uploads, fields = parse_form(kind, self.rfile.read(int(size)))
             try:
-                self._answer(
-                    200, {"id": library.add(uploads, fields.get("language", "hi"))}
-                )
+                code = library.add(uploads, fields.get("language", ""))
+                self._answer(200, {"id": code})
             except NotABook as error:
-                self._answer(422, {"error": str(error)})
+                self._refuse_book(422, error)
+
+    def _style(self) -> str:
+        """The language the student has chosen, as in ?language=english."""
+        [style] = parse_qs(urlsplit(self.path).query).get("language", [""])[:1]
+        return style if style in APP_TEXTS else ""
+
+    def _refuse_book(self, status: int, problem: NotABook) -> None:
+        # The files may still be unread, so the connection cannot be used again.
+        self.close_connection = True
+        self._answer(status, {"error": str(problem), "text": problem.as_json()})
 
     def _page(self, text: str) -> None:
         self._send("text/html; charset=utf-8", text.encode("utf-8"))

@@ -56,10 +56,10 @@ def books(tmp_path, sent):
     return Library(SimpleNamespace(), tmp_path / "books", tmp_path / "results", 30)
 
 
-def finish(books, code, number):
-    books.start(code, number)
+def finish(books, code, number, style=""):
+    books.start(code, number, style)
     for _ in range(200):
-        state = books.state(code, number)
+        state = books.state(code, number, style)
         if state["state"] != "reading":
             return state
         time.sleep(0.02)
@@ -138,8 +138,11 @@ def test_only_the_opened_chapter_is_sent_and_only_once(books, sent):
     assert books.state(code, 2)["state"] == ("new")
     page = books.chapter_page(code, 1)
     assert '<html lang="mr">' in page
-    assert f'<a href="/books/{code}/#read-1" aria-current="page">a</a>' in page
-    assert f'<a href="/books/{code}/#read-2">b</a>' in page
+    side = page.split('<aside id="chapters"')[1]
+    assert (
+        f'href="/books/{code}/#read-1"' in side and 'aria-current="page">a</a>' in side
+    )
+    assert f'href="/books/{code}/#read-2"' in side and ">b</a>" in side
 
 
 def test_no_more_pages_are_sent_than_agreed(books, sent):
@@ -148,7 +151,10 @@ def test_no_more_pages_are_sent_than_agreed(books, sent):
 
     state = finish(books, code, 1)
 
-    assert state["state"] == "new" and "3 पन्ने" in state["problem"]
+    assert state["state"] == "new" and state["text"] == {
+        "name": "more than agreed",
+        "values": {"pages": 3, "left": 2},
+    }
     assert sent == [] and books.left == 2
 
 
@@ -164,7 +170,8 @@ def test_photos_stay_in_their_order(books):
         "state": "ready",
         "done": 2,
         "total": 2,
-        "problem": "",
+        "text": None,
+        "language": "hi",
     }
 
 
@@ -193,7 +200,44 @@ def test_a_crash_ends_the_waiting(books, monkeypatch):
     monkeypatch.setattr(threading, "excepthook", lambda _: None)
     monkeypatch.setattr(library.book, "read_book", lambda *_: 1 / 0)
 
-    assert "गड़बड़" in finish(books, code, 1)["problem"]
+    assert finish(books, code, 1)["text"] == {"name": "went wrong", "values": {}}
+
+
+@pytest.mark.parametrize(
+    ("error", "text"),
+    [
+        (reader.NotReached("x"), "no internet"),
+        (reader.NoCredits("x"), "no credits"),
+        (reader.ReadingError("x"), "pages failed"),
+    ],
+)
+def test_the_student_is_told_what_went_wrong(books, monkeypatch, error, text):
+    def read_pages(*_):
+        raise error
+
+    monkeypatch.setattr(reader, "read_pages", read_pages)
+    code = books.add([Upload("a.pdf", pdf_of(1))], "hi")
+
+    assert finish(books, code, 1)["text"] == {"name": text, "values": {}}
+
+
+def test_books_of_photos_can_be_told_apart(books):
+    for colour in ("white", "yellow"):
+        books.add([Upload("a.jpg", photo_of(colour))], "hi")
+    books.add([Upload("Lines.pdf", pdf_of(1))], "hi")
+
+    names = [one["names"].get("english", one["title"]) for one in books.books()]
+
+    assert sorted(names) == ["Lines", "My book 1", "My book 2"]
+
+
+def test_a_name_of_our_own_is_in_the_language_of_the_book(books):
+    code = books.add([Upload("a.jpg", photo_of("white"))], "en")
+    finish(books, code, 1)
+
+    page = books.chapter_page(code, 1)
+
+    assert "<title>All pages</title>" in page and "सारे पन्ने" in page
 
 
 @pytest.fixture

@@ -18,6 +18,7 @@ ENGLISH = "en-IN"
 # Stands for the first, second, ... equation while a sentence is translated.
 MARK = re.compile(r"\{(\d+)\}")
 INDIAN = re.compile(r"[\u0900-\u0d7f]")
+ENGLISH_WORD = re.compile(r"[A-Za-z]{2}")
 
 # For each style, what is said for the words of the book.
 Translations = dict[str, dict[str, str]]
@@ -36,10 +37,15 @@ def words_of(line: Line) -> str:
     return " ".join(text.split())
 
 
-def can_be_translated(line: Line) -> bool:
+def has_own_words(line: Line, language: str = "hi") -> bool:
+    is_ours = ENGLISH_WORD if language == "en" else INDIAN
+    return any(isinstance(part, Prose) and is_ours.search(part.text) for part in line)
+
+
+def can_be_translated(line: Line, language: str = "hi") -> bool:
     """A sentence whose own words look like a mark could not be put together again."""
     words = [part.text for part in line if isinstance(part, Prose)]
-    return any(map(INDIAN.search, words)) and not any(map(MARK.search, words))
+    return has_own_words(line, language) and not any(map(MARK.search, words))
 
 
 def in_other_words(line: Line, words: str) -> Line:
@@ -64,7 +70,7 @@ def load(file: Path) -> Translations:
     return json.loads(file.read_text(encoding="utf-8")) if file.exists() else {}
 
 
-def _save(file: Path, translations: Translations) -> None:
+def save(file: Path, translations: Translations) -> None:
     file.parent.mkdir(parents=True, exist_ok=True)
     partial = file.with_suffix(".tmp")
     text = json.dumps(translations, ensure_ascii=False, indent=1) + "\n"
@@ -75,6 +81,11 @@ def _save(file: Path, translations: Translations) -> None:
 def missing(words: Iterable[str], style: str, translations: Translations) -> list[str]:
     known = translations.get(style, {})
     return [text for text in dict.fromkeys(words) if text not in known]
+
+
+def styles_from(language: str) -> list[str]:
+    """What this model is used for; the other styles come from rewording.py."""
+    return ["english", "hinglish"] if language == "hi" else ["english"]
 
 
 def cost_in_rupees(words: list[str], translations: Translations, styles: list) -> float:
@@ -124,7 +135,7 @@ def translate(
             else:
                 continue
             if keeps_equations(text, new):
-                _save(file, saved | {style: saved.get(style, {}) | {text: new}})
+                save(file, saved | {style: saved.get(style, {}) | {text: new}})
             else:
                 lost.append(text)
     return lost

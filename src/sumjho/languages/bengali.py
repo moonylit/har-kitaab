@@ -1,6 +1,12 @@
 """Bengali: the words of its maths and the texts of its pages. Not checked by a speaker."""
 
-from sumjho.languages.base import ENGLISH_PARTS, Language, QuestionWords
+from sumjho.languages.base import (
+    ASKED_LETTERS,
+    ENGLISH_PARTS,
+    Language,
+    QuestionWords,
+    forms,
+)
 from sumjho.wording import Wording
 
 BENGALI = Wording(
@@ -302,10 +308,18 @@ BENGALI = Wording(
     },
 )
 
+# Endings such as "in the", "of the" and "the", after a word that ends in a consonant.
+CASES = "|ে|ের|টি|টির|টিতে|টিকে|টা|টার|টাতে|টায়|টাকে|কে"
+BENGALI_ROOTS = "মূল, বর্গমূল, ঘনমূল, রুট"
+ABOVE = "ের উপরে|ের ওপরে|ের উপর|ের ওপর"
+BELOW = "ের নিচে|ের নীচে|ের তলায়"
+# The same after an English word, such as "numerator এর নিচে".
+ENGLISH_ABOVE, ENGLISH_BELOW = " এর উপরে| এর ওপরে", " এর নিচে| এর নীচে"
+
 BENGALI_PAGE = Language(
     code="bn",
     name="বাংলা",
-    styles={"bengali": "বাংলা", "english": "English"},
+    printed="bengali",
     help=(
         "“পুরো পাতা শুনুন অথবা থামান” বোতাম: পুরো পাতা উপর থেকে নিচ পর্যন্ত শুনুন, লেখাও এবং সমীকরণও। একই বোতাম আবার টিপলে আওয়াজ থামে, তারপর সেখান থেকেই চলে",
         "যেকোনো লাইনে ক্লিক বা ট্যাপ করুন: পড়া সেখান থেকেই শুরু হয়। একই লাইনে আবার করলে থামে",
@@ -330,7 +344,7 @@ BENGALI_PAGE = Language(
         "own voice": "এই ফোন অথবা কম্পিউটারের কণ্ঠে শুনুন",
         "no voice": "এই ফোন অথবা কম্পিউটারে এই ভাষার কণ্ঠ নেই।",
         "voice limit": "Sarvam-এর কণ্ঠের ঠিক করা সীমা শেষ হয়েছে।",
-        "voice failed": "Sarvam-এর কণ্ঠ এখন পাওয়া গেল না। পাতাটি আবার খুলে চেষ্টা করুন।",
+        "voice failed": "Sarvam-এর কণ্ঠ এখন পাওয়া গেল না। একটু পরে আবার চেষ্টা করুন।",
         "whole page": "পুরো পাতা",
         "read": "পুরো পাতা শুনুন অথবা থামান",
         "slower": "ধীরে",
@@ -341,7 +355,7 @@ BENGALI_PAGE = Language(
         "open equation": "সমীকরণ খুলুন",
         "book page": "বইয়ের পাতা নম্বর",
         "page end": "পাতা শেষ।",
-        "translated": "এই শব্দগুলি মেশিন বদলেছে এবং ভুল হতে পারে।",
+        "translated": "এই শব্দগুলি মেশিন বদলেছে এবং ভুল হতে পারে। বইয়ের নিজের শব্দ “{printed}”-এ আছে।",
         "controls": "সমীকরণের বোতাম",
         "go in": "ভিতরে যান",
         "come out": "বাইরে আসুন",
@@ -391,6 +405,7 @@ BENGALI_PAGE = Language(
         "heard": "শোনা গেছে:",
         "previousUnreadable": "আগের সমীকরণ পড়া যায়নি, তাই কী বদলেছে বলা যাচ্ছে না।",
         "nothingHeard": "কিছু শোনা যায়নি। বিপ শব্দের পরে বলুন।",
+        "noQuestionsLeft": "বলে জিজ্ঞাসা করার নির্ধারিত প্রশ্ন শেষ হয়ে গেছে। লিখে জিজ্ঞাসা করুন।",
         "notSent": "প্রশ্ন চেনা যায়নি। আবার চেষ্টা করুন অথবা লিখে প্রশ্ন করুন।",
         "noMicrophone": "মাইক চালু হয়নি। ব্রাউজারে অনুমতি দিন অথবা লিখে প্রশ্ন করুন।",
         "names": {
@@ -416,19 +431,33 @@ BENGALI_PAGE = Language(
         ask={
             "again": "আবার, পুনরায়, আরেকবার, আর একবার",
             "slow": "ধীরে, ধীরে ধীরে, আস্তে, আস্তে আস্তে",
-            "numerator": "লব, লবের, লবটি",
-            "denominator": "হর, হরের, হরটি, হরে",
-            "above": "উপরে, উপরের, ওপরে, ওপরের",
-            "below": "নিচে, নিচের, নীচে, নীচের",
-            "root": "মূল, মূলের ভিতরে, মূলের ভেতরে, বর্গমূল, বর্গমূলের, ঘনমূল, রুট",
-            "power": "ঘাত, ঘাতের, সূচক, পাওয়ার",
-            "left": "বাঁ দিক, বাঁ দিকের, বাঁ দিকে, বাম দিক, বাম দিকের, বাম দিকে, বামপক্ষ, বাঁ, বাম",
-            "right": "ডান দিক, ডান দিকের, ডান দিকে, ডানপক্ষ, ডান",
-            "next": "পরের, পরেরটা, পরবর্তী",
-            "back": "আগের, আগেরটা, পূর্ববর্তী",
-            "change": "কী বদলেছে, কি বদলেছে, কী বদলাল, বদলেছে, বদল, পরিবর্তন, তফাত, পার্থক্য",
-            "before": "আগের লাইন থেকে, আগের লাইনে, এই লাইনে, আগের সমীকরণ থেকে",
-            "other": "না, নয়, নেই, বন্ধনী, বন্ধনীর, নিধান, সীমা, সারি, লাইন, মূলের সূচক, মূলের নিচে, আগে",
+            # What is under the numerator is the denominator.
+            "numerator": f"{forms('লব', CASES)}, {forms('হর', ABOVE)}, {forms('denominator', ENGLISH_ABOVE)}",
+            "denominator": f"{forms('হর', CASES)}, {forms('লব', BELOW)}, {forms('numerator', ENGLISH_BELOW)}",
+            "above": forms("উপর, ওপর", "|ে|ের|েরটা|েরটি"),
+            "below": forms("নিচ, নীচ", "ে|ের|েরটা|েরটি"),
+            "root": forms(BENGALI_ROOTS, CASES),
+            "power": forms("ঘাত, সূচক, পাওয়ার", CASES),
+            "left": f"বাঁ, বাম, বাঁয়ে, বাঁয়ের, বামে, {forms('বাঁদিক, বামদিক, বামপক্ষ', CASES)}",
+            "right": f"ডান, ডানে, ডানের, {forms('ডানদিক, ডানপক্ষ', CASES)}",
+            "next": "পরের, পরেরটা, পরেরটি, পরবর্তী",
+            "back": "আগের, আগেরটা, আগেরটি, পূর্ববর্তী",
+            "change": "কী বদলেছে, কি বদলেছে, কী বদলাল, কী বদলালো, বদলেছে, বদলাল, বদলালো, বদল, পরিবর্তন, তফাত, পার্থক্য",
+            "before": forms(
+                "আগের লাইন, এই লাইন, আগের সমীকরণ, এই সমীকরণ", "ে|ের|ের থেকে|ের চেয়ে| থেকে"
+            ),
+            "other": "না, নয়, নেই, বাদে, ছাড়া, আগে, বন্ধনী, বন্ধনীর, বন্ধনীতে, বন্ধনীটি, সীমা, সীমার, সীমায়, "
+            f"সারি, সারির, সারিতে, {forms('ব্র্যাকেট, নিধান, লাইন', CASES)}, "
+            f"{forms(BENGALI_ROOTS, 'ের সূচক|ের ঘাত|' + ABOVE + '|' + BELOW)}, {forms('লব', ABOVE)}, "
+            f"{forms('হর', BELOW)}, {forms('ঘাত, সূচক', ABOVE + '|' + BELOW)}, "
+            f"{forms('root, power', ENGLISH_ABOVE + '|' + ENGLISH_BELOW)}, {forms('numerator', ENGLISH_ABOVE)}, "
+            f"{forms('denominator', ENGLISH_BELOW)}",
+        },
+        # Without "এর", which is not only "of a" but also the word "of".
+        letters={
+            name: said + ("ের" if said[-1] in "সডনমর" else "র")
+            for name, said in (BENGALI.letters | BENGALI.names).items()
+            if name in ASKED_LETTERS and name != "a"
         },
         orders=(
             "প্রথম, প্রথমটি",
@@ -439,3 +468,106 @@ BENGALI_PAGE = Language(
         numbers=("এক", "দুই", "তিন", "চার", "পাঁচ", "ছয়", "সাত", "আট", "নয়"),
     ),
 )
+
+# The same names as in hindi.py.
+APP = {
+    "app language": "ভাষা",
+    "description": "গণিতের বই, যার প্রতিটি সমীকরণ শোনা যায়",
+    "home page title": "Sumjho: গণিত, যা শোনা যায়",
+    "slogan": "গণিত, যা শোনা যায়",
+    "slogan in two lines": "বই দিন,\nগণিত শুনুন।",
+    "on this page": "এই পাতায়",
+    "help": "সাহায্য",
+    "choose pdf": "বইয়ের PDF বাছুন",
+    "pdf is split": "অধ্যায়ে ভাগ হয়ে যাবে",
+    "choose photos": "পাতার ছবি দিন",
+    "many photos": "একসঙ্গে অনেক পাতা",
+    "choose files": "PDF অথবা ছবি দিন",
+    "more photos": "আরও ছবি যোগ করুন",
+    "what to choose": "পুরো বইয়ের PDF, অথবা তার পাতার অনেকগুলি ছবি একসঙ্গে।",
+    "drop files": "অথবা ফাইল টেনে এনে এই পাতার যে কোনও জায়গায় ছেড়ে দিন।",
+    "drop files here": "ফাইল টেনে এনে এখানেও ছাড়তে পারেন।",
+    "book language": "বইটি কোন ভাষায় ছাপা",
+    "language is found": "বইটি কোন ভাষায় ছাপা, তা Sumjho নিজেই চিনে নেয়।",
+    "language can be wrong": "Sumjho বইয়ের পাতা দেখে এটি চিনেছে। ভুল হলে এখানে বদলান।",
+    "not known yet": "এখনও জানা নেই",
+    "which language": "বইটি কোন ভাষায় ছাপা, তা এই পাতাগুলি থেকে বোঝা যায়নি। নিচের তালিকা থেকে বাছুন।",
+    "book language is changed": "বইয়ের ভাষা বদলানো হয়েছে।",
+    "start reading": "পড়া শুরু করুন",
+    "picture of page": "পাতা {number}",
+    "remove picture": "{number} সরান",
+    "pictures chosen": "{count}টি পাতা বাছা হয়েছে। আরও যোগ করতে পারেন।",
+    "pictures chosen (one)": "1টি পাতা বাছা হয়েছে। আরও যোগ করতে পারেন।",
+    "preparing": "বই তৈরি হচ্ছে…",
+    "book not sent": "বইটি পৌঁছায়নি। আবার চেষ্টা করুন।",
+    "wrong files": "শুধু PDF, অথবা JPEG আর PNG ছবি দেওয়া যায়।",
+    "hear example": "এই সমীকরণটি শুনুন",
+    "stop": "থামান",
+    "example whole": "এক্স সমান ভগ্নাংশ শুরু, উপরে মাইনাস বি প্লাস অথবা মাইনাস বর্গমূল শুরু, বি এর বর্গ মাইনাস 4 এ সি, বর্গমূল শেষ, নিচে 2 এ, ভগ্নাংশ শেষ",
+    "example left": "বাঁ দিক: এক্স",
+    "example top": "উপরে: মাইনাস বি প্লাস অথবা মাইনাস বর্গমূল শুরু, বি এর বর্গ মাইনাস 4 এ সি, বর্গমূল শেষ",
+    "example root": "মূলের ভিতরে: বি এর বর্গ মাইনাস 4 এ সি",
+    "example bottom": "নিচে: 2 এ",
+    "my books": "আমার বই",
+    "chapters count": "{count}টি অধ্যায়",
+    "chapters count (one)": "1টি অধ্যায়",
+    "print that speaks": "ছাপা পাতা, যা কথা বলে",
+    "scan of a book": "বইয়ের স্ক্যান:",
+    "scan picture": "হিন্দি গণিত বইয়ের একটি পাতার স্ক্যান, যাতে দ্বিঘাত সমীকরণের সূত্র ছাপা আছে",
+    "scan is heard": "“দ্বিঘাত সমীকরণের বীজ আমরা তার সহগ থেকে সরাসরি বের করতে পারি। এক্স সমান ভগ্নাংশ শুরু, উপরে মাইনাস বি প্লাস অথবা মাইনাস বর্গমূল শুরু…”",
+    "open that page": "এই পুরো পাতাটি খুলুন",
+    "hear that page": "এই পুরো পাতাটি শুনুন",
+    "ready pages": "তৈরি পাতা",
+    "hear ready pages": "তৈরি পাতাগুলি শুনুন",
+    "equations count": "{count}টি সমীকরণ",
+    "equations count (one)": "1টি সমীকরণ",
+    "on a phone": "ফোনে কীভাবে চালাবেন",
+    "how to listen": "কীভাবে শুনবেন",
+    "listen to all": "“পুরো পাতা শুনুন অথবা থামান” টিপুন। একই বোতাম আবার টিপলে আওয়াজ থেমে যায়।",
+    "listen inside": "কোনও সমীকরণে একবার ট্যাপ করুন, TalkBack-এ দুবার। তারপর বোতাম দিয়ে তার ভিতরে যান আর একটি একটি করে অংশ শুনুন।",
+    "keep on phone": "হোম স্ক্রিনে রাখতে ব্রাউজারের মেনুতে Add to Home screen বাছুন।",
+    "without internet": "যে পাতা আপনি একবার খুলেছেন, তা ইন্টারনেট ছাড়াও খোলে।",
+    "still to do": "এখনও কী বাকি",
+    "not checked yet": "এটি প্রথম দিকের সংস্করণ। এখনও কোনও দৃষ্টিহীন ছাত্রছাত্রী এটি ব্যবহার করে দেখেননি, আর বলার শব্দগুলিও কেউ যাচাই করেননি। মারাঠি, বাংলা, তেলুগু আর তামিল শব্দগুলি সেই ভাষা জানা মানুষদের দিয়ে যাচাই করানো বাকি।",
+    "about": "Sumjho হিন্দি, ইংরেজি, মারাঠি, বাংলা, তেলুগু আর তামিল গণিত বইয়ের পাতা, কথা আর সমীকরণ মিলিয়ে, পড়ে শোনায় এবং প্রতিটি সমীকরণ একটি একটি অংশ করে খোলে।",
+    "which chapter": "কোন অধ্যায় পড়তে চান?",
+    "which chapter to hear": "কোন অধ্যায় শুনতে চান?",
+    "pages count": "{count}টি পাতা",
+    "pages count (one)": "1টি পাতা",
+    "and ready": ", তৈরি",
+    "ready": "তৈরি",
+    "opening chapter": "অধ্যায় খুলছে…",
+    "reading pages": "পাতা পড়া হচ্ছে: {total}টির মধ্যে {done}টি তৈরি। এটি শুধু প্রথমবার হয়।",
+    "making sentences": "পাতা পড়া হয়ে গেছে। এখন বাক্যগুলি আপনার ভাষায় তৈরি হচ্ছে। এটি শুধু প্রথমবার হয়।",
+    "chapter ready": "অধ্যায় তৈরি।",
+    "chapter not read": "অধ্যায়টি পড়া যায়নি। আবার চেষ্টা করুন।",
+    "connection lost": "Sumjho-র সঙ্গে সংযোগ কেটে গেছে। আবার চেষ্টা করুন।",
+    "try again": "আবার চেষ্টা করুন",
+    "all chapters": "সব অধ্যায়",
+    "next chapter": "পরের অধ্যায়: {title}",
+    "no file": "কোনও ফাইল পাওয়া যায়নি।",
+    "not a picture": "ফাইল {number} PDF নয়, JPEG বা PNG ছবিও নয়।",
+    "dark photo": "ছবি {number}-এ আলো কম, তাই সমীকরণ ভুল পড়া হতে পারে। বেশি আলোয় আবার তুলুন।",
+    "not together": "PDF আর ছবি একসঙ্গে দেওয়া যায় না। আলাদা আলাদা বই হিসেবে দিন।",
+    "locked file": "“{file}” খোলেনি। হয়তো ফাইলটি নষ্ট, অথবা তাতে পাসওয়ার্ড দেওয়া আছে।",
+    "too many pages": "বইটিতে {most}টির বেশি পাতা আছে।",
+    "too big": "বইটি 200 MB-এর চেয়ে বড়। ভাগে ভাগে দিন।",
+    "dark pages": "পাতা {numbers} খুব অন্ধকার, তাই পাঠানো হয়নি।",
+    "more than agreed": "এই অধ্যায়ের {pages}টি পাতা পড়তে হবে, কিন্তু এখন মাত্র {left}টি পাতার সীমা বাকি আছে। একটি ছোট অধ্যায় বাছুন।",
+    "pages failed": "কিছু পাতা পড়া যায়নি। আবার চেষ্টা করুন, যে পাতাগুলি পড়া হয়েছে সেগুলি রাখা আছে।",
+    "no internet": "ইন্টারনেট পাওয়া যায়নি, অথবা Sarvam উত্তর দিচ্ছে না। সংযোগ দেখে আবার চেষ্টা করুন। যে পাতাগুলি পড়া হয়েছে সেগুলি রাখা আছে।",
+    "no credits": "Sarvam-এর ক্রেডিট শেষ হয়ে গেছে, তাই বাকি পাতা এখন পড়া যাবে না। ক্রেডিট ভরার পর আবার খুলুন।",
+    "went wrong": "কিছু একটা গোলমাল হয়েছে। আবার চেষ্টা করুন।",
+    "first pages": "শুরুর পাতা",
+    "some pages": "পাতা {first} থেকে {last}",
+    "all pages": "সব পাতা",
+    "my book": "আমার একটি বই",
+    "my book number": "আমার বই {number}",
+    "chapter number": "অধ্যায় {number}",
+    "sentences stay": "খেয়াল করুন: এই পাতার কিছু বাক্য এখনও বইয়ের নিজের ভাষাতেই আছে।",
+    "sentences coming": "বাক্যগুলি এই ভাষায় তৈরি হচ্ছে। পাতা নিজে থেকেই বদলে যাবে।",
+    "words not checked": "বাংলা শব্দগুলি এখনও এই ভাষা জানা কেউ যাচাই করেননি।",
+    "original page": "মূল পাতা:",
+    "who made it": "The Open University-র নেতৃত্বে এবং UK aid-এর সহায়তায়। লাইসেন্স:",
+    "what we changed": "আমরা পাতাটি মেশিন দিয়ে পড়ে শোনার মতো করেছি। বদলানো পাতাটিও এই একই লাইসেন্সে আছে।",
+}

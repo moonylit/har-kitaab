@@ -9,7 +9,7 @@ from latex2mathml.converter import convert
 
 from sumjho.document import to_latex
 from sumjho.equation import ParseError, parse
-from sumjho.languages import LANGUAGES, WORDINGS
+from sumjho.languages import WORDINGS
 from sumjho.speech import speak
 
 LIST = Path(__file__).resolve().parents[1] / "data" / "school_maths.json"
@@ -123,7 +123,7 @@ def test_pure_hindi_uses_no_english_letters():
 )
 def test_new_forms_are_spoken_in_each_style(latex, hinglish, hindi, english):
     for style, expected in zip(
-        LANGUAGES["hi"].styles, (hinglish, hindi, english), strict=True
+        ("hinglish", "hindi", "english"), (hinglish, hindi, english), strict=True
     ):
         assert expected is None or say(latex, style) == expected
 

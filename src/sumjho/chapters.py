@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pypdfium2
 
+from sumjho.app_texts import text
+
 # A book without chapters we can find is cut into parts of this many pages.
 PART_PAGES = 10
 TOP_LINES = 8
@@ -38,10 +40,10 @@ class Chapter:
     last: int
 
 
-def _between(starts: list[tuple[str, int]], count: int) -> list[Chapter]:
+def _between(starts: list[tuple[str, int]], count: int, style: str) -> list[Chapter]:
     """Each chapter ends where the next one starts, and no page is left out."""
     if starts[0][1] > 0:
-        starts = [("शुरू के पन्ने", 0), *starts]
+        starts = [(text("first pages", style), 0), *starts]
     ends = [first for _, first in starts[1:]] + [count]
     return [
         Chapter(title, first, max(first, end - 1))
@@ -98,13 +100,18 @@ def _from_text(pdf: pypdfium2.PdfDocument) -> list[tuple[str, int]]:
     return starts if len(starts) > 1 else []
 
 
-def parts(count: int, whole: str) -> list[Chapter]:
+def parts(count: int, whole: str, style: str = "hindi") -> list[Chapter]:
     """Equal parts, named after their pages, so nobody takes them for real chapters."""
     if count <= PART_PAGES * 1.5:
         return [Chapter(whole, 0, count - 1)]
     return [
         Chapter(
-            f"पन्ने {first + 1} से {min(first + PART_PAGES, count)}",
+            text(
+                "some pages",
+                style,
+                first=first + 1,
+                last=min(first + PART_PAGES, count),
+            ),
             first,
             min(first + PART_PAGES, count) - 1,
         )
@@ -112,12 +119,16 @@ def parts(count: int, whole: str) -> list[Chapter]:
     ]
 
 
-def chapters_of(path: Path, name: str) -> tuple[list[Chapter], int]:
+def chapters_of(
+    path: Path, name: str, style: str = "hindi"
+) -> tuple[list[Chapter], int]:
     """The chapters of a PDF and how many pages it has."""
     pdf = pypdfium2.PdfDocument(path)
     try:
         count = len(pdf)
         starts = _from_outline(pdf) or _from_text(pdf)
-        return (_between(starts, count) if starts else parts(count, name)), count
+        if starts:
+            return _between(starts, count, style), count
+        return parts(count, name, style), count
     finally:
         pdf.close()

@@ -6,7 +6,7 @@ import pytest
 from browser import run_in_browser
 
 from sumjho.document import read_document
-from sumjho.languages.hindi import HINDI_PAGE
+from sumjho.languages import LANGUAGES
 from sumjho.reader_page import reader_page, spoken_texts
 
 EQUATIONS = {
@@ -26,7 +26,7 @@ EQUATIONS = {
     "letters": r"x^3+y^2=\theta^4",
     "x twice": "x^2=x^3+a_1^2",
 }
-ASKING = HINDI_PAGE.texts("hinglish").asking
+ASKING = LANGUAGES["hi"].texts("hinglish").asking
 AS_WRITTEN = f"{ASKING['as written']} nosuchsign x"
 NOT_UNDERSTOOD = ASKING["notUnderstood"]
 MOVED = "left side: plus five हटा। right side: minus five जुड़ा"

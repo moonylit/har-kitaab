@@ -8,6 +8,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+from sumjho import app_texts
 from sumjho.audio import audio_name
 from sumjho.document import Block, equations_in
 from sumjho.languages import LANGUAGES
@@ -48,21 +49,18 @@ SITE_PAGES = (
 )
 
 
-def _credit(page: SitePage) -> str:
+def _credit(page: SitePage, language: Language) -> str:
+    def words(name: str) -> str:
+        return f'<span data-ui="{name}">{app_texts.text(name, language.printed)}</span>'
+
     if page.source is None:
-        text = LANGUAGES[page.language].page["our page"]
+        text = language.page["our page"]
         return f'<footer><p data-ui="our page">{text}</p></footer>'
     return (
-        f'<footer><p data-for="own">मूल पन्ना: <a href="{html.escape(page.source)}">TESS-India</a>, '
-        "The Open University के नेतृत्व में और UK aid के सहयोग से। लाइसेंस: "
-        '<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>। '
-        "हमने पन्ने को मशीन से पढ़कर सुनने लायक बनाया है। यह बदला हुआ पन्ना भी इसी "
-        "लाइसेंस में है।</p>"
-        f'<p data-for="english" hidden>Original page: <a href="{html.escape(page.source)}">'
-        "TESS-India</a>, led by The Open University and funded by UK aid. Licence: "
+        f"<footer><p>{words('original page')} "
+        f'<a href="{html.escape(page.source)}">TESS-India</a>. {words("who made it")} '
         '<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. '
-        "A machine read and changed this page so that it can be heard. The changed page has "
-        "the same licence.</p></footer>"
+        f"{words('what we changed')}</p></footer>"
     )
 
 
@@ -100,6 +98,13 @@ def _copy_audio(
     return {text: f"../audio/{name}" for text, name in names.items()}
 
 
+def _names(page: SitePage, translations: dict[str, Translations]) -> str:
+    styles = translations.get(page.language, {}).items()
+    names = {style: words[page.title] for style, words in styles if page.title in words}
+    names[LANGUAGES[page.language].printed] = page.title
+    return app_texts.own_name(page.title, names, page.language)
+
+
 def _manifest() -> str:
     icons = [
         {
@@ -124,22 +129,30 @@ def _manifest() -> str:
     return json.dumps(manifest, ensure_ascii=False, indent=2)
 
 
-def _home(readings: dict[str, list[Block]], voice_at: str) -> str:
+def _home(
+    readings: dict[str, list[Block]],
+    translations: dict[str, Translations],
+    voice_at: str,
+) -> str:
     """The Hindi pages first, then every other language under its own name."""
     groups = []
     for language in LANGUAGES.values():
+        if all(page.language != language.code for page in SITE_PAGES):
+            continue
         items = "\n".join(
-            f'<li><a href="{page.name}/">{html.escape(page.title)}</a> '
-            f"<span>{len(equations_in(readings[page.name]))} "
-            f"{language.page['equation']}</span></li>"
+            f'<li><a href="{page.name}/" {_names(page, translations)}>'
+            f"{html.escape(page.title)}</a> "
+            f"<span {app_texts.asks('equations count', count=count)}>"
+            f"{app_texts.text('equations count', count=count)}</span></li>"
             for page in SITE_PAGES
             if page.language == language.code
+            for count in [len(equations_in(readings[page.name]))]
         )
         groups.append(
             f'<section lang="{language.code}"><h3>{language.name}</h3>\n'
             f'<ul class="pages">\n{items}\n</ul></section>'
         )
-    template = (FILES / "home.html").read_text(encoding="utf-8")
+    template = app_texts.with_texts((FILES / "home.html").read_text(encoding="utf-8"))
     return template.replace("{{pages}}", "\n".join(groups)).replace(
         "{{voiceAt}}", json.dumps(voice_at)
     )
@@ -164,24 +177,24 @@ def build_site(
     for page in SITE_PAGES:
         blocks, language = readings[page.name], language_of(page, translations or {})
         link = f'<a href="../" data-ui="all pages">{language.page["all pages"]}</a>'
-        voice = (
-            "../question" if language.code == "hi" else f"../question/{language.code}"
-        )
         text = reader_page(
             page.title,
             [blocks],
             _copy_audio(page, blocks, language, audio, folder),
             head=HEAD,
             top=f"<p>{link}</p>",
-            foot=_credit(page),
-            ask_at=voice,
+            foot=_credit(page, language),
+            ask_at="../question",
             voice_at=voice_at,
             language=language,
         )
         (folder / page.name).mkdir(exist_ok=True)
         (folder / page.name / "index.html").write_text(text, encoding="utf-8")
-    (folder / "index.html").write_text(_home(readings, voice_at), encoding="utf-8")
+    (folder / "index.html").write_text(
+        _home(readings, translations or {}, voice_at), encoding="utf-8"
+    )
     (folder / "manifest.webmanifest").write_text(_manifest(), encoding="utf-8")
+    (folder / "language.js").write_text(app_texts.script(), encoding="utf-8")
     for name in ("app.js", "sw.js", "site.css", "scan.jpg", "chapters.css"):
         shutil.copyfile(FILES / name, folder / name)
     shutil.copytree(FILES / "fonts", folder / "fonts", dirs_exist_ok=True)

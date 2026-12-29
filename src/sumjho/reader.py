@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
+import httpx
 from dotenv import load_dotenv
 from sarvamai import SarvamAI
 from sarvamai.core.api_error import ApiError
@@ -27,6 +28,14 @@ NO_SDK_RETRIES = {"max_retries": 0}
 
 class ReadingError(RuntimeError):
     """A problem to show to the person running the test."""
+
+
+class NoCredits(ReadingError):
+    """Trying again does not help until credits are bought."""
+
+
+class NotReached(ReadingError):
+    """There is no internet, or Sarvam does not answer."""
 
 
 def ask_to_pay(question: str) -> None:
@@ -53,16 +62,23 @@ def retry_after_seconds(headers: dict[str, str] | None) -> float:
     return max(wait, 0)
 
 
+def _not_reached(error: Exception) -> NotReached:
+    # The text of the error can have a link in it, which gives access to the file.
+    return NotReached(f"Sarvam could not be reached: {type(error).__name__}.")
+
+
 def call[T](request: Callable[[], T]) -> T:
     for _ in range(MAX_TRIES):
         try:
             return request()
         except ApiError as error:
             if error.status_code == 402:
-                raise ReadingError("The Sarvam credits are empty.") from None
+                raise NoCredits("The Sarvam credits are empty.") from None
             if error.status_code != 429:
                 raise ReadingError(f"Sarvam gave error {error.status_code}.") from None
             time.sleep(retry_after_seconds(error.headers))
+        except httpx.HTTPError as error:
+            raise _not_reached(error) from None
     raise ReadingError("Sarvam is still busy. Run the script again later.")
 
 
@@ -107,7 +123,7 @@ def _start(client: SarvamAI, pictures: list[Path], raw_dir: Path, language: str)
         lambda: client.doc_ai.parse(
             idempotency_key=job["idempotency_key"],
             file=files,
-            language=language,
+            **({"language": language} if language else {}),
             output_format="md",
             content_type="printed",
             request_options=NO_SDK_RETRIES,
@@ -136,14 +152,22 @@ def _wait(client: SarvamAI, job_id: str, raw_dir: Path) -> None:
 
 def _download(url: str, headers: dict[str, str] | None) -> bytes:
     request = urllib.request.Request(url, headers=headers or {})
-    with urllib.request.urlopen(request, timeout=DOWNLOAD_TIMEOUT_SECONDS) as response:
-        return response.read()
+    try:
+        with urllib.request.urlopen(
+            request, timeout=DOWNLOAD_TIMEOUT_SECONDS
+        ) as response:
+            return response.read()
+    except OSError as error:
+        raise _not_reached(error) from None
 
 
 def read_pages(
     client: SarvamAI, pictures: list[Path], raw_dir: Path, language: str = "hi-IN"
 ) -> None:
-    """Run or continue the job; results.json and results.zip end up in raw_dir."""
+    """Run or continue the job; results.json and results.zip end up in raw_dir.
+
+    Without a language Sarvam looks for the letters of every Indian language.
+    """
     raw_dir.mkdir(parents=True, exist_ok=True)
     job_id = _start(client, pictures, raw_dir, language)
     _wait(client, job_id, raw_dir)

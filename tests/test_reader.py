@@ -1,6 +1,8 @@
 import json
 from types import SimpleNamespace
+from urllib.error import URLError
 
+import httpx
 import pytest
 from sarvamai.core.api_error import ApiError
 from sarvamai.doc_ai.types.doc_ai_get_results_response import (
@@ -130,3 +132,21 @@ def test_empty_credits_are_explained(waits, pictures, tmp_path):
 def test_failed_job_is_reported(waits, pictures, tmp_path):
     with pytest.raises(reader.ReadingError, match="failed"):
         run(FakeDocAi(statuses=["failed"]), pictures, tmp_path / "raw")
+
+
+def test_a_missing_network_is_told_apart_from_other_problems(monkeypatch):
+    def fail(error):
+        def ask(*_, **__):
+            raise error
+
+        return ask
+
+    for error in (httpx.ConnectError("secret"), httpx.ReadTimeout("secret")):
+        with pytest.raises(reader.NotReached) as told:
+            reader.call(fail(error))
+        assert "secret" not in str(told.value)
+    monkeypatch.setattr(reader.urllib.request, "urlopen", fail(URLError("secret")))
+    with pytest.raises(reader.NotReached):
+        reader._download("https://example.com", None)
+    with pytest.raises(reader.NoCredits):
+        reader.call(fail(ApiError(status_code=402)))

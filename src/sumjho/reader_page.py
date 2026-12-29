@@ -13,27 +13,47 @@ from latex2mathml.converter import convert
 from sumjho.changes import what_changed
 from sumjho.document import Block, Cell, Equation, Line, Prose, equations_in
 from sumjho.equation import Node, ParseError, Relation, Sym, parse
-from sumjho.languages import LANGUAGES, WORDINGS
-from sumjho.languages.base import Language
+from sumjho.languages import APP_TEXTS, LANGUAGES, STYLE_CODES, UNCHECKED, WORDINGS
+from sumjho.languages.base import ASKED_LETTERS, Language
+from sumjho.languages.english import Texts
 from sumjho.parts import parts, place_name
 from sumjho.plain import say_as_written, with_named_signs
 from sumjho.speech import SHORTENED, full_names, speak, speaker
 from sumjho.sums import is_wrong, likely_print
 from sumjho.tokens import LAYOUT
-from sumjho.translation import INDIAN, can_be_translated, in_other_words, words_of
+from sumjho.translation import (
+    INDIAN,
+    can_be_translated,
+    has_own_words,
+    in_other_words,
+    words_of,
+)
 from sumjho.working import Steps, read_division
 
 TEMPLATE = Path(__file__).with_name("reader_page.html")
 QUESTIONS = Path(__file__).with_name("questions.js")
 MICROPHONE = Path(__file__).with_name("microphone.js")
 HINDI_PAGE = LANGUAGES["hi"]
+# Our other texts that the reading page uses too.
+APP_NAMES = (
+    *("all chapters", "next chapter", "sentences stay", "sentences coming"),
+    *("words not checked", "original page", "who made it", "what we changed"),
+)
 # Letters whose power can be asked for by name.
-ASKED_LETTERS = (*"xyznmabcdpqr", "theta", "alpha", "beta")
-SENTENCE_END = re.compile(r"(?<=[।?!])(?=\s)|(?<=[^\d\s]\.)(?=\s)")
+# Not after a short form of an English book, such as Fig. or e.g.
+SENTENCE_END = re.compile(
+    r"(?<=[।?!])(?=\s)|(?<=[^\d\s]\.)"
+    r"(?<!\b[Ff]ig\.)(?<!\bEx\.)(?<!\bNo\.)(?<!\bRs\.)(?<!\bEq\.)(?<!\bviz\.)(?<!\bDr\.)"
+    r"(?<!\bMr\.)(?<!\bMrs\.)(?<!\be\.g\.)(?<!\bi\.e\.)(?=\s)"
+)
+# After an equation the full stop stands alone, as in "$x = 2$. Find y."
+STOP_AFTER_EQUATION = re.compile(r"\.(?=\s+\S)")
 # A letter in the words, such as x or 2.5x, is said as in an equation.
 LETTER = re.compile(r"(?<![\w.,/])(?:\d+(?:\.\d+)?)?[a-z](?!\w|[./]\w)")
 NUMBER = re.compile(r"\d+(?:\.\d+)?")
-SAID = re.compile(r'data-said="([^"]*)"')
+VERB = re.compile(r"\s*(?:है|हैं|हो|हों|होगा|होगी|होंगे|होता|होती|था|थे)(?![\u0900-\u0963])")
+SIGN_VERB = re.compile(r" है(?![\u0900-\u0963])")
+SAID = re.compile(r"data-said='([^']*)'")
 
 
 def _part_tree(place: str, node: Node, say: Callable[[Node], str], style: str) -> dict:
@@ -53,7 +73,7 @@ def equation_tree(latex: str, style: str, language: Language = HINDI_PAGE) -> di
 
 
 # A page asks for the same equation several times: to show it, to say it and in its line.
-@lru_cache(maxsize=4096)
+@lru_cache(maxsize=16384)
 def _equation_tree(latex: str, style: str, code: str) -> dict:
     language = LANGUAGES[code]
     whole = _tree_or_none(latex)
@@ -133,17 +153,25 @@ def reading_texts(
 ) -> list[str]:
     """Every line of the page read aloud from top to bottom, in one style."""
     return [
-        said[style] for said in _said_in("".join(_read_aloud(title, pages, language)))
+        said.get(style) or said[language.printed]
+        for said in _said_in("".join(_read_aloud(title, pages, language)))
     ]
 
 
-def words_to_translate(title: str, pages: list[list[Block]]) -> list[str]:
+def words_to_translate(
+    title: str, pages: list[list[Block]], language: Language = HINDI_PAGE
+) -> list[str]:
     """Every sentence and cell with words of the book, with marks for its equations."""
     blocks = [block for page in pages for block in page if block.kind != "footer"]
     lines = [piece for b in blocks for line in b.lines for piece in _sentences(line)]
     cells = [cell.line for block in blocks for row in block.rows for cell in row]
-    wanted = filter(can_be_translated, [(Prose(title),), *lines, *cells])
-    return list(dict.fromkeys(map(words_of, wanted)))
+    return list(
+        dict.fromkeys(
+            words_of(line)
+            for line in [(Prose(title),), *lines, *cells]
+            if can_be_translated(line, language.code)
+        )
+    )
 
 
 def _said_in(page: str) -> list[dict[str, str]]:
@@ -171,13 +199,11 @@ def _equation_html(latex: str, language: Language) -> str:
     trees = {style: equation_tree(latex, style, language) for style in language.styles}
     text = next(iter(trees.values()))["text"]
     texts = language.texts(next(iter(trees)))
-    data = html.escape(json.dumps(trees, ensure_ascii=False))
     picture = _picture(latex)
     return (
         '<span class="equation" tabindex="0" role="application" '
         f'aria-roledescription="{texts.page["equation"]}" '
-        f'aria-label="{html.escape(text)}" '
-        f'data-parts="{data}"><span aria-hidden="true">{picture}</span></span>'
+        f'aria-label="{html.escape(text)}"{_data("parts", trees)}><span aria-hidden="true">{picture}</span></span>'
     )
 
 
@@ -197,17 +223,37 @@ def _sentences(line: Line) -> list[Line]:
         if isinstance(part, Equation):
             found[-1] += (part,)
             continue
-        first, *later = SENTENCE_END.split(part.text)
+        text = part.text
+        if found[-1] and (stop := STOP_AFTER_EQUATION.match(text)):
+            found[-1] += (Prose(stop[0]),)
+            found.append(())
+            text = text[stop.end() :]
+        first, *later = SENTENCE_END.split(text)
         found[-1] += (Prose(first),)
         found += [(Prose(text),) for text in later]
     return found
 
 
-def _said_words(text: str, style: str, language: Language) -> str:
-    for printed, said in language.read_as:
+def _said_words(text: str, style: str) -> str:
+    for printed, said in LANGUAGES[STYLE_CODES[style]].read_as:
         text = re.sub(printed, said, text)
     text = with_named_signs(text, style)
     return LETTER.sub(lambda found: speak(parse(found[0]), style), text)
+
+
+def _said_equation(
+    latex: str, after: Prose | Equation | None, style: str, language: Language
+) -> str:
+    """In "x बराबर है two हो" the sentence has its own verb, so that of the sign goes."""
+    text = equation_tree(latex, style, language)["text"]
+    if (
+        style != "hinglish"
+        or not isinstance(after, Prose)
+        or not VERB.match(after.text)
+    ):
+        return text
+    said, *rest = text.partition(f". {language.texts(style).asking['not equal']}")
+    return "".join([SIGN_VERB.sub("", said), *rest])
 
 
 def _line_text(line: Line, style: str, language: Language) -> str:
@@ -218,19 +264,24 @@ def _line_text(line: Line, style: str, language: Language) -> str:
         for before, part in pairwise((None, *line))
     ]
     text = "".join(
-        f"{pause} {equation_tree(part.latex, style, language)['text']} "
+        f"{pause} {_said_equation(part.latex, after, style, language)} "
         if isinstance(part, Equation)
-        else _said_words(part.text, style, language)
+        else _said_words(part.text, style)
         if is_ours
+        else with_named_signs(part.text, style)
+        if language.code == "en"
         else part.text
-        for pause, part in zip(pauses, line, strict=True)
+        for pause, part, after in zip(pauses, line, (*line, None)[1:], strict=True)
     )
     text = " ".join(full_names(text, style).replace(SHORTENED, " ").split())
     return re.sub(r"\s+([,;:।?!.)])", r"\1", text)
 
 
 def _data(name: str, value: dict) -> str:
-    return f' data-{name}="{html.escape(json.dumps(value, ensure_ascii=False))}"'
+    """In single quotes, because JSON is full of double ones and a book has many lines."""
+    text = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+    text = text.replace("&", "&amp;").replace("<", "&lt;").replace("'", "&#39;")
+    return f" data-{name}='{text}'"
 
 
 def _said(texts: dict[str, str], inside: str, tag: str = "span", more: str = "") -> str:
@@ -241,13 +292,32 @@ def _said(texts: dict[str, str], inside: str, tag: str = "span", more: str = "")
 
 def _in_style(line: Line, style: str, language: Language) -> Line:
     words = language.translations.get(style, {}).get(words_of(line)) if line else None
-    return in_other_words(line, words) if words and can_be_translated(line) else line
+    is_ours = words and can_be_translated(line, language.code)
+    return in_other_words(line, words) if is_ours else line
+
+
+def _stays(line: Line, style: str, language: Language) -> bool:
+    """These words of the book are not there in the language of the style.
+
+    They are left out, and the page takes those of the style that is printed: a line half
+    in one language and half in another could not be said by any voice.
+    """
+    return (
+        STYLE_CODES[style] != language.code
+        and has_own_words(line, language.code)
+        and words_of(line) not in language.translations.get(style, {})
+    )
 
 
 def _shown(line: Line, language: Language) -> str:
     """The words on the screen in every style; a number stands for one of the equations."""
-    lines = {style: _in_style(line, style, language) for style in language.styles}
-    if all(other == line for other in lines.values()):
+    lines = {
+        style: _in_style(line, style, language)
+        for style in language.styles
+        if not _stays(line, style, language)
+    }
+    # A line with words of the book is always marked, so later words find their place.
+    if not line or not can_be_translated(line, language.code):
         return ""
     equations = [part for part in line if isinstance(part, Equation)]
     parts = {}
@@ -266,7 +336,7 @@ def _piece_html(line: Line, language: Language, is_said: bool = True) -> str:
     said = {
         style: _line_text(_in_style(line, style, language), style, language)
         for style in language.styles
-        if is_said
+        if is_said and not _stays(line, style, language)
     }
     return _said(said, _line_html(line, language), more=_shown(line, language))
 
@@ -289,7 +359,8 @@ def _image_html(block: Block, language: Language) -> str:
     text = _sentences_html(block.lines[0], language)
     # Marked as English, so a screen reader does not say it in the voice of the page.
     described = _line_text(block.lines[0], next(iter(language.styles)), language)
-    english = "" if INDIAN.search(described) else ' lang="en"'
+    is_marked = language.code != "en" and not INDIAN.search(described)
+    english = ' lang="en"' if is_marked else ""
     warning = _page_text("machine description", language)
     return f"<p>{warning} <span{english}>{text}</span></p>"
 
@@ -370,7 +441,14 @@ def _table_html(
 
     said = "".join(
         _said(
-            {style: row_text(n, style) for style in language.styles},
+            {
+                style: row_text(n, style)
+                for style in language.styles
+                if (steps and steps[n])
+                or not any(
+                    _stays(cell.line, style, language) for cell in (*row, *names)
+                )
+            },
             "".join(_cell_html(cell, language) for cell in row),
             "tr",
         )
@@ -451,24 +529,25 @@ def _read_aloud(
     body = _book_html(pages, language)
     first = next(iter(_said_in(body)), {})
     # Many pages start with their own title, which is then heard only once.
-    is_repeated = first.get(next(iter(language.styles))) == _line_text(
-        _in_style((Prose(title),), next(iter(language.styles)), language),
-        next(iter(language.styles)),
-        language,
+    is_repeated = first.get(language.printed) == _line_text(
+        (Prose(title),), language.printed, language
     )
     heading = _piece_html((Prose(title),), language, is_said=not is_repeated)
     return heading, f"{body}\n<p>{_page_text('page end', language)}</p>"
 
 
-def _own_words(language: Language) -> dict:
+def _own_words(style: str) -> dict:
     """What a question can use besides the Hindi and English words of questions.js."""
-    wording = WORDINGS[next(iter(language.styles))]
-    said = wording.names | wording.letters
+    words = LANGUAGES[STYLE_CODES[style]].words
+    said = WORDINGS[style].names | WORDINGS[style].letters
     return {
-        "ask": language.words.ask,
-        "letters": {name: said[name] for name in ASKED_LETTERS},
-        "orders": language.words.orders,
-        "numbers": language.words.numbers,
+        "ask": words.ask,
+        "letters": {
+            name: f"{said[name]}, {words.letters.get(name, said[name])}"
+            for name in ASKED_LETTERS
+        },
+        "orders": words.orders,
+        "numbers": words.numbers,
     }
 
 
@@ -476,39 +555,68 @@ def _label(name: str, text: str) -> str:
     return f'aria-label="{html.escape(text)}" data-ui-label="{name}"'
 
 
+def _page_texts(name: str, texts: Texts | Language, language: Language) -> dict:
+    more = APP_TEXTS[name]
+    printed = language.styles[language.printed]
+    return (
+        texts.page
+        | {name: more[name] for name in APP_NAMES}
+        | {"translated": texts.page["translated"].replace("{printed}", printed)}
+    )
+
+
 def _all_texts(language: Language) -> dict:
-    """Our own texts, in the language of the book and in its other styles."""
+    """Our own texts in every style."""
     return {
         name: {
             "help": texts.help,
-            "page": texts.page,
+            "page": _page_texts(name, texts, language),
             "messages": texts.messages,
             "asking": texts.asking,
         }
-        for name, texts in {
-            "own": language,
-            "english": language.texts("english"),
-            **language.style_texts,
-        }.items()
+        for name, texts in language.style_texts.items()
     }
+
+
+def _translated(title: str, language: Language) -> list[str]:
+    """The styles with words from a machine. A title can also be a name of our own."""
+    return [
+        style for style, words in language.translations.items() if {*words} - {title}
+    ]
+
+
+def _untranslated(
+    title: str, pages: list[list[Block]], language: Language
+) -> list[str]:
+    """The styles in which some sentences still have the words of the book."""
+    wanted = words_to_translate(title, pages, language)
+    return [
+        style
+        for style in language.styles
+        if style != language.printed
+        and not all(map(language.translations.get(style, {}).get, wanted))
+    ]
 
 
 def _with_texts(template: str, language: Language) -> str:
     """Fills in the language, the help, the buttons of the styles and all other texts."""
     helps = "\n".join(f"<li>{line}</li>" for line in language.help)
     styles = "\n".join(
-        f'<button type="button" data-style="{style}" aria-pressed="false">{name}</button>'
+        f'<button type="button" data-style="{style}" lang="{STYLE_CODES[style]}" '
+        f'aria-pressed="false">{name}</button>'
         for style, name in language.styles.items()
     )
     filled = (
         template.replace("{{language}}", language.code)
+        .replace("{{printed}}", language.printed)
+        .replace("{{codes}}", _script_json(STYLE_CODES | {"english": "en-IN"}))
+        .replace("{{unchecked}}", " ".join(UNCHECKED))
         .replace("{{help}}", helps)
         .replace("{{styles}}", styles)
         .replace("{{start talking}}", language.asking["startTalking"])
         .replace("{{texts}}", _script_json(_all_texts(language)))
-        .replace("{{translated styles}}", _script_json(list(language.translations)))
     )
-    for name, text in language.page.items():
+    for name, text in _page_texts(language.printed, language, language).items():
         filled = filled.replace(f'aria-label="{{{{{name}}}}}"', _label(name, text))
         filled = filled.replace(f">{{{{{name}}}}}<", f' data-ui="{name}">{text}<')
     return filled
@@ -525,6 +633,8 @@ def reader_page(
     voice_at: str = "",
     scans: Sequence[str] = (),
     language: Language = HINDI_PAGE,
+    words_at: str = "",
+    missing: Sequence[str] = (),
 ) -> str:
     """audio maps a spoken line to its sound file; other lines stay with the reader.
 
@@ -532,6 +642,7 @@ def reader_page(
     address for spoken questions; without it questions can only be typed.
     voice_at is the address that makes Sarvam's voice for a line without a recording.
     scans has the address of the picture of each page, to show it beside the text.
+    words_at is where the sentences can be asked for in one of the missing styles.
     """
     template = _with_texts(TEMPLATE.read_text(encoding="utf-8"), language)
     equations = equations_in([block for blocks in pages for block in blocks])
@@ -544,10 +655,24 @@ def reader_page(
         .replace("{{foot}}", foot)
         .replace("{{questions}}", QUESTIONS.read_text(encoding="utf-8"))
         .replace("{{microphone}}", MICROPHONE.read_text(encoding="utf-8"))
-        .replace("{{words}}", _script_json(_own_words(language)))
+        .replace(
+            "{{words}}",
+            _script_json({style: _own_words(style) for style in language.styles}),
+        )
         .replace("{{askAt}}", _script_json(ask_at))
         .replace("{{voiceAt}}", _script_json(voice_at))
         .replace("{{scans}}", _script_json(list(scans)))
+        .replace(
+            "{{word styles}}",
+            _script_json(
+                {
+                    "translated": _translated(title, language),
+                    "untranslated": _untranslated(title, pages, language),
+                    "missing": list(missing),
+                }
+            ),
+        )
+        .replace("{{wordsAt}}", _script_json(words_at))
         .replace(
             "{{changes}}", _script_json(changes_from_previous(equations, language))
         )

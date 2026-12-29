@@ -14,7 +14,7 @@ from sarvamai.core.api_error import ApiError
 
 from sumjho.languages import LANGUAGES
 from sumjho.languages.base import Language
-from sumjho.reader import ReadingError
+from sumjho.reader import NoCredits, ReadingError
 
 ADDRESS = "/question"
 # A page in another language than Hindi asks at its own address, such as /question/mr.
@@ -42,11 +42,7 @@ PARTS = ("numerator", "denominator", "root", "power", "change")
 
 def keyterms(language: Language) -> list[str]:
     """The English words, and those of the pure style of the language."""
-    names = next(
-        n
-        for style, n in reversed(language.asking["names"].items())
-        if style != "english"
-    )
+    names = language.asking["names"][language.printed]
     return [*KEYTERMS, *(names[part] for part in PARTS)]
 
 
@@ -67,6 +63,8 @@ def words_in(client: SarvamAI, clip: bytes, kind: str, language: Language) -> st
             request_options={"max_retries": 0, "timeout_in_seconds": TIMEOUT_SECONDS},
         )
     except ApiError as error:
+        if error.status_code == 402:
+            raise NoCredits("The Sarvam credits are empty.") from None
         raise ReadingError(f"Sarvam gave error {error.status_code}.") from None
     except httpx.HTTPError as error:
         problem = type(error).__name__
@@ -85,7 +83,7 @@ class QuestionDesk:
     def ask(self, clip: bytes, kind: str, language: Language) -> str:
         with self.lock:
             if self.left < 1:
-                raise ReadingError("No questions are left. Start the server again.")
+                raise NoCredits("No questions are left. Start the server again.")
             self.left -= 1
         return words_in(self.client, clip, kind, language)
 
@@ -123,6 +121,9 @@ class SiteWithQuestions(SimpleHTTPRequestHandler):
             clip = self.rfile.read(int(size))
             try:
                 self._answer(200, {"text": desk.ask(clip, kind, ADDRESSES[self.path])})
+            except NoCredits as error:
+                print(error, file=sys.stderr)
+                self._refuse(402, "no questions are left")
             except ReadingError as error:
                 print(error, file=sys.stderr)
                 self._refuse(502, "the question was not heard")

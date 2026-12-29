@@ -5,6 +5,7 @@ import http.client
 import json
 import threading
 import time
+from dataclasses import replace
 from functools import partial
 from http.server import ThreadingHTTPServer
 from types import SimpleNamespace
@@ -16,9 +17,9 @@ from test_reading_aloud import BLOCKS, END, LINES, TITLE, try_page
 
 from sumjho.audio import audio_name
 from sumjho.document import read_document
-from sumjho.languages import LANGUAGES
+from sumjho.languages import APP_TEXTS, LANGUAGES
 from sumjho.reader import ReadingError
-from sumjho.reader_page import reader_page
+from sumjho.reader_page import reader_page, reading_texts
 from sumjho.server import SumjhoSite
 from sumjho.voice import LimitReached, VoiceDesk
 
@@ -243,3 +244,136 @@ def test_a_page_without_equations_is_read_too(tmp_path):
 def test_the_public_site_never_asks_for_a_live_voice():
     page = reader_page(TITLE, [read_document(BLOCKS)])
     assert 'const VOICE_AT = "";' in page
+
+
+def test_a_line_that_fails_once_is_asked_for_again(tmp_path):
+    scenario = f"""
+  const online = window.fetch;
+  let failures = 1;
+  window.fetch = async (...asked) => {{
+    if (failures-- > 0) throw new TypeError("no network");
+    return online(...asked);
+  }};
+  press("read");
+  result.whole = await finish({len(LINES)});
+  result.problem = voiceProblem.hidden;
+"""
+    seen = try_page(live_page(), FAKE_SERVER + scenario, tmp_path)
+
+    assert seen["whole"] == LINES and seen["problem"]
+
+
+def test_the_play_button_stays_and_tries_again_later(tmp_path):
+    scenario = f"""
+  status = 502;
+  document.getElementById("read").focus();
+  press("read");
+  await wait(2200);
+  result.stopped = [isReading, reader.hidden, document.activeElement.id, voiceProblem.hidden];
+  status = 200;
+  press("read");
+  result.whole = await finish({len(LINES)});
+  result.after = voiceProblem.hidden;
+"""
+    seen = try_page(live_page(), FAKE_SERVER + scenario, tmp_path)
+
+    assert seen["stopped"] == [False, False, "read", False]
+    assert seen["whole"] == LINES and seen["after"]
+
+
+def test_the_reading_goes_on_in_the_new_language_at_the_same_line(tmp_path):
+    scenario = """
+  hold = true;
+  press("read");
+  press("line-next");
+  press("line-next");
+  await wait(100);
+  take();
+  useStyle("english");
+  await wait(100);
+  result.goesOn = [isReading, lineNow, take(), now.textContent, now.lang];
+  press("read");
+  useStyle("hinglish");
+  result.still = [isReading, now.textContent];
+"""
+    seen = try_page(live_page(), FAKE_SERVER + scenario, tmp_path)
+
+    english = reading_texts(TITLE, [read_document(BLOCKS)], "english")
+    assert seen["goesOn"][:4] == [True, 2, [english[2]], english[2]]
+    assert seen["still"] == [False, LINES[2]]
+
+
+def test_new_sentences_come_into_the_open_page(tmp_path):
+    blocks = [{"layout_tag": "paragraph", "text": "यह देखो। अब $x = 2$ लिखो।"}]
+    words = {"यह देखो।": "See this.", "अब {1} लिखो।": "Now write {1}.", TITLE: "Test"}
+    pages = [read_document(blocks)]
+    before = reader_page(
+        TITLE, pages, voice_at="/voice", words_at="/words/", missing=["english"]
+    )
+    language = replace(LANGUAGES["hi"], translations={"english": words})
+    after = reader_page(TITLE, pages, voice_at="/voice", language=language)
+    scenario = f"""
+  const calls = [];
+  const others = window.fetch;
+  const states = ["reading", "ready"];
+  window.fetch = async (address, options) => {{
+    if (!address.startsWith("/words/")) return others(address, options);
+    calls.push([address, options?.method ?? "GET"]);
+    return {{json: async () => ({{state: states.shift(), text: null}}), text: async () => {json.dumps(after).replace("</", "<\\/")}}};
+  }};
+  const note = document.getElementById("untranslated");
+  hold = true;
+  press("read");
+  press("line-next");
+  document.querySelector("#styles [data-style=english]").click();
+  await wait(100);
+  result.waiting = [note.hidden, note.textContent, isReading];
+  await wait(1500);
+  result.calls = calls;
+  result.words = [document.querySelector("h1").textContent, lines.map(({{said}}) => said.english)];
+  result.after = [note.hidden, isReading, lineNow, document.getElementById("translated").hidden];
+"""
+    seen = try_page(before, FAKE_SERVER + scenario, tmp_path)
+
+    coming = APP_TEXTS["english"]["sentences coming"]
+    assert seen["waiting"] == [False, coming, True]
+    assert seen["calls"] == [
+        ["/words/?language=english", "POST"],
+        ["/words/state?language=english", "GET"],
+        ["/words/", "GET"],
+    ]
+    assert seen["words"][0] == "Test"
+    assert seen["words"][1][:3] == ["Test", "See this.", "Now write x is equal to 2."]
+    assert seen["after"] == [True, True, 1, False]
+
+
+def test_a_chapter_opened_directly_asks_for_its_sentences_too(tmp_path):
+    blocks = read_document([{"layout_tag": "paragraph", "text": "यह देखो।"}])
+    page = reader_page(
+        TITLE, [blocks], voice_at="/voice", words_at="/words/", missing=["telugu"]
+    )
+    # Before the page's own script, as if the choice came from an earlier visit.
+    before = """<script>
+localStorage.setItem("sumjho-style", "telugu");
+window.wordCalls = [];
+window.otherFetch = window.fetch;
+window.fetch = async (address, options) => {
+  if (!address.startsWith("/words/")) return otherFetch(address, options);
+  wordCalls.push([address, options?.method ?? "GET"]);
+  return {json: async () => ({state: "reading", text: null})};
+};
+</script>"""
+    scenario = """
+  const note = document.getElementById("untranslated");
+  result.opened = [style, wordCalls, note.hidden, note.textContent];
+"""
+    page = page.replace("<body", before + "<body", 1)
+    seen = try_page(page, FAKE_SERVER + scenario, tmp_path)
+
+    coming = APP_TEXTS["telugu"]["sentences coming"]
+    assert seen["opened"] == [
+        "telugu",
+        [["/words/?language=telugu", "POST"]],
+        False,
+        coming,
+    ]

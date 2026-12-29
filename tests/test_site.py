@@ -67,8 +67,7 @@ def test_every_page_is_in_its_own_language(site):
         text = (site / page.name / "index.html").read_text(encoding="utf-8")
         assert f'<html lang="{page.language}">' in text
         assert LANGUAGES[page.language].page["all pages"] in text
-        voice = "" if page.language == "hi" else f"/{page.language}"
-        assert f'const ASK_AT = "../question{voice}";' in text
+        assert 'const ASK_AT = "../question";' in text
 
 
 def test_tess_india_pages_carry_the_credit_and_licence(site):
