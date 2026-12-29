@@ -14,7 +14,7 @@ import pypdfium2
 from PIL import Image, ImageOps, UnidentifiedImageError
 from sarvamai import SarvamAI
 
-from sumjho import book, reader
+from sumjho import book, brand, reader
 from sumjho.chapters import Chapter, Names, chapters_of, names_for, parts
 from sumjho.document import Block, read_document
 from sumjho.languages import LANGUAGES
@@ -30,12 +30,12 @@ PDF_LOCK = threading.Lock()
 MOST_PAGES = 800
 PAGES_KEPT = 12
 SCAN_SIDE = 1400
-COVER_SIDE = 320
+COVER_SIDE = 960
 LONGEST_SIDE = 3000
 BOOK_PAGE = Path(__file__).with_name("site_files") / "book.html"
-HEAD = """<meta name="theme-color" content="#ffc400">
-<link rel="stylesheet" href="/site.css">
-<link rel="stylesheet" href="/chapters.css">"""
+HEAD = f"""<meta name="theme-color" content="{brand.VIOLET}">
+<link rel="icon" href="/icon-192.png">
+<link rel="stylesheet" href="/site.css">"""
 
 
 class NotABook(ValueError):
@@ -275,7 +275,7 @@ class Library:
                 if unpaid > self.left:
                     raise NotABook(
                         f"इस अध्याय के {unpaid} पन्ने पढ़ने हैं, पर अभी {self.left} की ही "
-                        "अनुमति है।"
+                        "अनुमति है। कोई छोटा अध्याय चुनें।"
                     )
                 self.left -= unpaid
             language = LANGUAGES[self.about(code)["language"]]
@@ -386,9 +386,9 @@ class Library:
             f"{html.escape(c['title'])}</a></li>"
             for n, c in enumerate(about["chapters"], 1)
         )
-        # After the text, so a screen reader reaches the chapter first. On a wide screen
-        # the list stands beside it.
+        # After the text, so a screen reader reaches the chapter first.
         side = (
+            f"{self._next_chapter(code, number, about['chapters'])}"
             '<aside id="chapters" aria-labelledby="chapters-title">\n'
             f'<h2 id="chapters-title">सभी अध्याय</h2>\n<ol>\n{items}\n</ol></aside>'
         )
@@ -399,7 +399,8 @@ class Library:
             title,
             pages,
             head=HEAD,
-            top=f'<p><a href="/books/{code}/">{html.escape(about["title"])}</a></p>',
+            top=f'<a class="home" href="/">{brand.LOGO}</a>'
+            f'<p><a href="/books/{code}/">{html.escape(about["title"])}</a></p>',
             foot=side,
             ask_at=ask_at,
             voice_at=self.voice_at,
@@ -407,8 +408,17 @@ class Library:
             language=language,
         )
 
+    def _next_chapter(self, code: str, number: int, chapters: list[dict]) -> str:
+        if number == len(chapters):
+            return ""
+        title = html.escape(chapters[number]["title"])
+        return (
+            f'<a class="go" href="/books/{code}/#read-{number + 1}">'
+            f"<span>अगला अध्याय: {title}</span></a>\n"
+        )
+
     def _is_read(self, code: str, number: int) -> str:
-        return ", तैयार" if self.pages_read(code, number) else ""
+        return " <mark>तैयार</mark>" if self.pages_read(code, number) else ""
 
     def pages_read(self, code: str, number: int) -> bool:
         state = self.state(code, number)
@@ -418,14 +428,14 @@ class Library:
         about = self.about(code)
         items = "\n".join(
             f'<li id="c{n}"><button type="button" data-number="{n}">'
-            f'<img src="/books/{code}/{n}/cover.jpg" alt="" loading="lazy">'
             f"<span><b>{html.escape(c['title'])}</b> "
-            f"<small>{c['last'] - c['first'] + 1} पन्ने{self._is_read(code, n)}</small>"
+            f"<small>{c['last'] - c['first'] + 1} पन्ने</small>{self._is_read(code, n)}"
             "</span></button></li>"
             for n, c in enumerate(about["chapters"], 1)
         )
         return (
-            BOOK_PAGE.read_text(encoding="utf-8")
+            brand.dressed(BOOK_PAGE.read_text(encoding="utf-8"))
             .replace("{{title}}", html.escape(about["title"]))
+            .replace("{{cover}}", f"/books/{code}/1/cover.jpg")
             .replace("{{chapters}}", items)
         )

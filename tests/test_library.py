@@ -140,6 +140,7 @@ def test_only_the_opened_chapter_is_sent_and_only_once(books, sent):
     assert '<html lang="mr">' in page
     assert f'<a href="/books/{code}/#read-1" aria-current="page">a</a>' in page
     assert f'<a href="/books/{code}/#read-2">b</a>' in page
+    assert f'<a class="go" href="/books/{code}/#read-2">' in page
 
 
 def test_no_more_pages_are_sent_than_agreed(books, sent):
