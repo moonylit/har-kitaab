@@ -107,8 +107,10 @@ def test_the_first_page_that_shows_it_settles_a_scan(books, pages):  # noqa: F81
     state = finish(books, code, 1)
 
     assert (state["state"], state["language"]) == ("ready", "mr")
-    # No page is read twice, and only the last one can be read as Marathi.
-    assert asked == [("001-001.png", ""), ("001-002.png", ""), ("001-003.png", "mr-IN")]
+    # Only the page that showed it is read twice, now as Marathi like all after it.
+    assert asked[:2] == [("001-001.png", ""), ("001-002.png", "")]
+    assert sorted(asked[2:]) == [("001-002.png", "mr-IN"), ("001-003.png", "mr-IN")]
+    assert books.left == 26
     assert '<html lang="mr">' in books.chapter_page(code, 1)
     assert '<option value="mr" lang="mr" selected>' in books.book_page(code)
 
@@ -122,6 +124,26 @@ def test_an_english_page_is_read_again_as_english(books, pages):  # noqa: F811
     assert asked[0] == ("001-001.png", "")
     assert sorted(asked[1:]) == [("001-001.png", "en-IN"), ("001-002.png", "en-IN")]
     assert books.left == 27
+
+
+def test_a_page_alone_is_not_read_twice(books, pages):  # noqa: F811
+    texts, asked = pages
+    texts += [PRINTED["hi"]]
+    code = books.add([Upload("a.pdf", pdf_of(1))])
+
+    assert finish(books, code, 1)["state"] == "ready"
+    assert asked == [("001-001.png", "")] and books.left == 29
+
+
+def test_the_first_reading_stays_if_no_page_is_left(books, pages):  # noqa: F811
+    texts, asked = pages
+    texts += [PRINTED["hi"], PRINTED["hi"]]
+    books.left = 2
+    code = books.add([Upload("a.pdf", pdf_of(2))])
+
+    assert finish(books, code, 1)["state"] == "ready"
+    assert asked == [("001-001.png", ""), ("001-002.png", "hi-IN")]
+    assert books.left == 0
 
 
 def test_the_student_is_asked_when_no_page_shows_it(books, pages):  # noqa: F811
