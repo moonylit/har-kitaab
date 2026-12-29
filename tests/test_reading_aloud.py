@@ -389,7 +389,7 @@ def test_a_link_to_a_page_also_moves_the_reading_there(tmp_path):
         page_with({}, pages=pages), PHONE_VOICE.replace("COUNT", "3"), tmp_path
     )
 
-    assert seen["whole"] == ["पन्ना 2", "भाग 1", END]
+    assert seen["whole"] == ["Page 2", "भाग 1", END]
 
 
 SPEED = """
@@ -422,7 +422,7 @@ def test_the_speed_changes_at_once_and_stays(tmp_path):
 
     seen = try_page(page_with(audio), SPEED, tmp_path)
 
-    assert seen["whenSilent"] == ["रफ़्तार 1.25", "assertive"]
+    assert seen["whenSilent"] == ["Speed 1.25", "assertive"]
     assert seen["first"] == 1.25
     # The line goes on, and a screen reader does not talk over it.
     assert seen["whileReading"] == [1.5, [TITLE], "रफ़्तार 1.5", "off"]

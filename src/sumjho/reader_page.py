@@ -516,7 +516,9 @@ def _all_texts(language: Language) -> dict:
     return {
         name: {
             "help": texts.help,
-            "page": _page_texts(name, texts, language),
+            "page": _page_texts(
+                language.printed if name == "own" else name, texts, language
+            ),
             "messages": texts.messages,
             "asking": texts.asking,
         }

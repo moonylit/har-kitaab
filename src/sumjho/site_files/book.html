@@ -21,8 +21,8 @@ li img { display: block; width: 100%; height: 5.75rem; object-fit: cover; object
 li b { display: block; font-size: 1.4rem; font-weight: 800; line-height: 1.3; }
 li small { font-size: 1.1rem; }
 li button.on { background: var(--yellow); }
-.app-language { display: flex; align-items: center; gap: .75rem; }
-.app-language select { min-height: 48px; padding: .25rem .75rem; border: 3px solid var(--ink); border-radius: 0; color: inherit; background: #fff; font: inherit; }
+.app-language, .book-language { display: flex; align-items: center; gap: .75rem; }
+.app-language select, .book-language select { min-height: 48px; padding: .25rem .75rem; border: 3px solid var(--ink); border-radius: 0; color: inherit; background: #fff; font: inherit; }
 i { font-style: normal; }
 a:focus-visible, button:focus-visible, select:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 #status { position: sticky; bottom: 0; margin: 1.5rem 0 0; padding: 1rem; color: #fff; background: var(--ink); font-size: 1.35rem; }
@@ -48,6 +48,9 @@ progress + #status { margin-top: 0; }
 <ol>
 {{chapters}}
 </ol>
+<p class="book-language"><label for="book-language" data-ui="book language"></label>
+<select id="book-language" aria-describedby="language-help">{{languages}}</select></p>
+<p id="language-help" data-ui="language can be wrong"></p>
 <progress id="progress" aria-hidden="true" hidden></progress>
 <p id="status" role="status"></p>
 </div>
@@ -57,10 +60,26 @@ progress + #status { margin-top: 0; }
 const status = document.getElementById("status");
 const progress = document.getElementById("progress");
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+const bookLanguage = document.getElementById("book-language");
 let busy = false;
+// The chapter that waits until the language of the book is chosen.
+let waiting = null;
 const say = (name, values) => appLanguage.show(status, name, values);
 // The sentences are made for the language that is chosen now.
 const inLanguage = () => `?language=${appLanguage.name}`;
+
+const showBookLanguage = ({ language }) => { if (language) bookLanguage.value = language; };
+bookLanguage.addEventListener("change", async () => {
+  try {
+    const answer = await fetch(`${location.pathname}in-${bookLanguage.value}`, { method: "POST" });
+    if (!answer.ok) throw new Error(answer.status);
+    bookLanguage.querySelector("[value='']")?.remove();
+    say("book language is changed");
+    if (waiting) open(waiting);
+  } catch {
+    say("connection lost");
+  }
+});
 
 // A chapter that was read before opens at once. A new one is read first, page by page.
 async function open(button) {
@@ -77,6 +96,8 @@ async function open(button) {
       await wait(1500);
       now = await (await fetch(`${place}state${inLanguage()}`)).json();
     }
+    showBookLanguage(now);
+    waiting = now.text?.name === "which language" ? button : null;
     if (now.state === "ready") {
       say("chapter ready");
       location.href = place;
@@ -89,6 +110,7 @@ async function open(button) {
   progress.hidden = true;
   button.classList.remove("on");
   busy = false;
+  if (waiting) bookLanguage.focus();
 }
 const buttons = [...document.querySelectorAll("li button")];
 buttons.forEach((button) => button.addEventListener("click", () => open(button)));

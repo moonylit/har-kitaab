@@ -107,7 +107,7 @@ def _start(client: SarvamAI, pictures: list[Path], raw_dir: Path, language: str)
         lambda: client.doc_ai.parse(
             idempotency_key=job["idempotency_key"],
             file=files,
-            language=language,
+            **({"language": language} if language else {}),
             output_format="md",
             content_type="printed",
             request_options=NO_SDK_RETRIES,
@@ -143,7 +143,10 @@ def _download(url: str, headers: dict[str, str] | None) -> bytes:
 def read_pages(
     client: SarvamAI, pictures: list[Path], raw_dir: Path, language: str = "hi-IN"
 ) -> None:
-    """Run or continue the job; results.json and results.zip end up in raw_dir."""
+    """Run or continue the job; results.json and results.zip end up in raw_dir.
+
+    Without a language Sarvam looks for the letters of every Indian language.
+    """
     raw_dir.mkdir(parents=True, exist_ok=True)
     job_id = _start(client, pictures, raw_dir, language)
     _wait(client, job_id, raw_dir)
