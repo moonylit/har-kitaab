@@ -5,7 +5,12 @@ student can listen to: one button reads the whole page aloud, words and equation
 and every equation opens part by part. It started with Hindi and also reads books in English,
 Marathi, Bengali, Telugu and Tamil.
 
-The name is "sum" + "samjho" (understand).
+The name is "sum" + "samjho" (understand). In the logo the dot of the j is a plus sign and
+the o is a play button.
+
+![The home page: the name, one large button for a PDF or photos, and an equation to listen to](docs/home.png)
+
+![The reading page: the scan beside its text, an equation opened part by part, and the player below](docs/reading.png)
 
 **Who it's for:** blind students who study maths in Indian languages.
 
@@ -211,7 +216,9 @@ that may be sent to Sarvam; the cost is shown and agreed to first.
   the reading, paragraph by paragraph, and a click on the page reads on from there. On a phone
   the page comes up from below while it is read, and can be closed. A screen reader leaves the
   picture out.
-- All chapters are listed beside the open one on a very wide screen, and otherwise below it.
+- After the text comes a large button for the next chapter, and then the list of all of them.
+- While a chapter is read, one small page fills for each page that is ready. If something goes
+  wrong, the page says what, with a button to try again.
 - Photos stay in the order of their names. A photo that is too dark is refused at once.
 - Only the chapter that is opened is sent, and no page is paid for twice.
 - The books stay in `output/books/` on this computer and never become part of the website.
@@ -322,7 +329,8 @@ page in Marathi, Bengali, Telugu and Tamil. It needs the saved readings of these
 the reading test and the language test first.
 
 Tap an equation, or tap twice with TalkBack, and big buttons appear to go in, come out, go
-back, go on and repeat. The site can be added to the home screen, and a page that was opened
+back, go on, repeat and close. Escape closes them too. The part that is said is marked in the
+equation, if the page can find it there for certain; otherwise the whole equation stays marked. The site can be added to the home screen, and a page that was opened
 once also opens without internet. p1 to p3 are from TESS-India (CC BY-SA 3.0), with credit
 on each page. No other book can end up on the site.
 
@@ -349,6 +357,19 @@ without a recording or a screen reader it stays silent.
 
 The tests run it in a real browser at phone size, also with big text and without a network.
 **Not tried yet:** TalkBack and a real phone. The site is not online yet.
+
+## The look
+
+`src/sumjho/site_files/look.css` is inside every page, and `src/sumjho/brand.py` has the logo,
+the icon and the three colours: violet, lime and lavender. All words have a contrast of at
+least 6 to 1. Lime on lavender is hard to see, so there it is only a mark behind violet words.
+
+- Each page has one large button for the next thing to do.
+- The player is always at the bottom, and an open equation is a sheet above it.
+- Buttons are at least 48 pixels high, and the focus always has a thick line around it.
+- It was looked at from 320 to 1920 pixels wide, with text of twice the size, and the
+  movements stop if the phone or computer asks for less of them.
+- **No person with low vision has tried it yet.**
 
 ## What changed since the line before
 
