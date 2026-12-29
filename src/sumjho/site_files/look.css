@@ -31,6 +31,7 @@ body { margin: 0; font: 500 1.25rem/1.55 Anek, "Anek Devanagari", "Nirmala UI", 
 h1, h2, h3 { margin: 0; font-weight: 800; line-height: 1.15; text-wrap: balance; }
 /* Words of these two scripts are the longest, and must not break inside. */
 :root:lang(ta), :root:lang(te) { --longest: 7.2vw; }
+@media (min-width: 60rem) { :root:lang(ta), :root:lang(te) { --longest: 3.6vw; } }
 a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: .22em; }
 button, input, select { font: inherit; color: inherit; }
 i { font-style: normal; }

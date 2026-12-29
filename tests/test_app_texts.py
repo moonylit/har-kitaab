@@ -74,6 +74,14 @@ def test_every_text_that_a_screen_asks_for_exists(screen):
     assert asked and asked <= FIRST.keys()
 
 
+@pytest.mark.parametrize("screen", SCREENS)
+def test_every_part_that_a_script_looks_for_is_on_the_screen(screen):
+    page = SCREENS[screen]
+    wanted = set(re.findall(r'getElementById\("([^"]+)"\)', page))
+
+    assert wanted and wanted <= set(re.findall(r'\sid="([^"]+)"', page))
+
+
 def test_our_own_names_are_known_in_every_language():
     for style in APP_TEXTS:
         title = app_texts.text("some pages", style, first=11, last=20)
