@@ -27,6 +27,7 @@ from sumjho.working import Steps, read_division
 TEMPLATE = Path(__file__).with_name("reader_page.html")
 QUESTIONS = Path(__file__).with_name("questions.js")
 MICROPHONE = Path(__file__).with_name("microphone.js")
+SHOWN_PART = Path(__file__).with_name("shown_part.js")
 HINDI_PAGE = LANGUAGES["hi"]
 # Letters whose power can be asked for by name.
 ASKED_LETTERS = (*"xyznmabcdpqr", "theta", "alpha", "beta")
@@ -574,6 +575,7 @@ def reader_page(
         .replace("{{top}}", top)
         .replace("{{foot}}", foot)
         .replace("{{questions}}", QUESTIONS.read_text(encoding="utf-8"))
+        .replace("{{shown part}}", SHOWN_PART.read_text(encoding="utf-8"))
         .replace("{{microphone}}", MICROPHONE.read_text(encoding="utf-8"))
         .replace("{{words}}", _script_json(_own_words(language)))
         .replace("{{askAt}}", _script_json(ask_at))
